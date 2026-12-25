@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Ospedale San Dado</title>
+<meta property="og:title" content="Ospedale San Dado">
+<meta property="og:description" content="Un ospedale chiuso dal 1978. Dentro lavorano ancora. Entra, scegli chi sei e gioca.">
+<meta property="og:image" content="__SITO__/anteprima.jpg">
+<meta property="og:type" content="website">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0d0812">
+<link rel="stylesheet" href="stile.css">
+<link rel="stylesheet" href="osp.css">
+</head>
+<body>
+<main id="gioco" data-apri="ospedale">
+  <header id="alto" hidden>
+    <div id="dove"><b id="pianoN"></b><span id="zonaN"></span></div>
+    <div id="borsa"><span id="oro"></span><button id="bZaino" class="tondo" aria-label="Zaino"></button><button id="bOpz" class="tondo" aria-label="Impostazioni"></button></div>
+  </header>
+  <div id="scena">
+    <canvas id="cv" aria-label="Quello che vedi davanti a te"></canvas>
+    <div id="sopra"></div>
+    <button id="mini" aria-label="Apri la mappa" hidden><canvas id="miniCv"></canvas></button>
+    <p id="riga" role="status" aria-live="polite"></p>
+  </div>
+  <nav id="squadra" aria-label="La squadra" hidden></nav>
+  <section id="sotto" aria-label="Comandi"></section>
+  <div id="foglio" hidden></div>
+  <div id="carica"><h1>Feccia</h1><p id="caricaT">Accendo le candele…</p><i><b id="caricaB"></b></i></div>
+</main>
+<script src="stanza.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
