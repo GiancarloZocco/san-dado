@@ -34,7 +34,7 @@ details{margin-top:14px;color:#b9acb9}
 <p>tel: la prossima telefonata. giudizio: hai creduto a quello che ti hanno risposto? piano: le prossime mosse nello scontro finale. voce: una frase all'altoparlante, senza effetti. esco: true, quando ti alzi.</p>
 <p>Premi, prezzi, danni e risposte giuste li tiene il gioco. Se non rispondi in tempo, fa da solo.</p></details>
 </main>
-<script src="stanza.js"></script>
+<script src="stanza.js" data-lenta></script>
 <script>
 (async () => {
   const $ = s => document.querySelector(s), chiave = new URL(location.href).searchParams.get('chiave') || '', room = await window.claude.use('room'); let n = Date.now(), q = [], ultima = 0, tacca = 0, testo = 'Aspetto chi tiene il tavolo.', aperta = true;

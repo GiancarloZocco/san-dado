@@ -1,19 +1,27 @@
 // La stanza col link: fa da "room" quando il gioco sta sul suo sito. Stessi comandi della pagina su Claude, così il tavolo non si accorge della differenza.
 (() => {
   const caso = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join(''), memo = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
-  const io = caso(12), per = [], on = {}; let codice = (new URL(location.href).searchParams.get('stanza') || '').toLowerCase(); if (!/^[a-z0-9]{8}$/.test(codice)) codice = '';
+  const io = caso(12), per = [], on = {}, lenta = 'lenta' in (document.currentScript?.dataset || {}); let piano = false; /* lenta: questa pagina può anche fare a meno della linea aperta */ let codice = (new URL(location.href).searchParams.get('stanza') || '').toLowerCase(); if (!/^[a-z0-9]{8}$/.test(codice)) codice = '';
   let ws = null, aperta = false, mia = {}, timer = 0, avviso = 0, prove = 0, attesaOste = null, chiave = memo('feccia.tavolo.chiave'), sonoOste = false; const gente = new Map(), me = p => ({ peer: io, by: null, isMe: true, sameTab: true, kind: 'viewer', guest: false, presence: p, updatedAt: Date.now() }); gente.set(io, me({}));
   if (!chiave) { chiave = caso(32); memo('feccia.tavolo.chiave', chiave); }
   const avvisa = () => { if (avviso) return; avviso = requestAnimationFrame(() => { avviso = 0; const peers = [...gente.values()]; for (const f of per) f({ peers, joined: [], left: [], updated: [] }); }); if (document.hidden) { cancelAnimationFrame(avviso); avviso = 0; const peers = [...gente.values()]; for (const f of per) f({ peers, joined: [], left: [], updated: [] }); } };
   const manda = m => { if (aperta) ws.send(JSON.stringify(m)); }, dico = () => { timer = 0; manda({ k: 'p', x: mia }); };
+  // Se la linea aperta non parte (certi browser non la sanno tenere), la scrivania del Primario passa ogni secondo a lasciare e ritirare.
+  async function passa() {
+    piano = true; let da = '', falle = 0; ws = { readyState: 1, send(t) { if (t !== 'ping') da = t; }, close() { } }; addEventListener('pagehide', () => navigator.sendBeacon(`/stanza/${codice}?io=${io}`, '{"k":"ciao"}'));
+    for (;;) { const t = da; da = ''; try { const r = await fetch(`/stanza/${codice}?io=${io}`, { method: 'POST', body: t }); if (!r.ok) throw r.status; const l = await r.json(); falle = 0; if (!aperta) { aperta = true; dico(); avvisa(); } for (const m of l) arriva(m); } catch { if (!da) da = t; if (++falle > 4 && aperta) { aperta = false; avvisa(); } } await new Promise(r => setTimeout(r, falle ? 3000 : [...gente.values()].some(p => p.presence.oste) ? 1100 : 4000)); }
+  }
   function collega() {
-    if (!codice || (ws && ws.readyState < 2)) return; const w = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/stanza/${codice}?io=${io}`);
+    if (piano || !codice || (ws && ws.readyState < 2)) return; if (lenta && prove > 1) return void passa(); let w; try { w = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/stanza/${codice}?io=${io}`); } catch { ws = null; if (lenta) passa(); return; }
+    if (lenta) setTimeout(() => { if (ws === w && !aperta && !piano) { ws = null; try { w.close(); } catch { } passa(); } }, 5000);
     w.onopen = () => { if (ws !== w) return; aperta = true; prove = 0; if (sonoOste || attesaOste) manda({ k: 'oste', c: chiave }); dico(); };
-    w.onmessage = ({ data }) => { if (data === 'pong') return; let m; try { m = JSON.parse(data); } catch { return; }
+    w.onmessage = ({ data }) => { if (data === 'pong') return; let m; try { m = JSON.parse(data); } catch { return; } arriva(m); };
+    w.onclose = e => { if (ws !== w) return; aperta = false; ws = null; if (e.code === 4000) return; setTimeout(collega, Math.min(8000, 500 * 2 ** prove++)); };
+  }
+  function arriva(m) {
       if (m.k === 'chi') return dico(); if (m.k === 'oste') { sonoOste = m.ok; attesaOste?.(m.ok); attesaOste = null; return; }
       if (m.k === 'p' && m.x && typeof m.x === 'object') { gente.set(m.da, { peer: m.da, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: true, presence: m.x, updatedAt: Date.now() }); return avvisa(); }
-      if (m.k === 'v') { gente.delete(m.da); return avvisa(); } if (m.k === 'e') for (const f of on[m.t] || []) f({ topic: m.t, data: m.x, peer: m.da, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false }); };
-    w.onclose = e => { if (ws !== w) return; aperta = false; ws = null; if (e.code === 4000) return; setTimeout(collega, Math.min(8000, 500 * 2 ** prove++)); };
+      if (m.k === 'v') { gente.delete(m.da); return avvisa(); } if (m.k === 'e') for (const f of on[m.t] || []) f({ topic: m.t, data: m.x, peer: m.da, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false });
   }
   setInterval(() => { if (aperta) try { ws.send('ping'); } catch { } }, 20000); addEventListener('online', () => { prove = 0; collega(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { prove = 0; collega(); } });
   const room = {
