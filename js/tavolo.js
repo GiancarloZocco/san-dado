@@ -7,6 +7,7 @@ import { esc } from './testi.js';
 import { CHI } from './ospdati.js';
 import { orecchio } from './suono.js';
 import { PV } from './primario.js';
+import { chiacchiere } from './chiacchiere.js';
 
 const PARTI = ['foglio', 'sotto', 'squadra', 'sopra', 'alto', 'riga', 'mini'], EFF = ['spruzzo', 'fulmineA', 'taglio', 'pennella', 'salta', 'artigli'], PI2 = Math.PI / 2;
 const VIETATI = /^(opzioni|cambia|molla|osp|tav|pv|finito|online|questa|zoom|titolo|riserva|scegli:|parti|tornaOsteria)/; // cose del telefono di chi tiene il tavolo
@@ -27,11 +28,16 @@ export function tavolo(T) {
   let room = null, provata = false, ruolo = null, nome = memo('feccia.tavolo.nome') || '', gente = [], striscia = null, permesso = false;
   const OSP = () => T.OSP, io = () => gente.find(p => p.sameTab)?.peer || 'io', oste = () => gente.filter(p => !p.sameTab && p.presence.oste).sort((a, b) => b.presence.t0 - a.presence.t0)[0] || null, pulito = s => String(s || '').replace(/[<>&"'`]/g, '').trim().slice(0, 14);
 
+  // ================= LA CHAT: solo tra chi gioca =================
+  const CH = chiacchiere({ stanza: () => room?.codice, oste: () => ruolo === 'oste', dillo: x => room?.emit('pezzo', x).catch(() => { }), scheda: x => room?.presence(x).catch(() => { }), colore: c => CHI[c]?.col,
+    chi: () => ({ io: io(), nome: pulito(nome), chi: ruolo === 'oste' ? S.O?.eroi.find(P => !sedie[P.chi])?.chi || null : chi }), suona: () => { const f = orecchio.f; orecchio.f = null; try { suono.fx('arriva'); } finally { orecchio.f = f; } }, cambia: () => { const b = striscia?.querySelector('[data-chat]'); if (b) b.outerHTML = CH.tasto(); } });
+  azioni.tavChat = () => CH.apri();
+
   // ================= LA STRISCIA IN ALTO: chi c'è e a chi tocca =================
   let ultimaS = '';
   function disegnaStriscia(eroi, turno, coda = '') { // eroi: [chi], turno: quale
-    if (!striscia) { striscia = document.createElement('div'); striscia.id = 'tavolo'; el.gioco.before(striscia); striscia.addEventListener('click', e => { if (e.target.closest('[data-alzati]')) alzati(); if (e.target.closest('[data-invita]')) invita(); }); document.body.classList.add('tav'); T.misura(); adatta(); }
-    const h = `<i style="--cc:${CHI[eroi[turno]]?.col || '#fff'}"></i>` + `<b class="${coda.startsWith('Tocca a te') ? 'mio' : ''}">${esc(coda)}</b>${ruolo === 'oste' && room?.link && Object.keys(sedie).length < Math.min(3, eroi.length) ? '<button data-invita aria-label="Manda il link agli amici">+</button>' : ''}<button data-alzati aria-label="Alzati dal tavolo">×</button>`; if (h !== ultimaS) striscia.innerHTML = ultimaS = h;
+    if (!striscia) { striscia = document.createElement('div'); striscia.id = 'tavolo'; el.gioco.before(striscia); striscia.addEventListener('click', e => { if (e.target.closest('[data-alzati]')) alzati(); if (e.target.closest('[data-invita]')) invita(); if (e.target.closest('[data-chat]')) CH.apri(); }); document.body.classList.add('tav'); T.misura(); adatta(); }
+    const h = `<i style="--cc:${CHI[eroi[turno]]?.col || '#fff'}"></i>` + `<b class="${coda.startsWith('Tocca a te') ? 'mio' : ''}">${esc(coda)}</b>${ruolo !== 'oste' || Object.keys(sedie).length ? CH.tasto() : ''}${ruolo === 'oste' && room?.link && Object.keys(sedie).length < Math.min(3, eroi.length) ? '<button data-invita aria-label="Manda il link agli amici">+</button>' : ''}<button data-alzati aria-label="Alzati dal tavolo">×</button>`; if (h !== ultimaS) striscia.innerHTML = ultimaS = h;
   }
   const invito = () => `Entra nell'ospedale San Dado con me: ${room.link}`, invita = () => { if (navigator.share) navigator.share({ text: invito() }).catch(() => { }); else window.open('https://wa.me/?text=' + encodeURIComponent(invito()), '_blank', 'noopener'); }; // solo sul sito: su Claude si entra con l'invito per email
   function viaStriscia() { striscia?.remove(); striscia = null; ultimaS = ''; eraMio = null; document.body.classList.remove('tav', 'nonmio'); }
@@ -56,7 +62,7 @@ export function tavolo(T) {
     for (const p of PARTI) { const m = new MutationObserver(() => sporche.add(p)); m.observe(el[p], { subtree: true, childList: true, attributes: true, characterData: true }); guardiani.push(m); }
     ore = [setInterval(giroOste, 85), setInterval(spedisci, 42)]; await room.presence({ oste: 1, t0: Date.now(), nome, osp: null, chi: null, q: null }); arriva({ peers: gente }); giroOste(); OSP().inizio();
   }
-  function smetti() { ore.forEach(clearInterval); guardiani.forEach(g => g.disconnect()); guardiani = []; for (const n of EFF) delete vista[n]; orecchio.f = null; ruolo = null; sedie = {}; viaStriscia(); T.misura(); room?.presence({ oste: null, f: null, ev: null, ver: null, sedie: null }).catch(() => { }); if (S.O) { dici('Tavolo chiuso. La partita continua da sola.', 3000); OSP().facce(); } else OSP().inizio(); }
+  function smetti() { ore.forEach(clearInterval); guardiani.forEach(g => g.disconnect()); guardiani = []; for (const n of EFF) delete vista[n]; orecchio.f = null; CH.via(true); ruolo = null; sedie = {}; viaStriscia(); T.misura(); room?.presence({ oste: null, f: null, ev: null, ver: null, sedie: null, cn: null }).catch(() => { }); if (S.O) { dici('Tavolo chiuso. La partita continua da sola.', 3000); OSP().facce(); } else OSP().inizio(); }
   const logga = (n, ...a) => { eventi.push([++nEv, n, ...a]); while (eventi.length > 26) eventi.shift(); };
 
   function accogli() { // chi c'è, dove si siede, cosa ha toccato
@@ -67,6 +73,7 @@ export function tavolo(T) {
       if (typeof c === 'string' && validi.includes(c)) { const s = sedie[c]; if (!s && Object.keys(sedie).length < 3 || s && s.peer !== p.peer && s.nome === n && (s.via || (+pr.t0 || 0) > (s.t0 || 0))) { if (!s) dici(`${n} si siede: ${CHI[c].n}.`, 3000); sedie[c] = { peer: p.peer, nome: n, via: 0, t0: +pr.t0 || 0 }; delete chieste[p.peer]; tutto(); cambia = true; } }
       const q = Array.isArray(pr.q) ? pr.q : []; if (visti[p.peer] == null) visti[p.peer] = q.length ? q[q.length - 1][0] : 0;
       for (const t of q) if (Array.isArray(t) && t[0] > visti[p.peer]) { visti[p.peer] = t[0]; tocco(p.peer, t); }
+      CH.legge(p.peer, n, Object.keys(sedie).find(x => sedie[x].peer === p.peer), pr);
       const m = pr.manca; if (m && chieste[p.peer] !== m.k && Array.isArray(m.l)) { chieste[p.peer] = m.k; for (const x of m.l.slice(0, 12)) if (ver[x] && !code[x]) prepara(x, true); }
     }
     if (cambia) { battito = 0; if (S.O) OSP().facce(); else if (el.foglio.querySelector('.porta-osp')) OSP().inizio(); }
@@ -116,18 +123,18 @@ export function tavolo(T) {
     } else if (striscia) { viaStriscia(); T.misura(); }
     const lotta = O && S.stato === 'scontro', q4 = x => Math.round(x * 1e4) / 1e4, r = el.gioco, cs = O && getComputedStyle(r), px = k => parseFloat(cs[k]) || 0;
     const f = O ? { st: S.stato, c: [q4(S.cam.x), q4(S.cam.y), q4(S.cam.a)], mv: S.mov ? 1 : 0, z: vista.zona, W: vista.W, H: vista.H, sz: [r.clientWidth - px('paddingLeft') - px('paddingRight'), r.clientHeight - px('paddingTop') - px('paddingBottom'), innerWidth, innerHeight], cl: r.className, mh: el.mini.hidden ? 1 : 0, cc: r.style.getPropertyValue('--cc'), zt: r.style.getPropertyValue('--zt'), ar: S.arena ? 1 : 0, g: S.g ? O.m.guardie.indexOf(S.g) : -1, bu: S.vis?.st?.buio > 0 ? 1 : 0, foe: lotta && S.vis ? S.vis.foes.map(e => [e.uid, e.id, Math.max(0, e.hp), e.st?.congelato ? 1 : 0]) : 0, tg: lotta && S.vis ? inMira() : -1, pg: O.m.cose.filter(c => c.t === 'pg' && !c.via).map(c => [c.fig, c.x, c.y, c.basso ? 1 : 0]), fo: vista.forma || [], np: O.nuovoP || 0, am: vista.amica ? { id: vista.amica.id, n: vista.amica.n, g: vista.amica.g, morte: vista.amica.morte } : 0, mu: orecchio.m, pa: OSP().passiOra } : null;
-    const turno = O ? turnoOra() : 0, sd = {}; for (const c in sedie) sd[c] = [sedie[c].peer, sedie[c].nome]; const pacco = { f, ver: O ? { ...ver } : {}, sedie: sd, turno, eroi: O ? O.eroi.map(P => P.chi) : null }; let ev = eventi.slice(); while (ev.length && JSON.stringify(ev).length > 1700) ev.shift(); pacco.ev = ev;
+    const turno = O ? turnoOra() : 0, sd = {}; for (const c in sedie) sd[c] = [sedie[c].peer, sedie[c].nome]; const pacco = { f, ver: O ? { ...ver } : {}, sedie: sd, turno, eroi: O ? O.eroi.map(P => P.chi) : null, cn: CH.ultimo || null }; let ev = eventi.slice(); while (ev.length && JSON.stringify(ev).length > 1700) ev.shift(); pacco.ev = ev;
     const s = JSON.stringify(pacco); if (s === ultimoF && ora - battito < 2000) return; ultimoF = s; battito = ora; room.presence({ ...pacco, b: Date.now() }).catch(e => { if (e?.code === 'invalid_argument') room.presence({ ...pacco, ev: ev.slice(-4), b: Date.now() }).catch(() => { }); });
   }
 
   // ================= L'OSPITE =================
   let casa = null, chi = null, conta = 0, coda = [], ho = {}, arrivi = {}, specchio = false, F0 = null, ultimoEv = 0, M = null, mondi = {}, foes = new Map(), mov = null, cam = { x: 0, y: 0, a: 0 }, ritratti = [], rt = 0, controllo = 0, nManca = 0, mancaDa = {}, ultimoB = 0, giocoB = 0, taglia = '', originali = new WeakMap(), brano = null, scontroG = -2;
   function siediti(c) { chi = c; ruolo = 'ospite'; casa = oste()?.peer; coda = []; room.presence({ osp: 1, nome, chi, t0: Date.now(), q: [], manca: null, oste: null }).catch(() => { }); clearInterval(controllo); controllo = setInterval(verifica, 450); segui(); }
-  function esciOspite() { chi = null; clearInterval(controllo); room?.presence({ osp: null, chi: null, q: null, manca: null }).catch(() => { }); ruolo = null; stacca(); OSP().inizio(); }
+  function esciOspite() { CH.via(); chi = null; clearInterval(controllo); room?.presence({ osp: null, chi: null, q: null, manca: null, msg: null, cv: null }).catch(() => { }); ruolo = null; stacca(); OSP().inizio(); }
   function manda(...t) { conta = Math.max(conta + 1, Date.now()); coda.push([conta, ...t]); if (coda.length > 5) coda.shift(); room.presence({ q: coda.slice() }).catch(() => { }); }
   function segui() { // è cambiato qualcosa dall'oste
     const o = oste(); if (ruolo !== 'ospite') return; if (!o) { if (casa) { casa = null; if (specchio) { velo('Il tavolo è fermo', 'Chi lo tiene ha chiuso la pagina o ha perso la linea. Appena torna si riparte da qui.'); } else stanza(); } return; }
-    if (casa !== o.peer) { casa = o.peer; ho = {}; arrivi = {}; ultimoEv = 0; } const p = o.presence; if (p.b !== ultimoB) { ultimoB = p.b; giocoB = performance.now(); }
+    if (casa !== o.peer) { casa = o.peer; ho = {}; arrivi = {}; ultimoEv = 0; } const p = o.presence; CH.indietro(p.cn); if (p.b !== ultimoB) { ultimoB = p.b; giocoB = performance.now(); }
     const mio = p.sedie?.[chi]?.[0] === io(); if (!p.f || !mio) { if (specchio) stacca(); return stanza(); }
     if (!specchio) attacca(); F0 = p.f; if (striscia?.classList.contains('fermo')) { striscia.classList.remove('fermo'); velo(''); }
     const di = p.eroi.map(c => pulito(p.sedie[c]?.[1]) || pulito(p.nome)), t = p.turno; disegnaStriscia(p.eroi, t, scritta(p.eroi[t] === chi, di[t], p.f.pa)); tocca(p.eroi[t] === chi);
@@ -141,7 +148,7 @@ export function tavolo(T) {
     if (n === 'att') { const e = foes.get(a[0]); if (e) vista.attore(e)[a[1]] = a[2]; }
   }
   function pezzo(m) { // arriva un boccone
-    if (ruolo !== 'ospite' || m.peer !== casa) return; const d = m.data; if (!d || typeof d.d !== 'string' || !(PARTI.includes(d.p) || d.p === 'mappa' || d.p === 'cose')) return; if (ho[d.p] >= d.v) return; let a = arrivi[d.p]; if (!a || a.v !== d.v) a = arrivi[d.p] = { v: d.v, l: [], q: 0 }; if (a.l[d.i] == null) { a.l[d.i] = d.d; a.q++; } a.t = performance.now();
+    if (ruolo !== 'ospite' || m.peer !== casa) return; const d = m.data; if (d?.p === 'chat') return CH.riceve(d); if (!d || typeof d.d !== 'string' || !(PARTI.includes(d.p) || d.p === 'mappa' || d.p === 'cose')) return; if (ho[d.p] >= d.v) return; let a = arrivi[d.p]; if (!a || a.v !== d.v) a = arrivi[d.p] = { v: d.v, l: [], q: 0 }; if (a.l[d.i] == null) { a.l[d.i] = d.d; a.q++; } a.t = performance.now();
     if (a.q === d.n) { delete arrivi[d.p]; const v = d.v; allarga(a.l.join(''), d.z).then(s => { if (ho[d.p] >= v) return; ho[d.p] = v; metti(d.p, JSON.parse(s)); }).catch(() => { }); }
   }
   function metti(p, x) {
@@ -221,7 +228,7 @@ export function tavolo(T) {
   const avvisa = (t, p) => foglio(`<div class="spazio"></div><h2>${esc(t)}</h2><p style="font-size:18px">${esc(p)}</p><button class="tasto forte" data-a="tavIndietro">Va bene</button><div class="spazio"></div>`);
   function stanza() { // l'ospite sceglie chi è, e aspetta
     if (specchio) return; const o = oste(), p = o?.presence, l = p?.eroi || Object.keys(CHI), s = p?.sedie || {}, mio = chi && s[chi]?.[0] === io(), chiave = JSON.stringify([!!o, l, s, chi, mio, !!p?.f]); if (el.foglio.querySelector('.stanza')?.dataset.k === chiave) return;
-    const html = o ? `<div class="porta-osp stanza"><h1>San Dado</h1><p>${mio ? `Sei al tavolo di ${esc(pulito(p.nome))}: sei ${esc(CHI[chi].n)}. Si comincia quando apre la porta.` : `Il tavolo di ${esc(pulito(p.nome))}. Chi sei?`}</p></div><h3>${mio ? 'Puoi ancora cambiare' : 'Scegli il tuo personaggio'}</h3><div class="tre">${l.map(c => { const q = s[c]; return facc(c, c === chi, q && q[0] !== io() && pulito(q[1]) !== nome, q ? q[0] === io() ? 'sei tu' : pulito(q[1]) : 'libero'); }).join('')}</div><button class="tasto piano" data-a="tavAlzati">Alzati</button>` : `<div class="porta-osp stanza"><h1>San Dado</h1><p>Il tavolo non è ancora aperto. Resta qui: quando si apre, compare da solo.</p></div><button class="tasto piano" data-a="tavAlzati">Gioca da solo intanto</button>`;
+    const html = o ? `<div class="porta-osp stanza"><h1>San Dado</h1><p>${mio ? `Sei al tavolo di ${esc(pulito(p.nome))}: sei ${esc(CHI[chi].n)}. Si comincia quando apre la porta.` : `Il tavolo di ${esc(pulito(p.nome))}. Chi sei?`}</p></div><h3>${mio ? 'Puoi ancora cambiare' : 'Scegli il tuo personaggio'}</h3><div class="tre">${l.map(c => { const q = s[c]; return facc(c, c === chi, q && q[0] !== io() && pulito(q[1]) !== nome, q ? q[0] === io() ? 'sei tu' : pulito(q[1]) : 'libero'); }).join('')}</div>${mio ? '<button class="tasto" data-a="tavChat">Chat del tavolo</button>' : ''}<button class="tasto piano" data-a="tavAlzati">Alzati</button>` : `<div class="porta-osp stanza"><h1>San Dado</h1><p>Il tavolo non è ancora aperto. Resta qui: quando si apre, compare da solo.</p></div><button class="tasto piano" data-a="tavAlzati">Gioca da solo intanto</button>`;
     foglio(html); el.foglio.querySelector('.stanza').dataset.k = chiave;
   }
   const chiedeNome = (t, a) => foglio(`<div class="spazio"></div><h2>${esc(t)}</h2><p style="font-size:18px">Come ti chiami? Lo vedono gli altri al tavolo.</p><input id="tavNome" maxlength="14" autocomplete="off" value="${esc(nome)}" aria-label="Il tuo nome"><button class="tasto forte" data-a="tavNome:${a}">Avanti</button><button class="tasto piano" data-a="tavIndietro">Indietro</button><div class="spazio"></div>`);
@@ -230,7 +237,7 @@ export function tavolo(T) {
   azioni.tavSiedi = c => siediti(c); azioni.tavAlzati = () => esciOspite(); azioni.tavIndietro = () => { S.foglio = null; chiudi(); OSP().inizio(); }; azioni.tavChiudi = () => smetti(); azioni.tavWa = () => { window.open('https://wa.me/?text=' + encodeURIComponent(invito()), '_blank', 'noopener'); }; azioni.tavCopia = async () => { try { await navigator.clipboard.writeText(room.link); dici('Link copiato.', 1800); const b = el.foglio.querySelector('[data-a="tavCopia"]'); if (b) b.textContent = 'Copiato'; } catch { foglio(`<div class="spazio"></div><h2>Il link</h2><p style="font-size:18px;-webkit-user-select:text;user-select:text;overflow-wrap:anywhere">${esc(room.link)}</p><button class="tasto forte" data-a="tavIndietro">Va bene</button><div class="spazio"></div>`); } };
   function riquadro() { // nella schermata d'inizio
     if (!window.claude?.use) return ''; const o = oste();
-    if (ruolo === 'oste') { const l = Object.entries(sedie), q = gente.filter(p => !p.sameTab && p.presence.osp && !l.some(([, s]) => s.peer === p.peer)); return `<div class="tavolata"><b>Tavolo aperto</b><p>${l.length || q.length ? [...l.map(([c, s]) => `${esc(s.nome)} è ${esc(CHI[c].n)}`), ...q.map(p => `${esc(pulito(p.presence.nome) || 'Un amico')} sta scegliendo`)].join(', ') + '.' : 'Ancora nessuno. ' + (room.link ? 'Manda il link: chi lo apre entra qui.' : 'Gli amici invitati aprono questa pagina e toccano «Siediti».')} ${l.length ? 'I personaggi che restano li muovi tu.' : ''}</p>${room.link ? '<button class="tasto forte" data-a="tavWa">Manda il link su WhatsApp</button><button class="tasto" data-a="tavCopia">Copia il link</button>' + PV.tasto() : ''}<button class="tasto piano" data-a="tavChiudi">Chiudi il tavolo</button></div>`; }
+    if (ruolo === 'oste') { const l = Object.entries(sedie), q = gente.filter(p => !p.sameTab && p.presence.osp && !l.some(([, s]) => s.peer === p.peer)); return `<div class="tavolata"><b>Tavolo aperto</b><p>${l.length || q.length ? [...l.map(([c, s]) => `${esc(s.nome)} è ${esc(CHI[c].n)}`), ...q.map(p => `${esc(pulito(p.presence.nome) || 'Un amico')} sta scegliendo`)].join(', ') + '.' : 'Ancora nessuno. ' + (room.link ? 'Manda il link: chi lo apre entra qui.' : 'Gli amici invitati aprono questa pagina e toccano «Siediti».')} ${l.length ? 'I personaggi che restano li muovi tu.' : ''}</p>${room.link ? '<button class="tasto forte" data-a="tavWa">Manda il link su WhatsApp</button><button class="tasto" data-a="tavCopia">Copia il link</button>' + PV.tasto() : ''}${l.length ? '<button class="tasto" data-a="tavChat">Chat del tavolo</button>' : ''}<button class="tasto piano" data-a="tavChiudi">Chiudi il tavolo</button></div>`; }
     return o ? `<button class="tasto forte grande" data-a="tavApri">Siediti al tavolo di ${esc(pulito(o.presence.nome))}<small>Si gioca insieme, ognuno col suo personaggio</small></button>` : `<button class="tasto grande" data-a="tavApri">Gioca con gli amici<small>Fino a quattro, ognuno dal suo telefono</small></button>`;
   }
   let cera = '';

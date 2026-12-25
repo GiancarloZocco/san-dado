@@ -117,7 +117,7 @@ export function ospedale(T) {
   const piani = () => { const n = O.ordine.length; for (const P of O.eroi) P.piano = [1, 4, 5, 7][n]; }; // la rarita' dei premi cresce coi boss caduti
 
   // ================= SCHERMATA D'INIZIO =================
-  const VERSIONE = '25 dicembre, 23:00', NOVITA = 'Al posto del Primario può giocare Claude: telefona, ascolta quello che gli rispondete a parole vostre e sceglie le mosse dello scontro finale. Sul sito, chi apre il tavolo copia il suo link e glielo manda. Se non c\'è nessuno, il Primario è quello di sempre. Con gli amici si gioca a turni: almeno 6 passi a testa, uno in più ogni 4 punti di Destrezza, poi «Fine turno».';
+  const VERSIONE = '26 dicembre, 0:35', NOVITA = 'C\'è la chat del tavolo: il fumetto in alto, per scrivervi senza uscire dal gioco. Quando arriva un messaggio passa in alto per qualche secondo. Il Primario non la legge. Se al suo posto gioca Claude, adesso può telefonare anche senza aspettare l\'orologio: al massimo ogni due minuti e mezzo, e mai se vi siete guadagnati un po\' di silenzio.';
   let scelti = ['garzone', 'diva', 'zolfo'], chi1 = 'garzone', in4 = false; // si entra in tre o in quattro
   const quanti = amici => in4 ? 4 : Math.max(3, Math.min(4, amici.length + 1));
   const chiE = c => { const q = CHI[c], C1 = PERSONAGGI[c]; return `<div class="chie" style="--cc:${q.col}"><p><b>${esc(q.n)}.</b> ${esc(C1.t)}</p><div class="scheda20">${Object.keys(STAT).map(k => `<span class="${q.sua === k ? 'propria' : ''}">${gli(SEGNI[k], 1.5)}<b>${q.car[k]}</b><small>${k === 'fort' ? 'Fort' : STAT[k].slice(0, 3)}</small></span>`).join('')}</div><p class="quantip">${gli(SEGNI.des, 1.5)}<b>${passiDa(q.car.des)} passi per turno</b> con gli amici, dalla Destrezza</p></div>`; };

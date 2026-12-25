@@ -31,6 +31,7 @@
   <div id="carica"><h1>Feccia</h1><p id="caricaT">Accendo le candele…</p><i><b id="caricaB"></b></i></div>
 </main>
 <script src="stanza.js"></script>
-<script type="module" src="js/main.js"></script>
+<script>function riprova() { let n = 9; try { n = +sessionStorage.getItem('feccia.riprova') || 0; sessionStorage.setItem('feccia.riprova', n + 1); } catch { } if (n < 3) setTimeout(() => location.reload(), 700); else { try { sessionStorage.removeItem('feccia.riprova'); } catch { } const p = document.querySelector('#carica p'); if (p) p.textContent = 'La linea va e viene. Ricarica la pagina.'; } } addEventListener('load', () => setTimeout(() => { if (!document.querySelector('#carica:not([hidden])')) try { sessionStorage.removeItem('feccia.riprova'); } catch { } }, 4000));</script>
+<script onerror="riprova()" type="module" src="js/main.js"></script>
 </body>
 </html>
