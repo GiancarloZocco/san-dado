@@ -9,7 +9,7 @@ import { orecchio } from './suono.js';
 
 const PARTI = ['foglio', 'sotto', 'squadra', 'sopra', 'alto', 'riga', 'mini'], EFF = ['spruzzo', 'fulmineA', 'taglio', 'pennella', 'salta', 'artigli'], PI2 = Math.PI / 2;
 const VIETATI = /^(opzioni|cambia|molla|osp|tav|finito|online|questa|zoom|titolo|riserva|scegli:|parti|tornaOsteria)/; // cose del telefono di chi tiene il tavolo
-const TAG = new Set('b,i,p,h1,h2,h3,div,span,button,small,em,strong,img,canvas,br,ul,li,ol,label,header,nav,section,main,svg,path,g,circle,rect,line,polygon,polyline,ellipse'.split(',')), SVG = new Set('svg,path,g,circle,rect,line,polygon,polyline,ellipse'.split(','));
+const TAG = new Set('b,i,u,p,h1,h2,h3,div,span,button,small,em,strong,img,canvas,br,ul,li,ol,label,header,nav,section,main,svg,path,g,circle,rect,line,polygon,polyline,ellipse'.split(',')), SVG = new Set('svg,path,g,circle,rect,line,polygon,polyline,ellipse'.split(','));
 const ATT = /^(class|style|id|hidden|disabled|title|role|src|alt|width|height|viewBox|d|fill|stroke|stroke-width|points|cx|cy|r|rx|ry|x|y|x1|y1|x2|y2|transform|tabindex|data-[a-z0-9-]+|aria-[a-z]+)$/;
 const memo = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
 const attesa = ms => new Promise(r => setTimeout(r, ms));
@@ -28,18 +28,21 @@ export function tavolo(T) {
 
   // ================= LA STRISCIA IN ALTO: chi c'è e a chi tocca =================
   let ultimaS = '';
-  function disegnaStriscia(eroi, di, turno, coda = '') { // eroi: [chi], di: [nome], turno: quale
+  function disegnaStriscia(eroi, turno, coda = '') { // eroi: [chi], turno: quale
     if (!striscia) { striscia = document.createElement('div'); striscia.id = 'tavolo'; el.gioco.before(striscia); striscia.addEventListener('click', e => { if (e.target.closest('[data-alzati]')) alzati(); if (e.target.closest('[data-invita]')) invita(); }); document.body.classList.add('tav'); T.misura(); adatta(); }
-    const h = eroi.map((c, k) => `<span class="${k === turno ? 'suo' : ''}" style="--cc:${CHI[c]?.col || '#fff'}"><i></i><em>${esc(di[k])}</em></span>`).join('') + `<b class="${coda === 'Tocca a te' ? 'mio' : ''}">${esc(coda)}</b>${ruolo === 'oste' && room?.link && Object.keys(sedie).length < Math.min(3, eroi.length) ? '<button data-invita aria-label="Manda il link agli amici">+</button>' : ''}<button data-alzati aria-label="Alzati dal tavolo">×</button>`; if (h !== ultimaS) striscia.innerHTML = ultimaS = h;
+    const h = `<i style="--cc:${CHI[eroi[turno]]?.col || '#fff'}"></i>` + `<b class="${coda.startsWith('Tocca a te') ? 'mio' : ''}">${esc(coda)}</b>${ruolo === 'oste' && room?.link && Object.keys(sedie).length < Math.min(3, eroi.length) ? '<button data-invita aria-label="Manda il link agli amici">+</button>' : ''}<button data-alzati aria-label="Alzati dal tavolo">×</button>`; if (h !== ultimaS) striscia.innerHTML = ultimaS = h;
   }
   const invito = () => `Entra nell'ospedale San Dado con me: ${room.link}`, invita = () => { if (navigator.share) navigator.share({ text: invito() }).catch(() => { }); else window.open('https://wa.me/?text=' + encodeURIComponent(invito()), '_blank', 'noopener'); }; // solo sul sito: su Claude si entra con l'invito per email
-  function viaStriscia() { striscia?.remove(); striscia = null; ultimaS = ''; document.body.classList.remove('tav'); }
+  function viaStriscia() { striscia?.remove(); striscia = null; ultimaS = ''; eraMio = null; document.body.classList.remove('tav', 'nonmio'); }
   const alzati = () => { if (ruolo === 'oste' ? confirmaDoppio('chiude') : confirmaDoppio('esce')) { if (ruolo === 'oste') smetti(); else esciOspite(); } else dici(ruolo === 'oste' ? 'Tocca ancora la croce per chiudere il tavolo. La partita resta a te.' : 'Tocca ancora la croce per alzarti.', 2600); };
   let doppio = ['', 0]; const confirmaDoppio = s => { const ora = performance.now(), ok = doppio[0] === s && ora - doppio[1] < 3000; doppio = ok ? ['', 0] : [s, ora]; return ok; };
 
+  let eraMio = null; const tocca = si => { document.body.classList.toggle('nonmio', !si); if (si && eraMio === false) { suono.fx('arriva'); try { if (S.M.imp.vibra) navigator.vibrate?.([70, 60, 70]); } catch { } } eraMio = si; }; // chi aspetta ha i tasti spenti; a chi tocca, il telefono vibra
+  const scritta = (mio, chi, passi) => `Tocca a ${mio ? 'te' : chi}${passi == null ? '' : `: ${passi} ${passi === 1 ? 'passo' : 'passi'}`}`;
+
   // ================= CHI PUÒ TOCCARE COSA =================
-  // La regola è una: preme chi ha il turno. In più, la propria faccia si può toccare sempre: serve a prendere la parola.
-  function puo(mia, turno, str, scelta) { const [a, b, c] = str.split(':'); if (a === 'chi') return mia(+b); if (a === 'ris' && b === 'chi') return mia(+c); if (scelta && a === 'ris' && /^[0-3]$/.test(b) && mia(+b)) return true; return mia(turno); }
+  // La regola è una: preme chi ha il turno. In più, quando si sceglie chi fa una prova o chi prende una cosa, ognuno può toccare la propria faccia.
+  function puo(mia, turno, str, scelta) { const [a, b, c] = str.split(':'); if (a === 'chi') return mia(turno) && +b === turno; if (a === 'ris' && b === 'chi') return mia(+c); if (scelta && a === 'ris' && /^[0-3]$/.test(b) && mia(+b)) return true; return mia(turno); }
   const turnoOra = () => { const q = !el.foglio.hidden && el.foglio.querySelector('.chi3 [aria-pressed="true"]')?.dataset.a; return q && /^ris:chi:\d$/.test(q) ? +q.slice(8) : S.O?.k ?? 0; };
 
   // ================= L'OSTE =================
@@ -106,12 +109,12 @@ export function tavolo(T) {
   function giroOste() {
     if (ruolo !== 'oste') return; const ora = performance.now(), O = S.O; accogli();
     if (O) {
-      const t = turnoOra(), di = O.eroi.map((_, k) => nomeDi(k)); disegnaStriscia(O.eroi.map(P => P.chi), di, t, diChi(t) === 'io' ? 'Tocca a te' : `Tocca a ${di[t]}`);
+      const t = turnoOra(), di = O.eroi.map((_, k) => nomeDi(k)); disegnaStriscia(O.eroi.map(P => P.chi), t, scritta(diChi(t) === 'io', di[t], OSP().passiOra)); tocca(diChi(t) === 'io'); OSP().tieniTurno();
       for (const p of PARTI) if (sporche.has(p) && !code[p] && ora - (sentito['t' + p] || 0) > (p === 'mini' ? 420 : 110)) { sporche.delete(p); sentito['t' + p] = ora; prepara(p); if (p === 'foglio' && el.foglio.querySelector('canvas:not(.rit)')) setTimeout(() => sporche.add('foglio'), 320); }
       if (ora - tGrandi > 240) { tGrandi = ora; if (!code.mappa) prepara('mappa'); if (!code.cose) prepara('cose'); if (!el.mini.hidden) sporche.add('mini'); }
     } else if (striscia) { viaStriscia(); T.misura(); }
     const lotta = O && S.stato === 'scontro', q4 = x => Math.round(x * 1e4) / 1e4, r = el.gioco, cs = O && getComputedStyle(r), px = k => parseFloat(cs[k]) || 0;
-    const f = O ? { st: S.stato, c: [q4(S.cam.x), q4(S.cam.y), q4(S.cam.a)], mv: S.mov ? 1 : 0, z: vista.zona, W: vista.W, H: vista.H, sz: [r.clientWidth - px('paddingLeft') - px('paddingRight'), r.clientHeight - px('paddingTop') - px('paddingBottom'), innerWidth, innerHeight], cl: r.className, mh: el.mini.hidden ? 1 : 0, cc: r.style.getPropertyValue('--cc'), zt: r.style.getPropertyValue('--zt'), ar: S.arena ? 1 : 0, g: S.g ? O.m.guardie.indexOf(S.g) : -1, bu: S.vis?.st?.buio > 0 ? 1 : 0, foe: lotta && S.vis ? S.vis.foes.map(e => [e.uid, e.id, Math.max(0, e.hp), e.st?.congelato ? 1 : 0]) : 0, tg: lotta && S.vis ? inMira() : -1, pg: O.m.cose.filter(c => c.t === 'pg' && !c.via).map(c => [c.fig, c.x, c.y, c.basso ? 1 : 0]), fo: vista.forma || [], np: O.nuovoP || 0, am: vista.amica ? { id: vista.amica.id, n: vista.amica.n, g: vista.amica.g, morte: vista.amica.morte } : 0, mu: orecchio.m } : null;
+    const f = O ? { st: S.stato, c: [q4(S.cam.x), q4(S.cam.y), q4(S.cam.a)], mv: S.mov ? 1 : 0, z: vista.zona, W: vista.W, H: vista.H, sz: [r.clientWidth - px('paddingLeft') - px('paddingRight'), r.clientHeight - px('paddingTop') - px('paddingBottom'), innerWidth, innerHeight], cl: r.className, mh: el.mini.hidden ? 1 : 0, cc: r.style.getPropertyValue('--cc'), zt: r.style.getPropertyValue('--zt'), ar: S.arena ? 1 : 0, g: S.g ? O.m.guardie.indexOf(S.g) : -1, bu: S.vis?.st?.buio > 0 ? 1 : 0, foe: lotta && S.vis ? S.vis.foes.map(e => [e.uid, e.id, Math.max(0, e.hp), e.st?.congelato ? 1 : 0]) : 0, tg: lotta && S.vis ? inMira() : -1, pg: O.m.cose.filter(c => c.t === 'pg' && !c.via).map(c => [c.fig, c.x, c.y, c.basso ? 1 : 0]), fo: vista.forma || [], np: O.nuovoP || 0, am: vista.amica ? { id: vista.amica.id, n: vista.amica.n, g: vista.amica.g, morte: vista.amica.morte } : 0, mu: orecchio.m, pa: OSP().passiOra } : null;
     const turno = O ? turnoOra() : 0, sd = {}; for (const c in sedie) sd[c] = [sedie[c].peer, sedie[c].nome]; const pacco = { f, ver: O ? { ...ver } : {}, sedie: sd, turno, eroi: O ? O.eroi.map(P => P.chi) : null }; let ev = eventi.slice(); while (ev.length && JSON.stringify(ev).length > 1700) ev.shift(); pacco.ev = ev;
     const s = JSON.stringify(pacco); if (s === ultimoF && ora - battito < 2000) return; ultimoF = s; battito = ora; room.presence({ ...pacco, b: Date.now() }).catch(e => { if (e?.code === 'invalid_argument') room.presence({ ...pacco, ev: ev.slice(-4), b: Date.now() }).catch(() => { }); });
   }
@@ -126,7 +129,7 @@ export function tavolo(T) {
     if (casa !== o.peer) { casa = o.peer; ho = {}; arrivi = {}; ultimoEv = 0; } const p = o.presence; if (p.b !== ultimoB) { ultimoB = p.b; giocoB = performance.now(); }
     const mio = p.sedie?.[chi]?.[0] === io(); if (!p.f || !mio) { if (specchio) stacca(); return stanza(); }
     if (!specchio) attacca(); F0 = p.f; if (striscia?.classList.contains('fermo')) { striscia.classList.remove('fermo'); velo(''); }
-    const di = p.eroi.map(c => pulito(p.sedie[c]?.[1]) || pulito(p.nome)), t = p.turno; disegnaStriscia(p.eroi, di, t, p.eroi[t] === chi ? 'Tocca a te' : `Tocca a ${di[t]}`);
+    const di = p.eroi.map(c => pulito(p.sedie[c]?.[1]) || pulito(p.nome)), t = p.turno; disegnaStriscia(p.eroi, t, scritta(p.eroi[t] === chi, di[t], p.f.pa)); tocca(p.eroi[t] === chi);
     veste(); const ev = Array.isArray(p.ev) ? p.ev : []; if (!ultimoEv && ev.length) ultimoEv = ev[ev.length - 1][0]; for (const e of ev) if (e[0] > ultimoEv) { ultimoEv = e[0]; try { effetto(e[1], e.slice(2)); } catch { } }
     if (F0.np !== ospite.np) { ospite.np = F0.np; const q = F0.np && ATL.nemici['matto_' + CHI[F0.np]?.fig]; ospite.pr ||= ATL.nemici.primario; ATL.nemici.primario = q || ospite.pr; } if (F0.mu !== brano) { brano = F0.mu; const [q, l] = String(brano || '').split('|'); suono.musica(q || null, l === '1'); }
   }
@@ -233,5 +236,5 @@ export function tavolo(T) {
   function arriva(c) { gente = c.peers; if (ruolo === 'oste') { accogli(); return; } if (ruolo === 'ospite') return segui(); const o = oste(), k = o ? o.peer : ''; if (k !== cera) { cera = k; if (el.foglio.querySelector('.porta-osp') && !S.O) OSP().inizio(); else if (o && !S.O) dici(`${pulito(o.presence.nome)} ha aperto il tavolo.`, 3600); } }
   async function entraSubito() { for (let i = 0; i < 200 && (S.stato === 'carica' || !el.foglio.querySelector('.porta-osp')); i++) await attesa(50); if (!ruolo && !S.O && el.foglio.querySelector('.porta-osp')) chiedeNome('Entra nella stanza', 'siedi'); } // è arrivato dal link: dritto al nome, poi al personaggio
   async function collega() { try { room = await window.claude?.use?.('room') || null; } catch { room = null; } provata = true; if (!room) return; const perso = () => { if (specchio) velo('Collegamento perso', 'Ricarica la pagina per tornare al tavolo.'); room = null; }; room.onPeers(arriva, perso); room.on('pezzo', pezzo, () => { }); if (room.codice && !room.mia) entraSubito(); }
-  return { collega, riquadro, seduti, spia, disegna, misura, nomeSedia: c => sedie[c]?.nome || '', get specchio() { return specchio; }, get ruolo() { return ruolo; } };
+  return { collega, riquadro, seduti, spia, disegna, misura, nomeSedia: c => sedie[c]?.nome || '', get specchio() { return specchio; }, get ruolo() { return ruolo; }, get turni() { return ruolo === 'oste' && Object.keys(sedie).length > 0; }, giocatore: k => { const e = S.O.eroi, mie = e.filter(P => !sedie[P.chi]).length; return sedie[e[k].chi]?.nome || (mie > 1 ? CHI[e[k].chi].n : pulito(nome)); } };
 }
