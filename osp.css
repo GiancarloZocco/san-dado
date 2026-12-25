@@ -133,3 +133,11 @@ body.tav{display:flex;flex-direction:column}body.tav>#gioco:not(.specchio){flex:
 body.nonmio #sotto{opacity:.4;filter:saturate(.35)}body.nonmio #foglio button{opacity:.62;filter:saturate(.6)}
 @media (max-height:720px){.osp .fine.giro .tasto{min-height:46px}.passi1{margin-bottom:6px}.passi1 b{font-size:27px}}
 .osp .fine .tasto small{display:block;font:400 calc(16.5px*var(--fl))/1.15 var(--leggi);opacity:.9;margin-top:1px}
+
+/* la penna: dove si risponde al Primario a parole proprie */
+#penna{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));background:#0a060ee0}
+#penna>div{width:100%;max-width:460px;display:grid;gap:10px;padding:16px;background:var(--notte,#1d1226);box-shadow:inset 0 0 0 2px #5f2f8a}
+#penna{font-family:var(--leggi,Chiaro,sans-serif)}#penna p{margin:0;font-size:18px;line-height:1.4}#penna h2{margin:0}
+#penna textarea,#penna input{width:100%;box-sizing:border-box;padding:12px;font-family:inherit;font-size:18px;color:var(--panna,#f6ecd9);background:#0b060f;border:2px solid #5f2f8a;border-radius:0;-webkit-user-select:text;user-select:text;resize:none}
+#penna textarea:focus,#penna input:focus{outline:2px solid var(--oro,#fbc447);outline-offset:1px}
+.chi3.da1{display:flex;justify-content:center}

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>La scrivania del Primario</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<style>
+body{margin:0;padding:18px;background:#120a18;color:#e9dfcf;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace}
+main{max-width:860px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}
+#campana{font-size:20px;font-weight:700;color:#fbc447;margin:14px 0 2px}
+#esito{color:#9db650;margin:0 0 10px;min-height:1.5em}
+#sveglia{color:#6f6380;font-size:13px;overflow-wrap:anywhere}
+#scheda{white-space:pre-wrap;margin:0;padding:14px;background:#1d1226;overflow-wrap:anywhere}
+form{display:flex;gap:8px;margin:12px 0}
+#penna{flex:1;min-width:0;padding:12px;font:inherit;color:inherit;background:#0b060f;border:2px solid #5f2f8a}
+button{padding:12px 18px;font:inherit;font-weight:700;color:#1a0f0a;background:#fbc447;border:0;cursor:pointer}
+details{margin-top:14px;color:#b9acb9}
+:focus-visible{outline:3px solid #fbc447;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>La scrivania del Primario</h1>
+<p id="stato">Mi collego alla stanza…</p>
+<p id="campana" role="status">CAMPANA 0</p>
+<p id="esito">Nessuna risposta ancora.</p>
+<form id="f"><input id="penna" autocomplete="off" spellcheck="false" aria-label="Risposta del Primario, in JSON"><button>Manda</button><button type="button" id="apri">Apri la scheda</button></form>
+<pre id="scheda" aria-label="Scheda della partita">Aspetto chi tiene il tavolo.</pre>
+<p id="sveglia" aria-label="Sveglia"></p>
+<details><summary>Come si risponde</summary>
+<p>Una riga di JSON e Invio. Si possono mettere insieme più cose. Ogni volta che il gioco ha bisogno di te, il numero della campana sale di uno.</p>
+<p>tel: la prossima telefonata. giudizio: hai creduto a quello che ti hanno risposto? piano: le prossime mosse nello scontro finale. voce: una frase all'altoparlante, senza effetti. esco: true, quando ti alzi.</p>
+<p>Premi, prezzi, danni e risposte giuste li tiene il gioco. Se non rispondi in tempo, fa da solo.</p></details>
+</main>
+<script src="stanza.js"></script>
+<script>
+(async () => {
+  const $ = s => document.querySelector(s), chiave = new URL(location.href).searchParams.get('chiave') || '', room = await window.claude.use('room'); let n = Date.now(), q = [], ultima = 0, tacca = 0, testo = 'Aspetto chi tiene il tavolo.', aperta = true;
+  const mostra = () => { $('#scheda').textContent = aperta ? testo : 'Chiusa finché non suona la campana. Tocca «Apri la scheda» per rivederla.'; }; // chi guarda da un browser rilegge tutta la pagina a ogni attesa: tra una campana e l'altra resta corta
+  // La sveglia serve a chi aspetta dal browser con attese corte: ogni 25 secondi compare una tacca nuova, e quando suona la campana ne compaiono 30 tutte insieme. Chi aspetta le tacche in fila si sveglia subito.
+  const scocca = k => { tacca += k; $('#sveglia').textContent = Array.from({ length: Math.min(40, tacca) }, (_, i) => `T${String(tacca - Math.min(40, tacca) + i + 1).padStart(4, '0')}.`).join(' ') + ` Prossima da aspettare: ${tacca + 1}`; }; scocca(1); setInterval(() => scocca(1), 25000);
+  const dico = () => room.presence({ primario: 1, chiave, q }).catch(() => { $('#esito').textContent = 'Troppo lungo: non è partito.'; });
+  if (!room.codice || !chiave) return void ($('#stato').textContent = 'Il link non è completo: serve quello copiato dal gioco.');
+  room.on('pv', ({ data: d }) => { if (d?.k !== 'scheda') return; ultima = performance.now(); testo = d.testo; $('#esito').textContent = 'Ultimo esito: ' + (d.esito || 'nessuno'); const t = `CAMPANA ${d.n}: ${d.perche}`; if ($('#campana').textContent !== t) { $('#campana').textContent = t; aperta = true; scocca(30); } mostra(); });
+  room.onPeers(({ peers }) => { const o = peers.find(p => p.presence.oste); $('#stato').textContent = !room.connected() ? 'Mi collego alla stanza…' : o ? `Al tavolo di ${String(o.presence.nome || '').slice(0, 20)}. ${ultima ? 'Sei seduto.' : 'Aspetto che mi riconosca.'}` : 'Nella stanza non c\'è ancora chi tiene il tavolo.'; });
+  $('#f').onsubmit = e => { e.preventDefault(); let x; try { x = JSON.parse($('#penna').value); } catch { $('#esito').textContent = 'Non è JSON valido: correggi e rimanda.'; return; } q.push([++n, x]); while (q.length > 1 && JSON.stringify(q).length > 6000 || q.length > 4) q.shift(); $('#esito').textContent = 'Mandato, aspetto.'; $('#penna').value = ''; aperta = false; mostra(); dico(); };
+  $('#apri').onclick = () => { aperta = true; mostra(); };
+  dico(); setInterval(dico, 25000);
+})();
+</script>
+</body>
+</html>

@@ -6,9 +6,10 @@ import { disegnaSu } from './vista.js';
 import { esc } from './testi.js';
 import { CHI } from './ospdati.js';
 import { orecchio } from './suono.js';
+import { PV } from './primario.js';
 
 const PARTI = ['foglio', 'sotto', 'squadra', 'sopra', 'alto', 'riga', 'mini'], EFF = ['spruzzo', 'fulmineA', 'taglio', 'pennella', 'salta', 'artigli'], PI2 = Math.PI / 2;
-const VIETATI = /^(opzioni|cambia|molla|osp|tav|finito|online|questa|zoom|titolo|riserva|scegli:|parti|tornaOsteria)/; // cose del telefono di chi tiene il tavolo
+const VIETATI = /^(opzioni|cambia|molla|osp|tav|pv|finito|online|questa|zoom|titolo|riserva|scegli:|parti|tornaOsteria)/; // cose del telefono di chi tiene il tavolo
 const TAG = new Set('b,i,u,p,h1,h2,h3,div,span,button,small,em,strong,img,canvas,br,ul,li,ol,label,header,nav,section,main,svg,path,g,circle,rect,line,polygon,polyline,ellipse'.split(',')), SVG = new Set('svg,path,g,circle,rect,line,polygon,polyline,ellipse'.split(','));
 const ATT = /^(class|style|id|hidden|disabled|title|role|src|alt|width|height|viewBox|d|fill|stroke|stroke-width|points|cx|cy|r|rx|ry|x|y|x1|y1|x2|y2|transform|tabindex|data-[a-z0-9-]+|aria-[a-z]+)$/;
 const memo = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
@@ -43,7 +44,7 @@ export function tavolo(T) {
   // ================= CHI PUÒ TOCCARE COSA =================
   // La regola è una: preme chi ha il turno. In più, quando si sceglie chi fa una prova o chi prende una cosa, ognuno può toccare la propria faccia.
   function puo(mia, turno, str, scelta) { const [a, b, c] = str.split(':'); if (a === 'chi') return mia(turno) && +b === turno; if (a === 'ris' && b === 'chi') return mia(+c); if (scelta && a === 'ris' && /^[0-3]$/.test(b) && mia(+b)) return true; return mia(turno); }
-  const turnoOra = () => { const q = !el.foglio.hidden && el.foglio.querySelector('.chi3 [aria-pressed="true"]')?.dataset.a; return q && /^ris:chi:\d$/.test(q) ? +q.slice(8) : S.O?.k ?? 0; };
+  const turnoOra = () => { const f = !el.foglio.hidden && el.foglio, q = f && f.querySelector('.chi3 [aria-pressed="true"]')?.dataset.a; if (q && /^ris:chi:\d$/.test(q)) return +q.slice(8); const d = f && f.querySelector('[data-di]')?.dataset.di; return d != null && S.O?.eroi[d] ? +d : S.O?.k ?? 0; }; // data-di: questo cartello è di uno solo, anche se il turno è di un altro (chi ha alzato la cornetta, chi tira il dado)
 
   // ================= L'OSTE =================
   let sedie = {}, visti = {}, chieste = {}, ver = {}, code = {}, eventi = [], nEv = 0, sporche = new Set(), guardiani = [], ore = [], ultimi = {}, sentito = {}, attPrima = new Map(), battito = 0, tGrandi = 0;
@@ -229,7 +230,7 @@ export function tavolo(T) {
   azioni.tavSiedi = c => siediti(c); azioni.tavAlzati = () => esciOspite(); azioni.tavIndietro = () => { S.foglio = null; chiudi(); OSP().inizio(); }; azioni.tavChiudi = () => smetti(); azioni.tavWa = () => { window.open('https://wa.me/?text=' + encodeURIComponent(invito()), '_blank', 'noopener'); }; azioni.tavCopia = async () => { try { await navigator.clipboard.writeText(room.link); dici('Link copiato.', 1800); const b = el.foglio.querySelector('[data-a="tavCopia"]'); if (b) b.textContent = 'Copiato'; } catch { foglio(`<div class="spazio"></div><h2>Il link</h2><p style="font-size:18px;-webkit-user-select:text;user-select:text;overflow-wrap:anywhere">${esc(room.link)}</p><button class="tasto forte" data-a="tavIndietro">Va bene</button><div class="spazio"></div>`); } };
   function riquadro() { // nella schermata d'inizio
     if (!window.claude?.use) return ''; const o = oste();
-    if (ruolo === 'oste') { const l = Object.entries(sedie), q = gente.filter(p => !p.sameTab && p.presence.osp && !l.some(([, s]) => s.peer === p.peer)); return `<div class="tavolata"><b>Tavolo aperto</b><p>${l.length || q.length ? [...l.map(([c, s]) => `${esc(s.nome)} è ${esc(CHI[c].n)}`), ...q.map(p => `${esc(pulito(p.presence.nome) || 'Un amico')} sta scegliendo`)].join(', ') + '.' : 'Ancora nessuno. ' + (room.link ? 'Manda il link: chi lo apre entra qui.' : 'Gli amici invitati aprono questa pagina e toccano «Siediti».')} ${l.length ? 'I personaggi che restano li muovi tu.' : ''}</p>${room.link ? '<button class="tasto forte" data-a="tavWa">Manda il link su WhatsApp</button><button class="tasto" data-a="tavCopia">Copia il link</button>' : ''}<button class="tasto piano" data-a="tavChiudi">Chiudi il tavolo</button></div>`; }
+    if (ruolo === 'oste') { const l = Object.entries(sedie), q = gente.filter(p => !p.sameTab && p.presence.osp && !l.some(([, s]) => s.peer === p.peer)); return `<div class="tavolata"><b>Tavolo aperto</b><p>${l.length || q.length ? [...l.map(([c, s]) => `${esc(s.nome)} è ${esc(CHI[c].n)}`), ...q.map(p => `${esc(pulito(p.presence.nome) || 'Un amico')} sta scegliendo`)].join(', ') + '.' : 'Ancora nessuno. ' + (room.link ? 'Manda il link: chi lo apre entra qui.' : 'Gli amici invitati aprono questa pagina e toccano «Siediti».')} ${l.length ? 'I personaggi che restano li muovi tu.' : ''}</p>${room.link ? '<button class="tasto forte" data-a="tavWa">Manda il link su WhatsApp</button><button class="tasto" data-a="tavCopia">Copia il link</button>' + PV.tasto() : ''}<button class="tasto piano" data-a="tavChiudi">Chiudi il tavolo</button></div>`; }
     return o ? `<button class="tasto forte grande" data-a="tavApri">Siediti al tavolo di ${esc(pulito(o.presence.nome))}<small>Si gioca insieme, ognuno col suo personaggio</small></button>` : `<button class="tasto grande" data-a="tavApri">Gioca con gli amici<small>Fino a quattro, ognuno dal suo telefono</small></button>`;
   }
   let cera = '';
