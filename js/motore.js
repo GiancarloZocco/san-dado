@@ -266,7 +266,7 @@ export class Scontro {
     n = Math.floor(this.modifica('cura', n));
     const P = this.P, v = Math.min(n, P.hpMax - P.hp);
     if (v > 0) { P.hp += v; this.evento({ t: 'cura', n: v, hp: P.hp }); }
-    if (n > v) this.chiama('curaPersa', n - v);
+    if (n > v) this.chiama('curaPersa', n - v); if (n > 0) this.chiama('curato', n);
     return v;
   }
   paga(n) { // perdere vita di proposito

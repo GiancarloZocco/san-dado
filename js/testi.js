@@ -6,7 +6,7 @@ import { DONI, SPIRITI, SLOT, RARITA } from './spiriti.js';
 import { CIMELI, spiega as diCimelio } from './cimeli.js';
 import { Scontro, aggancia, valore } from './motore.js';
 import { PERSONAGGI } from './personaggi.js';
-import { FORME, servono, famiglie, conteggio } from './forme.js';
+import { FORME, servono, famiglie, conteggio, chiusa, famDi, CHIAVI } from './forme.js';
 import { GLOSSARIO_C } from './campanile.js';
 import { GLOSSARIO_I } from './inferno.js';
 import { GLOSSARIO_P } from './paradiso.js';
@@ -116,7 +116,7 @@ function scheda0(P, o) { // {tipo, og, eti, su, nome, rar, testo, nota}: rar è 
   if (o.k === 'arma') return { tipo: 'arma', og: o.id, eti: o.eredita ? `Arma di ${esc(o.eredita)}` : 'Cambi arma', su: '', nome: ARMI[o.id].n + LIVELLO(o.lv), rar: ARMI[o.id].r || 0, testo: schedaArma(P, o), nota: lasci(ARMI[P.arma.id].n, `${ARMI[P.arma.id].colpo.n} e ${tecnicaDi(P.arma).n}`) };
   if (o.k === 'mano') { const b = finto(P, { mano: { id: o.id, lv: o.lv } }), d = MANI[o.id]; return { tipo: 'mano', og: o.id, eti: 'Cambi Mancina', su: costo(b, 'mano'), nome: d.n + LIVELLO(o.lv), rar: d.r || 0, testo: `<p>${colora(d.usa1.t(b))}</p>`, nota: lasci(MANI[P.mano.id].n, MANI[P.mano.id].usa1.t(finto(P))) }; }
   if (o.k === 'incanto') { const b = finto(P, { incanto: { id: o.id, lv: o.lv } }), d = INCANTI[o.id]; return { tipo: 'incanto', og: o.id, eti: P.incanto ? 'Cambi Incanto' : 'Il tuo primo Incanto', su: `gratis, ogni ${d.ric} turni`, nome: d.n + LIVELLO(o.lv), rar: d.r || 0, testo: `<p>${colora(d.usa1.t(b))}</p>`, nota: P.incanto ? lasci(INCANTI[P.incanto.id].n, INCANTI[P.incanto.id].usa1.t(finto(P))) : '' }; }
-  if (o.k === 'cimelio') { const d = CIMELI[o.id]; const v = d.costume && P?.cimeli?.find(c => c !== o.id && CIMELI[c].costume); return { tipo: 'sempre', og: o.id, eti: d.patto ? (d.patto === 'd' ? 'Cosa del diavolo' : 'Dono degli angeli') : d.di ? 'Oggetto solo tuo' : d.boss ? 'Oggetto del boss' : 'Oggetto', su: 'sempre attivo', nome: d.n, rar: d.r || 0, testo: `<p>${colora(diCimelio(o.id, P))}</p>`, nota: v ? `Prende il posto di ${esc(CIMELI[v].n)}` : '' }; }
+  if (o.k === 'cimelio') { const d = CIMELI[o.id]; const v = d.costume && P?.cimeli?.find(c => c !== o.id && CIMELI[c].costume); return { tipo: 'sempre', og: o.id, eti: d.patto ? (d.patto === 'd' ? 'Cosa del diavolo' : 'Dono degli angeli') : d.di ? 'Oggetto solo tuo' : d.boss ? 'Oggetto del boss' : 'Oggetto', su: 'sempre attivo', nome: d.n, rar: d.r || 0, testo: `<p>${colora(diCimelio(o.id, P))}</p>`, nota: v ? `Prende il posto di ${esc(CIMELI[v].n)}` : CHIAVI[o.id] && P && !chiusa(P, famDi(CHIAVI[o.id])) ? `Chiave: con ${servono(P)} cose di ${FORME[famDi(CHIAVI[o.id])].fam} diventi ${esc(FORME[CHIAVI[o.id]].n)}` : '' }; }
   if (o.k === 'modarma') { const m = ARMI[P.arma.id].mod[o.id]; return { tipo: 'arma', og: P.arma.id, eti: 'Modifica la tua arma', su: ARMI[P.arma.id].n, nome: m.n, testo: `<p>${colora(m.t)}</p>` }; }
   if (o.k === 'affila') return { tipo: 'arma', og: 'affila', eti: 'Potenzia la tua arma', su: `${ARMI[P.arma.id].n} +${(P.arma.lv || 0) + 1}`, nome: 'Affilata a dovere', testo: `<p>${colora('La tua arma fa il 25% di danni in più.')}</p>` };
   if (o.k === 'oro') return { tipo: 'roba', og: 'oro', nome: `${o.n} monete`, testo: '<p>Suonano bene.</p>' };
@@ -127,7 +127,7 @@ function scheda0(P, o) { // {tipo, og, eti, su, nome, rar, testo, nota}: rar è 
 export function chipFam(P, k, id, sost) {
   const l = famiglie(k, id); if (!l.length) return ''; const c = P ? conteggio(P, ['arma', 'mano', 'incanto'].includes(k) ? k : null) : {}, nuovo = P && k !== 'livello' && !(k === 'dono' && P.doni.some(d => d.id === id)) && !(k === 'cimelio' && P.cimeli.includes(id));
   const Q = servono(P);
-  return `<span class="fams">${l.map(f => { const F = FORME[f], N = F.di ? F.q : Q, q = Math.min(N, c[f] || 0), si = P?.forme?.includes(f), sua = sost && famiglie('dono', sost).includes(f); return `<span class="fam${si ? ' piena' : ''}" style="--f:${F.col}">${gli(F.g, 1.35)}${P && !si && k !== 'livello' ? `<i class="pip" aria-label="${F.fam} ${q} su ${N}">${Array.from({ length: N }, (_, j) => j).map(j => `<b${j < q ? ' class="si"' : j === q && nuovo && !sua ? ' class="qui"' : ''}></b>`).join('')}</i>` : F.fam}</span>`; }).join('')}</span>`;
+  return `<span class="fams">${l.map(f => { const F = FORME[f], N = F.di ? F.q : Q, q = Math.min(N, c[f] || 0), si = P?.forme && (P.forme.includes(f) || chiusa(P, f)), sua = sost && famiglie('dono', sost).includes(f); return `<span class="fam${si ? ' piena' : ''}" style="--f:${F.col}">${gli(F.g, 1.35)}${P && !si && k !== 'livello' ? `<i class="pip" aria-label="${F.fam} ${q} su ${N}">${Array.from({ length: N }, (_, j) => j).map(j => `<b${j < q ? ' class="si"' : j === q && nuovo && !sua ? ' class="qui"' : ''}></b>`).join('')}</i>` : F.fam}</span>`; }).join('')}</span>`;
 }
 export function chipSua(P) { // la trasformazione personale: a che punto è
   const F = Object.values(FORME).find(f => f.di === P.chi); if (!F || P.forme.includes(F.id)) return ''; return `<span class="sua" style="--f:${F.col}">${gli(F.g, 1.35)}${esc(F.n)}: ${Math.min(F.q, F.quanto(P) + 1)} su ${F.q}</span>`;

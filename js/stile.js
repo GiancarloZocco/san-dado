@@ -2,6 +2,7 @@
 // L'arma con il suo effetto, la veste, una mutazione alla volta e pochi segni, mai due nello stesso posto. Il resto si legge nella scheda.
 import { CIMELI } from './cimeli.js';
 import { DONI } from './spiriti.js';
+import { famDi } from './bivio.js';
 
 export const QUANTI = { segni: 3, mutato: 1 }; // quanti segni al massimo, da normale e con una mutazione addosso
 // Dove sta il segno di ogni dono, e quanto cambia chi lo porta. "arma": è l'effetto sull'arma e non conta. Chi non c'è si legge e basta
@@ -24,6 +25,7 @@ const COSA = {
 const ARMA = { lancetta: 'tagli' }; // certe armi il segno lo lasciano su chi le usa
 // Cosa occupa già ogni mutazione: lì sopra non si mette altro
 const OCCUPA = {
+  forno: 'pancia vita petto aura', penicillina: 'schiena attorno aura', granita: 'spalle collo aura', barile: 'schiena vita', sanguisuga: 'collo spalle', presa: 'petto pancia aura', ritornello: 'attorno vita aura', biblioteca: 'testa spalle naso',
   bambola: 'attorno pelle',
   settebello: 'attorno sopra aura', firmamento: 'attorno sopra aura',
   brace: 'testa aura pelle sopra', muffa: 'testa aura pelle spalle', brina: 'naso testa collo braccia aura pelle', bottaio: 'petto pancia pelle vita gambe', sete: 'schiena bocca occhi pelle attorno', lampo: 'sopra testa aura pelle', eco: 'attorno aura pelle', topo: 'naso bocca orecchie coda pelle piedi',
@@ -41,7 +43,7 @@ export function stile(P) {
   if (P.ruolo) for (const d of (RUOLO[P.ruolo] || 'testa').split(' ')) presi.add(d);
   if (ARMA[P.arma?.id]) { corpo.push(ARMA[P.arma.id]); presi.add('pelle'); }
   for (const id of C) if (CIMELI[id]?.costume) { cimeli.push(id); presi.add('testa'); } // con un ruolo la veste resta, il cappello no
-  D.forEach((d, i) => { const s = DONO[d.id]; if (!s) return; if (s[0] === 'arma') doni.push(d); else if (DONI[d.id].sp !== f) v.push([s[1] + (DONI[d.id].leg ? 3 : 0) + (d.r || 0) * 0.5 + ultimo(D, i) + i * 0.01, s[0], () => doni.push(d)]); });
+  D.forEach((d, i) => { const s = DONO[d.id]; if (!s) return; if (s[0] === 'arma') doni.push(d); else if (DONI[d.id].sp !== famDi(f)) v.push([s[1] + (DONI[d.id].leg ? 3 : 0) + (d.r || 0) * 0.5 + ultimo(D, i) + i * 0.01, s[0], () => doni.push(d)]); });
   C.forEach((id, i) => { const s = COSA[id]; if (s) v.push([s[1] + (CIMELI[id].boss ? 2 : 0) + ultimo(C, i) + i * 0.01, s[0], () => s[2] ? corpo.push(s[2]) : cimeli.push(id)]); });
   for (const [, dove, metti] of v.sort((a, b) => b[0] - a[0])) { if (n <= 0) break; if (presi.has(dove)) continue; presi.add(dove); metti(); n--; }
   return { ...P.uno, ...P, doni, cimeli, corpo, forme: f ? [f] : [], incanto: null, innesti: (P.innesti || []).slice(0, 4) };

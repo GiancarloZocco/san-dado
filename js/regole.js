@@ -1,6 +1,6 @@
 // TUTTI I NUMERI DEL BILANCIAMENTO, in un posto solo. Per ritoccare la difficoltà o i premi si cambia questo file e basta.
 // Prova una variante senza toccarlo:  cd prova/scena && node curva.mjs 60 - garzone,zolfo "exp.normale=12 livello.vita=3"
-export const VERSIONE = '26 dicembre, 08:15'; // si legge in fondo alle Impostazioni e nella stanza di prova
+export const VERSIONE = '26 dicembre, 09:05'; // si legge in fondo alle Impostazioni e nella stanza di prova
 export const REGOLE = {
   // i piani: quanti scontri ci sono per forza fino alle scale e quanti in tutto (primo e secondo piano di ogni posto), quanti prima del boss, quanto è lunga la strada (passaggi)
   piano: { minimo: [3, 4], tutto: [5, 6], primaDelBoss: 2, lung: [8, 11] },
@@ -24,6 +24,8 @@ export const REGOLE = {
   // la Cartomante: quanta parte del danno sentono i nemici con la stessa carta (normale, con il ventaglio), e quanta ne riprende chi è rimasto solo. L'Astrologo: quanto vale ogni stella accesa. lascia e riparo: danni e Guardia della stella che cade per il compagno, e quanto crescono ogni tre piani
   coppia: { meta: 0.5, largo: 0.7, solo: 0.5, stella: 0.01, due: 2, lascia: [7, 4], riparo: [4, 2],
     legami: { pausa: [4, 1], placebo: 2, figure: 25, naso: [5, 2], diagnosi: 2, botti: [3, 2], cielo: 5 } }, // i loro legami con gli altri, in coppia.js
+  // le seconde strade delle mutazioni, in bivio.js. [base, in più a ogni piano] dove cresce. segue: quanto pesa di più la chiave della strada su cui punti
+  bivio: { segue: 3, forno: [2, 1], fornoMax: [4, 2], penicillina: [2, 3, 4], granita: [2, 30], barile: [70, 5], sanguisuga: [1, 2], presa: [6, 5], ritornello: 70, biblioteca: [3, 3], mattone: 2, canovaccio: 3, punteruolo: 35, cuneo: [10, 3], sacca: 8, metronomo: 40, segnalibro: 30 },
   // la Sarta: quante toppe ci stanno (con il vestito del Primo Ballo), quanta parte dei danni ferma ognuna (con la fodera), quanto fa ogni toppa strappata: [base, in più per ogni toppa]. rossa, verde e oro: danni, Guardia e vita in più di quel colore. lascia e legami: per la discesa in due
   sarta: { tetto: 6, ballo: 8, riparo: 0.03, fodera: 0.05, toppa: [3, 1], rossa: 2, verde: 2, oro: 1, rammendo: [4, 3], lascia: [5, 2], legami: { sutura: 1, stracci: [2, 2], tinta: 10, stelle: [5, 3] } },
   // l'ascensione: a che livello si sceglie il ruolo, e quanto pesa di più la roba del ruolo quando si trova qualcosa

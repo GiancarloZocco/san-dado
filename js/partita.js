@@ -10,7 +10,7 @@ import { PERSONAGGI, diClasse } from './personaggi.js';
 import { Lotta, compagno, squadra, radice, SUOI } from './due.js';
 import { IMPRESE, SCALE, impresaDi } from './imprese.js';
 import { scegliEvento } from './eventi.js';
-import { trasforma, famiglie, conteggio, tira, mira, quale } from './forme.js';
+import { trasforma, famiglie, conteggio, tira, mira, quale, spinta } from './forme.js';
 import { nascondi } from './sblocchi.js';
 import { PEZZI } from './pezzi.js';
 import { luogo, LUOGHI, FINE } from './luoghi.js';
@@ -230,7 +230,7 @@ export function offriEquip(P, n) {
   }
   if (n >= 3) return out; const suo = P.punta && out.find(o => mira(P, famiglie(o.k, o.id))), l = mescola(P.Rb, out); return suo ? mescola(P.Rb, [suo, ...l.filter(o => o !== suo).slice(0, n - 1)]) : l.slice(0, n);
 }
-export const cimeliDi = (P, va, boss) => mescola(P.Rb, Object.keys(CIMELI).filter(id => !P.cimeli.includes(id) && !CIMELI[id].di && !!CIMELI[id].boss === !!boss && va(id))).map(id => [{ k: 'cimelio', id }, raro(P, CIMELI[id].r) * (mira(P, famiglie('cimelio', id)) ? 1.8 : 1) * (delRuolo(P, id) ? REGOLE.ascesa.peso : 1)]);
+export const cimeliDi = (P, va, boss) => mescola(P.Rb, Object.keys(CIMELI).filter(id => !P.cimeli.includes(id) && !CIMELI[id].di && !!CIMELI[id].boss === !!boss && va(id))).map(id => [{ k: 'cimelio', id }, raro(P, CIMELI[id].r) * (mira(P, famiglie('cimelio', id)) ? 1.8 : 1) * spinta(P, id) * (delRuolo(P, id) ? REGOLE.ascesa.peso : 1)]);
 export function offriCimeli(P, n, boss) {
   let v = cimeliDi(P, () => 1, boss); if (!v.length) v = cimeliDi(P, () => 1);
   const o = [], prendi = l => { const x = pesato(P.Rb, l); o.push(x); v.splice(v.findIndex(q => q[0] === x), 1); }; const suoi = P.punta ? v.filter(([x]) => mira(P, famiglie('cimelio', x.id))) : []; if (suoi.length) prendi(suoi); // uno che serve alla mutazione che insegui c'è sempre
