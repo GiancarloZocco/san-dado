@@ -19,7 +19,7 @@ import { apreRata, rossa, costoRata, PIU } from './inferno.js';
 import { pende, pesa } from './paradiso.js';
 import { VOLANO } from './meteo.js';
 import { quantaLuce, inOmbra, abituato, CANDELE } from './lampionaio.js';
-import { TIENE, IMPARA, usaCombo, elemento } from './maestria.js';
+import { TIENE, usaCombo, elemento } from './maestria.js';
 import { riprova, rimedia } from './custode.js';
 
 const MULT_RARO = [0, 1, 2];
@@ -34,7 +34,7 @@ export function aggancia(P) {
   const metti = (def, v, id) => {
     if (def && def.h) for (const k in def.h) (h[k] || (h[k] = [])).push({ fn: def.h[k], v, id });
   };
-  if (P.chi) { metti(PERSONAGGI[P.chi], 0, P.chi); metti(TIENE(P.chi), 0, 'combo'); metti(IMPARA, 0, 'impara'); } // la combo tiene il conto da sola
+  if (P.chi) { metti(PERSONAGGI[P.chi], 0, P.chi); metti(TIENE(P.chi), 0, 'combo'); } // la combo tiene il conto da sola
   metti(ARMI[P.arma.id], 0, P.arma.id);
   if (P.mano) metti(MANI[P.mano.id], 0, P.mano.id);
   if (P.incanto) metti(INCANTI[P.incanto.id], 0, P.incanto.id);

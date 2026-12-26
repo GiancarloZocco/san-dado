@@ -1,6 +1,6 @@
 // TUTTI I NUMERI DEL BILANCIAMENTO, in un posto solo. Per ritoccare la difficoltà o i premi si cambia questo file e basta.
 // Prova una variante senza toccarlo:  cd prova/scena && node curva.mjs 60 - garzone,zolfo "exp.normale=12 livello.vita=3"
-export const VERSIONE = '26 dicembre, 10:09'; // si legge in fondo alle Impostazioni e nella stanza di prova
+export const VERSIONE = '26 dicembre, 10:19'; // si legge in fondo alle Impostazioni e nella stanza di prova
 export const REGOLE = {
   // i piani: quanti scontri ci sono per forza fino alle scale e quanti in tutto (primo e secondo piano di ogni posto), quanti prima del boss, quanto è lunga la strada (passaggi)
   piano: { minimo: [3, 4], tutto: [5, 6], primaDelBoss: 2, lung: [8, 11] },
@@ -24,8 +24,8 @@ export const REGOLE = {
   // la Cartomante: quanta parte del danno sentono i nemici con la stessa carta (normale, con il ventaglio), e quanta ne riprende chi è rimasto solo. L'Astrologo: quanto vale ogni stella accesa. lascia e riparo: danni e Guardia della stella che cade per il compagno, e quanto crescono ogni tre piani
   coppia: { meta: 0.5, largo: 0.7, solo: 0.5, stella: 0.01, due: 2, lascia: [7, 4], riparo: [4, 2],
     legami: { pausa: [4, 1], placebo: 2, figure: 25, naso: [5, 2], diagnosi: 2, botti: [3, 2], cielo: 5 } }, // i loro legami con gli altri, in coppia.js
-  // la maestria: quanti scontri con la combo e quanti boss servono; quanto diventa più forte la combo al terzo livello; e i numeri delle mosse combo
-  maestria: { scontri: 3, boss: 6, forte: 1.5, straord: [3, 50], vuoto: [24, 80] },
+  // la maestria: quanta esperienza serve in tutto per ogni livello, e quanta se ne prende a fine discesa (per essere scesi, per ogni piano superato, in più a ogni piano, per la vittoria, per difficoltà); quanto diventa più forte la combo al terzo livello; e i numeri delle mosse combo
+  maestria: { livelli: [120, 450, 1100], xp: { scendi: 10, piano: 10, sale: 4, vittoria: 60, diff: [0.8, 1, 1.2, 1.4, 1.6] }, forte: 1.5, straord: [3, 50], vuoto: [24, 80] },
   // il tempo che fa: quanto fanno in più i fulmini su chi è Bagnato, quanta Guardia dà ogni malanno che vola [base, in più ogni tre piani]. Poi le mutazioni e gli oggetti, in meteo.js
   meteo: { fulmine: 1.5, soffio: [1, 0.34], solo: [1, 0.1], nubifragio: [1, 1.2], tramontana: [1, 0.2], mongolfiera: 3, grondaia: [2, 0.6], impermeabile: 5, zavorra: 5 },
   // le seconde strade delle mutazioni, in bivio.js. [base, in più a ogni piano] dove cresce. segue: quanto pesa di più la chiave della strada su cui punti

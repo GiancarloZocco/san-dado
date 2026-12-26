@@ -1,5 +1,5 @@
-// La maestria: ogni personaggio ha tre livelli, che restano da una discesa all'altra e valgono dalla discesa dopo.
-// Uno: gli oggetti epici e i ruoli. Due: i doni doppi e la sua mossa combo. Tre: le leggendarie, e la sua combo più forte.
+// La maestria: ogni personaggio ha la sua esperienza, che prende solo a fine discesa. Tre livelli, che valgono dalla discesa dopo.
+// Uno: gli oggetti epici e i ruoli. Due: ritratto d'argento, i doni doppi e la sua mossa combo. Tre: ritratto d'oro, le leggendarie, e la sua combo più forte.
 // La combo è una sola a testa, legata a quello che sa fare lui, e va guadagnata: si accende quando l'impresa è riuscita, non costa Fiato, e si usa una volta a scontro.
 import { REGOLE } from './regole.js';
 import { accesi, riaccendi } from './pezzi.js';
@@ -54,26 +54,23 @@ export function usaCombo(b, id) { // la mossa vera e propria
   b.evento({ t: 'combo', id, n: c.n, col: c.col, g: c.g, i }); b.g.co_sua = 1; COMBO[b.P.chi].usa(b, i);
   if (!b.fine) b.chiama('comboFatta', id, i); b.tg = b.ok(b.tg); return true;
 }
-// Quello che tiene il conto, sempre acceso: serve anche a chi la combo la sta ancora imparando
+// Quello che tiene il conto della combo
 export const TIENE = chi => ({ h: { ...(COMBO[chi]?.h || {}) } });
-const impara = b => { const C = COMBO[b.P.chi]; if (C && !b.g.maeOk && C.conta(b) >= quanto(C, b)) { b.g.maeOk = 1; b.impresa('@mae', 1, 'combo'); } };
-export const IMPARA = { h: { dopoAzione: impara, inizioTurno: impara, fineTurno: impara, vinto: impara } };
 
-// ---------- i tre livelli ----------
+// ---------- l'esperienza: si prende solo a fine discesa, comunque vada, e conta fin dove sei arrivato ----------
 export const PREMI_MAE = [
-  ['Oggetti epici', 'I ruoli, dal livello 5'],
-  ['La sua mossa combo', 'Doni doppi, di due spiriti insieme'],
-  ['Armi e doni leggendari', 'La sua combo più forte'],
+  ['Oggetti epici', 'I ruoli, dal livello 5 della discesa'],
+  ['Ritratto d\'argento', 'La sua mossa combo', 'Doni doppi, di due spiriti insieme'],
+  ['Ritratto d\'oro', 'Armi e doni leggendari', 'La sua combo più forte'],
 ];
-export function prova(chi, l) { // cosa bisogna fare per il prossimo livello
-  const C = COMBO[chi]; return [{ k: 'terzo', n: 1, t: 'Batti il boss del terzo piano.' }, { k: 'combo', n: K().scontri, t: `${C ? C.serve[0].toUpperCase() + C.serve.slice(1) : ''}, in ${K().scontri} scontri diversi. Oppure vinci una discesa.` }, { k: 'boss', n: K().boss, t: `Batti ${K().boss} boss. Oppure vinci una discesa, e vale subito.` }][l];
+const livelloDi = x => K().livelli.filter(q => x >= q).length;
+export const stato = (M, chi) => { const x = M.mae?.[chi]?.x || 0, l = livelloDi(x), da = l ? K().livelli[l - 1] : 0, a = K().livelli[l] ?? null; return { x, l, da, a, q: a == null ? 1 : (x - da) / (a - da) }; }; // quanta ne ha, che livello è, e quanta parte manca al prossimo
+export function quantaXp(P, quanti, vinta) { // piani superati, se la cantina è svuotata, e la difficoltà
+  if (!quanti && !(P.stat?.uccisi > 0)) return 0; const X = K().xp; let n = X.scendi; for (let k = 1; k <= quanti; k++) n += X.piano + X.sale * k; return Math.round((n + (vinta ? X.vittoria : 0)) * X.diff[P.diff ?? 1]);
 }
-export const stato = (M, chi) => ({ l: 0, n: 0, ...(M.mae?.[chi] || {}) });
-export function avanzaMae(M, chi, k, v = 1) { // un passo avanti. Restituisce il livello appena raggiunto, per la medaglia
-  const s = stato(M, chi), p = prova(chi, s.l); if (!p) return []; const vale = p.k === k ? v : k === 'vinta' && p.k !== 'terzo' ? p.n : 0; if (!vale) return [];
-  s.n += vale; const su = s.n >= p.n; if (su) { s.l++; s.n = 0; } (M.mae ||= {})[chi] = s; return su ? [{ mae: s.l, chi }] : [];
-}
-export function eredita(M, ARMI) { // chi giocava già da prima: quello che aveva se lo tiene
+export function daiXp(M, chi, n) { const prima = stato(M, chi); (M.mae ||= {})[chi] = { x: prima.x + n }; return { chi, n, prima, dopo: stato(M, chi) }; }
+export function eredita(M, ARMI) { // chi giocava già da prima, e chi aveva la maestria a prove: quello che aveva se lo tiene
+  const L = K().livelli, vecchia = M.mae; if (vecchia) { for (const chi in vecchia) if (vecchia[chi].x == null) vecchia[chi] = { x: vecchia[chi].l ? L[vecchia[chi].l - 1] : 0 }; return; }
   M.mae = {}; if (!(M.garzoni > 0 || M.record > 0)) return; const vinto = chi => Object.values(M.vinte || {}).some(v => v[chi] > 0), leg = chi => Object.keys(M.sblocchi || {}).some(id => ARMI[id]?.di === chi && ARMI[id].r > 2);
-  for (const chi of Object.keys(COMBO)) if (chi === 'garzone' || M.liberi?.[chi]) { const l = vinto(chi) || leg(chi) ? 3 : (M.record || 0) >= 4 ? 1 : 0; if (l) M.mae[chi] = { l, n: 0 }; }
+  for (const chi of Object.keys(COMBO)) if (chi === 'garzone' || M.liberi?.[chi]) { const l = vinto(chi) || leg(chi) ? 3 : (M.record || 0) >= 4 ? 1 : 0; if (l) M.mae[chi] = { x: L[l - 1] }; }
 }

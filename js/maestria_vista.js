@@ -1,7 +1,7 @@
 // La maestria sullo schermo: le mosse combo sopra le carte, il quadro coi tre livelli, la medaglia.
 import { esc, gli, colora, ico } from './testi.js';
 import { PERSONAGGI } from './personaggi.js';
-import { COMBO, PREMI_MAE, prova, stato, pronte } from './maestria.js';
+import { COMBO, PREMI_MAE, stato, pronte } from './maestria.js';
 const tacche = (n, q) => Array.from({ length: q }, (_, k) => `<i class="${k < n ? 'si' : ''}"></i>`).join('');
 export function maestriaVista({ S, azioni, foglio, suono, dici, hud }) {
   // sopra le carte: la sua combo. Spenta fa vedere a che punto sei, accesa si preme
@@ -10,11 +10,14 @@ export function maestriaVista({ S, azioni, foglio, suono, dici, hud }) {
   const scheda = (c, sotto = '') => `<div class="dett potente" style="--f:${c.col}"><p><b>${gli(c.g, 1.8)} ${esc(c.n)}</b>${sotto}</p><p>${colora(c.t)}</p><p class="nota">Serve: ${esc(c.serve)}. Una volta a scontro, e non costa Fiato.</p></div>`;
   azioni.comboInfo = () => { const c = S.b && pronte(S.b)[0]; if (!c) return; foglio(`<div class="spazio"></div><h2>La tua mossa combo</h2>${scheda(c, ` <small>${c.ora} su ${c.q}</small>`)}<p class="centro">${passi(c)}</p><button class="tasto forte" data-a="chiudi" autofocus>Ho capito</button><div class="spazio"></div>`); };
   // il quadro coi tre livelli: prima di scendere, e nella Scheda
-  const quadro = (M, chi, aperto) => { const s = stato(M, chi), p = prova(chi, s.l), C = COMBO[chi]; return `<div class="mae"><div class="capo"><b>Maestria</b><span class="tac">${tacche(s.l, 3)}</span><span>${s.l < 3 ? `Livello ${s.l} di 3` : 'Completa'}</span></div>${p ? `<p>${esc(p.t)}${p.n > 1 ? ` <b>${Math.min(s.n, p.n)} su ${p.n}</b>` : ''}</p>` : `<p>${gli(C.g, 1.6)} ${esc(C.n)}: è sua, e al massimo della forza.</p>`}<ol>${PREMI_MAE.map((l, k) => `<li class="${s.l > k ? 'si' : ''}"><i>${s.l > k ? gli('spunta', 1.4) : gli('lucchetto', 1.4)}</i><span>${l.map(x => esc(x === 'La sua mossa combo' ? `${x}: ${C.n}` : x)).join('. ')}.</span></li>`).join('')}</ol>${aperto || !p ? '' : '<p class="nota">Quello che apri vale dalla discesa dopo.</p>'}</div>`; };
+  const premi = (chi, k) => PREMI_MAE[k].map(x => esc(x === 'La sua mossa combo' ? `${x}: ${COMBO[chi].n}` : x)).join('. ') + '.';
+  const barra = (da, a) => `<div class="xpm"><i style="--da:${Math.round(da * 100)}%;--a:${Math.round(a * 100)}%"></i></div>`;
+  const quadro = (M, chi) => { const s = stato(M, chi); return `<div class="mae l${s.l}"><div class="capo"><b>Maestria</b><span class="tac">${tacche(s.l, 3)}</span><span>${s.a == null ? 'Completa' : `${s.x} su ${s.a} XP`}</span></div>${barra(s.q, s.q)}<ol>${PREMI_MAE.map((l, k) => `<li class="${s.l > k ? 'si' : ''}"><i>${s.l > k ? gli('spunta', 1.4) : gli('lucchetto', 1.4)}</i><span>${premi(chi, k)}</span></li>`).join('')}</ol>${s.a == null ? '' : '<p class="nota">L\'esperienza arriva a fine discesa, che tu vinca o no: più vai giù, più ne prendi.</p>'}</div>`; };
+  // a fine discesa: quanta ne ha presa ognuno, e che cosa si è aperto
+  const fine = (l, volto) => (l || []).map(({ chi, n, prima: a, dopo: d }) => { const su = d.l > a.l; return `<div class="mae finale l${d.l}${su ? ' salita' : ''}"><div class="capo">${volto(chi, 0.8)}<div><b>${su ? `Maestria ${d.l} di 3!` : `Maestria ${d.l} di 3`}</b><small>${esc(PERSONAGGI[chi].n)}</small></div><span>+${n} XP</span></div>${barra(su ? 0 : a.q, d.q)}<p class="nota">${d.a == null ? 'Al massimo.' : `${d.x} su ${d.a} XP`}</p>${su ? `<p>${Array.from({ length: d.l - a.l }, (_, k) => premi(chi, a.l + k)).join(' ')}</p><p class="nota">Dalla prossima discesa.</p>` : ''}</div>`; }).join('');
   // nella Scheda, durante la discesa: le combo che hai con te
   const mie = P => { const C = COMBO[P.chi]; return C && (P.mae ?? 3) > 1 ? `<h3>Mossa combo</h3>${scheda({ ...C, t: C.t(null) })}` : ''; };
-  const medaglia = x => { const C = PERSONAGGI[x.chi]; return [`Maestria ${x.mae} di 3`, `${C.n}: ${PREMI_MAE[x.mae - 1].map((t, k) => k ? t[0].toLowerCase() + t.slice(1) : t).join(', ')}. Dalla prossima discesa`]; };
-  return { riga, quadro, mie, medaglia, combo: id => { const b = S.b, c = b && pronte(b).find(x => x.id === id); if (!c) return false; if (!c.pronta) { azioni.comboInfo(); return false; } return true; } };
+  return { riga, quadro, mie, fine, combo: id => { const b = S.b, c = b && pronte(b).find(x => x.id === id); if (!c) return false; if (!c.pronta) { azioni.comboInfo(); return false; } return true; } };
 }
 export function comboStoria(E, T) {
   const { vista, suono, numero, attendi, cen, vibra } = T;

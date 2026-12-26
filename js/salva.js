@@ -16,7 +16,7 @@ export function completa(d) {
   const b = nuovoMeta(), i = d.M.imp;
   if (i && i.v !== 2) d.M.imp = { musica: i.musica === 0 ? 0 : 3, suoni: i.suoni === 0 ? 0 : 3, veloce: i.veloce ? 1 : 0, effetti: i.scossa === 0 ? 0 : 1, v: 2 }; // dalle vecchie impostazioni sì/no
   if (!d.M.sblocchi) { d.M.sblocchi = {}; for (const a of d.M.armi || []) d.M.sblocchi[a] = 1; if (d.M.arma) d.M.scelte = { garzone: { arma: d.M.arma } }; } // le armi comprate prima restano
-  if (!d.M.mae) eredita(d.M, ARMI); // la maestria è arrivata dopo
+  eredita(d.M, ARMI); // la maestria è arrivata dopo
   for (const s in APRE_SPIRITI) if (d.M.spiriti && !d.M.spiriti.includes(s) && (d.M.vittorie > 0 || (d.M.record || 0) >= APRE_SPIRITI[s])) d.M.spiriti.push(s); // gli spiriti arrivati dopo: chi era già sceso abbastanza se li trova
   for (const k in b) if (d.M[k] === undefined) d.M[k] = b[k]; for (const k of ['dispensa', 'visti', 'imp']) d.M[k] = { ...b[k], ...d.M[k] }; }
 export function scrivi(M, P, subito) {

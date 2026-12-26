@@ -36,7 +36,7 @@ export function attrezza(P, piano = 7, strada) {
   P.appena = []; P.arrivati = []; P.piano = piano; P.hp = P.hpMax; P.oro = 70; P.cerca = 1; G.entraPiano(P); return P;
 }
 function tutto(M) { // nella stanza di prova è già tutto sbloccato
-  for (const T of [ARMI, MANI, INCANTI]) for (const id in T) { M.visti.armi[id] = 1; if (id !== 'coperchio') M.sblocchi[id] = 1; } for (const id in ARMI) M.maestria[id] = 1; M.mae = Object.fromEntries(Object.keys(PERSONAGGI).map(id => [id, { l: 3, n: 0 }]));
+  for (const T of [ARMI, MANI, INCANTI]) for (const id in T) { M.visti.armi[id] = 1; if (id !== 'coperchio') M.sblocchi[id] = 1; } for (const id in ARMI) M.maestria[id] = 1; M.mae = Object.fromEntries(Object.keys(PERSONAGGI).map(id => [id, { x: REGOLE.maestria.livelli[2] }]));
   if (!M.scaffali || !Object.keys(M.scaffali).length) { M.scaffali = {}; M.tappi = Math.max(M.tappi, 300); } M.ricette = Object.keys(RICETTE); for (const id in PERSONAGGI) if (id !== 'garzone') M.liberi[id] = 1; M.garzoni ||= 1; M.consigli = { ...M.consigli, passi: 1, lotta: 1 }; M.spiriti = ['brace', 'muffa', 'brina', 'bottaio', 'lampo', 'sete', 'eco', 'topo'];
 }
 export function apri(gioco, salva) {

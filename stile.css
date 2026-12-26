@@ -467,3 +467,8 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pix
 .k-vuoto{color:#c9adff}
 /* la Custode delle Chiavi: la prossima chiave */
 .chiavi{display:inline-flex;align-items:center;gap:5px;margin-left:auto;margin-top:1px;margin-bottom:3px;padding:3px 8px 4px 6px!important;box-shadow:inset 0 0 0 1px #4d6b58;background:#17241d}.chiavi .ora{display:inline-flex;align-items:center;gap:5px;color:#ffe7a8;font-size:17px;line-height:1.05}.chiavi>.gli{opacity:.5}
+.xpm{height:10px;margin:9px 0 2px;background:#0d0917;box-shadow:inset 0 0 0 2px #3a2f4a}.xpm i{display:block;height:100%;width:var(--a);background:linear-gradient(#ffe45c,#c98a4b);animation:xpm 1.5s .5s steps(30) both}@keyframes xpm{from{width:var(--da)}}
+.mae.l2 .xpm i{background:linear-gradient(#e8eef0,#76828f)}.mae.finale .capo{align-items:center}.mae.finale .capo b{display:block;line-height:1.05}.mae.finale .capo small{font-size:15px;opacity:.75}.mae.finale .capo span:last-child{font-size:21px;white-space:nowrap;font-weight:600;color:var(--oro);opacity:1}
+.mae.salita{box-shadow:inset 0 0 0 3px var(--oro);animation:comb2 1s steps(6) 4 alternate}.mae.salita.l2{box-shadow:inset 0 0 0 3px #aab6b8}@keyframes comb2{to{background:#3a2c4e}}
+.chi button.m2,.chi button.m2[aria-pressed=false]{box-shadow:inset 0 0 0 2px #aab6b8,inset 0 0 0 4px #2b3040}.chi button.m3,.chi button.m3[aria-pressed=false]{box-shadow:inset 0 0 0 2px #fbc447,inset 0 0 0 4px #5a2a12}.chi button.m2 b{color:#dfe8ea}.chi button.m3 b{color:var(--oro)}
+.chi button.m2[aria-pressed=true]{box-shadow:inset 0 0 0 4px #e8eef0}.chi button.m3[aria-pressed=true]{box-shadow:inset 0 0 0 4px #ffe45c}

@@ -20,7 +20,7 @@ import { chiudiAppunti } from './appunti.js';
 import { SCAFFALI, ruoliDi, delRuolo, trovabile } from './ruoli.js';
 import { patti, primaDelloScontro, dopoLoScontro, tiraPorta, finePiano, rompi } from './patti.js';
 import { FONTI_M, PESI_M } from './meteo.js';
-import { TETTO, avanzaMae, stato as statoMae } from './maestria.js';
+import { TETTO, stato as statoMae, quantaXp, daiXp } from './maestria.js';
 import { forzierePieno, svela } from './custode.js';
 export { serveExp, grande, aLivelli, livelloTipico } from './livelli.js';
 
@@ -59,7 +59,7 @@ export function sceltaDi(M, chi) { // l'ultima scelta fatta, ripulita da quello 
 // Raccoglie i passi avanti fatti nello scontro. Restituisce le cose appena sbloccate.
 export function contaImprese(M, P) {
   const nuovi = []; for (const [id, v, passo] of (P.fatti || []).splice(0)) {
-    if (id === '@mae') { nuovi.push(...avanzaMae(M, P.chi, passo, v)); continue; } const q = IMPRESE[id]; if (!q || sbloccato(M, id)) continue; if (q.passi) { nuovi.push(...avanza(M, id, passo, v)); continue; } M.imprese[id] = q.max ? Math.max(M.imprese[id] || 0, v) : (M.imprese[id] || 0) + v;
+    const q = IMPRESE[id]; if (!q || sbloccato(M, id)) continue; if (q.passi) { nuovi.push(...avanza(M, id, passo, v)); continue; } M.imprese[id] = q.max ? Math.max(M.imprese[id] || 0, v) : (M.imprese[id] || 0) + v;
     if (M.imprese[id] >= q.n) { M.sblocchi[id] = 1; nuovi.push({ id }); }
   }
   return nuovi;
@@ -75,8 +75,7 @@ export const quanto = (M, id) => { const q = impresaDi(id); return q.passi ? q.p
 export function alleScale(M, P) { // le cose comuni si tengono portandole fino alle scale
   const nuovi = []; for (const o of [P.arma, P.mano, P.incanto]) if (o && impresaDi(o.id) === SCALE && !sbloccato(M, o.id)) { M.sblocchi[o.id] = 1; nuovi.push({ id: o.id }); } return nuovi;
 }
-export function maestria(M, P) { const l = []; if (P.piano >= 3) l.push(...avanzaMae(M, P.chi, 'terzo')); if (!l.length) l.push(...avanzaMae(M, P.chi, 'boss')); if (P.piano >= FINE && !l.some(x => x.mae > 2)) l.push(...avanzaMae(M, P.chi, 'vinta')); return [...l, ...impara2(M, P)]; } // un boss battuto: vale per la maestria di chi c'era, e per l'arma
-function impara2(M, P) { const id = P.arma.id; if (P.chi === 'garzone') { (M.bossCon ||= {})[id] = 1; P.fatti?.push(['primo', Object.keys(M.bossCon).length, 2]); } if (M.maestria[id] || !ARMI[id].tecnica2) return []; M.maestria[id] = 1; return [{ id, tec: 1 }]; } // un boss battuto con quell'arma
+export function maestria(M, P) { const id = P.arma.id; if (P.chi === 'garzone') { (M.bossCon ||= {})[id] = 1; P.fatti?.push(['primo', Object.keys(M.bossCon).length, 2]); } if (M.maestria[id] || !ARMI[id].tecnica2) return []; M.maestria[id] = 1; return [{ id, tec: 1 }]; } // un boss battuto con quell'arma
 
 // ---------- inizio ----------
 export function nuovaPartita(M, o = {}) {
@@ -316,6 +315,7 @@ export function chiudiPartita(M, P, vinta) {
   if (ce) { M.vittorie++; const v = ((M.vinte ||= {})[g.diff] ||= {}); g.prima = S.some(p => !v[p.chi]); for (const p of S) v[p.chi] = (v[p.chi] || 0) + 1; M.caduto = null; if (S.length > 1) { const c = S.map(p => p.chi).sort().join('+'); (M.coppie ||= {})[c] = (M.coppie[c] || 0) + 1; } } // con chi hai vinto, a ogni difficoltà
   if (!vinta && S.length < 2 && !PERSONAGGI[P.chi]?.arma) M.caduto = { nome: P.nome, piano: P.piano, arma: { ...P.arma, mod: P.arma.mod.slice() } };
   g.spiriti = nuovi;
+  const xp = quantaXp(P, piani, ce); g.maestria = S.map(p => daiXp(M, p.chi, xp)); // l'esperienza dei personaggi, uguale per tutti e due se erano in due
   for (const p of S) if (p.ruolo) { const q = ((M.ruoli ||= {})[p.ruolo] ||= { n: 0, v: 0 }); q.n++; if (ce) q.v++; } // con quali ruoli è sceso, e con quali ha vinto
   return g;
 }
