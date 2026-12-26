@@ -133,6 +133,13 @@ export function guarda(m, x, y) {
   }
 }
 // strada più corta tra celle già viste, per camminare toccando la mappa
+// Quando in giro non c'è più nessuno, o resta solo chi sorveglia le scale, la mappa segna la strada per arrivarci. Risponde con quanti ne restano, o null se non c'è niente di nuovo da dire
+export function svelaScale(m, x0, y0) {
+  const S = m.cose.find(c => c.t === 'scale'), r = m.guardie.filter(g => !g.fatta); if (!S || r.length > 1) return null;
+  const via = salta => { const q = [[x0, y0]], da = new Map([[x0 + ',' + y0, null]]); while (q.length) { const [x, y] = q.shift(); if (x === S.x && y === S.y) { const l = []; let k = x + ',' + y; while (k) { l.push(k.split(',').map(Number)); k = da.get(k); } return l; } for (const [dx, dy] of DIR) { const a = x + dx, b = y + dy, k = a + ',' + b; if (da.has(k) || cella(m, a, b) !== 0 || !salta && guardiaA(m, a, b)) continue; da.set(k, x + ',' + y); q.push([a, b]); } } return null; };
+  if (r.length && via(0)) return null; const l = via(1); if (!l || l.every(([x, y]) => m.visto[y * m.w + x])) return null;
+  for (const [x, y] of l) for (let b = y - 1; b <= y + 1; b++) for (let a = x - 1; a <= x + 1; a++) if (a >= 0 && b >= 0 && a < m.w && b < m.h && cella(m, a, b) !== 2) m.visto[b * m.w + a] = 1; return r.length;
+}
 export function strada(m, x0, y0, x1, y1) {
   const q = [[x0, y0]], da = new Map([[x0 + ',' + y0, null]]);
   while (q.length) {

@@ -174,7 +174,7 @@ export const NEMICI = {
     scegli: (b, e) => alt(e, 'piccone', 'miccia', 'dinamite', 'urla') },
   cecita: { n: 'Sua Cecità', z: 1, boss: 1, hp: [330, 330], d: 'Il Re dei Talponi. Non ci vede, e vuole che non ci veda nemmeno tu.',
     mosse: {
-      spegne: { n: 'Spegne la lanterna', t: 'mal', d: 6, fx(b) { b.prendi('buio', 2); } },
+      spegne: { n: 'Spegne la lanterna', t: 'mal', d: 6, fx(b) { b.prendi('buio', 1); } },
       artigli: { n: 'Artigliata', t: 'att', d: 9, x: 2 },
       fiuta: { n: 'Fiuta la paura', t: 'mal', d: 9, fx(b) { b.prendi('crepa', 2); } },
       scava: { n: 'Scava sotto di te', t: 'sot', g: 12, fx(b, e) { b.potenzia(e, 'schiva', 2); } },

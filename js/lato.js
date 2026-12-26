@@ -161,7 +161,7 @@ export class Lato {
     if (this.v.W) this.misura(this.v.W, this.v.H); const v = this.v, viv = e => e.hp > 0 || v.att.get(e.uid)?.morte >= 0 && v.att.get(e.uid).morte < 1, n = foes.length, vivi = foes.filter(viv), gr = foes.map((e, i) => NEMICI[e.id].boss && viv(e) ? i : -1).filter(i => i >= 0), capo = gr[0] ?? foes.findIndex(e => NEMICI[e.id].boss || NEMICI[e.id].centro && n > 1), due = v.coppia = gr.length > 1; let altri = 0;
     foes.forEach((e, i) => {
       const a = v.attore(e); let q, z, wM = 2.5;
-      if (due) { const j = gr.indexOf(i); if (j >= 0) [q, z, wM] = [[0.5, -1.25, 1.9], [0.82, -0.2, 1.9]][j] || [0.64, -1.6, 1.6]; else [q, z] = [[0.6, 0.75], [0.93, 0.9]][altri++] || [0.42, 0.4]; }
+      if (due) { const j = gr.indexOf(i); if (j >= 0) [q, z, wM] = (vivi.length > gr.length ? [[0.47, -1.6, 1.55], [0.84, -1.15, 1.55]] : [[0.5, -1.25, 1.9], [0.82, -0.2, 1.9]])[j] || [0.64, -1.6, 1.6]; else [q, z, wM] = [[0.64, 0.75, 0.95], [0.9, 1, 0.95]][altri++] || [0.42, 0.4, 0.9]; } // con qualcuno in mezzo i due boss stanno più indietro, e chi arriva dopo resta piccolo e davanti
       else if (capo >= 0) { if (i === capo) [q, z, wM] = [n > 1 ? 0.7 : 0.67, n > 1 ? -0.75 : -0.35, n > 1 ? 2.5 : 3.3]; else { const k = i > capo ? i - 1 : i; [q, z] = k % 2 ? [0.9, 0.75] : [0.43, 0.05]; wM = 1.3; } }
       else [q, z, wM] = n === 1 ? [0.67, 0.1, 2.6] : n === 2 ? [[0.5, -0.75, 1.75], [0.8, 0.3, 1.75]][i] : [[0.425, -1.05, 1.4], [0.64, 0.35, 1.4], [0.87, -0.6, 1.4]][i] || [0.64, -1.8, 1.2];
       const g = pronta(figuraDi(e)); a.z = z; a.px = this.xDa(q, z); let h = 1.4, w = 1; if (g) { h = g.max[1] - Math.min(0, g.min[1]); w = Math.max(g.max[0] - g.min[0], (g.max[2] - g.min[2]) * 0.7); }

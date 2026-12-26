@@ -1,11 +1,11 @@
 // La Cartomante e L'Astrologo: quello che si vede. Il loro pannello nello scontro, le spiegazioni e come si raccontano le loro cose.
 import { REGOLE } from './regole.js';
 import { esc, gli, colora } from './testi.js';
-import { SEMI, prossime, PREVISIONI, DISEGNI, FASI, crescita, ARMI_K } from './coppia.js';
+import { SEMI, prossime, PREVISIONI, DISEGNI, FASI, crescita, legati, ARMI_K } from './coppia.js';
 
 const carta = (s, cls = '', k = 1.7) => `<i class="ct ${s || ''} ${cls}">${gli(s ? SEMI[s].g : 'carta', k)}</i>`, COLORI = { coppe: [87, 86], denari: [85, 90], spade: [88, 35], bastoni: [89, 23] };
 export function coppiaVista(A, E, T, voce) { // A: i pannelli, E: gli eventi raccontati, T: gli attrezzi della pagina
-  const { S, vista, foglio, ritratto, suono, numero, attendi, hud, cen, vibra, dici } = T, stelleDi = n => `<b class="st">${gli('stella', 1.5)}${n}</b>`;
+  const { S, vista, foglio, ritratto, suono, numero, attendi, hud, cen, vibra, dici } = T, stelleDi = n => `<b class="st">${gli('stella', 1.5)}${n}${n ? `<small>+${perc(S.P)}%</small>` : ''}</b>`;
   const perc = P => Math.round((crescita(P) - 1) * 100);
   // ---------- La Cartomante ----------
   A.cartomante = {
@@ -42,7 +42,7 @@ export function coppiaVista(A, E, T, voce) { // A: i pannelli, E: gli eventi rac
   Object.assign(E, {
     async calata(e, v) {
       acc('cartomante', v, { v: ARMI_K[S.P.arma.id]?.segnata ? [e.s] : e.resto.slice(0, 3) }); hud(); const [x, y] = cen(e.i); suono.fx(e.n > 1 ? 'coppia' : 'carta', e.n); const d = document.createElement('div'); d.className = 'volante'; d.style.cssText = `left:${x * vista.px}px;top:${y * vista.px}px`; d.innerHTML = carta(e.s, 'gira', 3); T.el.sopra.append(d); setTimeout(() => d.remove(), 620); scia(x, y, COLORI[e.s]);
-      if (e.n > 1) numero(x, y - 26, e.n > 2 ? 'Tris!' : 'Coppia!', '#fbc447', e.n > 2 ? 'crit' : ''); await attendi(e.n > 1 ? 260 : 170);
+      if (e.n > 1) numero(x, y - 26, e.n > 2 ? 'Tris!' : 'Coppia!', '#fbc447', e.n > 2 ? 'crit' : ''); else if (S.b && !S.b.fine) { const l = legati(S.b, e.i); if (l.length) for (const j of [e.i, ...l]) numero(...cen(j).map((q, k) => q - 26 * k), 'Stessa carta', '#fbc447', 'picc'); } await attendi(e.n > 1 ? 260 : 170);
     },
     async uniti(e, v) { const [cx, cy] = centro(); acc('cartomante', v, { uniti: true }); hud(); suono.fx('uniti'); vibra(40); lampo([255, 214, 120], 0.45, 520); for (const f of v.foes) if (f.hp > 0) { const [x, y] = cen(v.foes.indexOf(f)); vista.spruzzo(x, y, 26, [85, 90, 87], { v: 0.13, r: 22, vita: 900 }); } numero(cx, cy - 34, v.foes.filter(f => f.hp > 0).length > 1 ? 'La stessa sorte' : 'La sua sorte', '#fbc447', 'crit'); await attendi(430); },
     async mescola(e, v) { acc('cartomante', v, { v: e.resto.slice(0, 3) }); hud(); suono.fx('mescola'); const m = document.querySelector('.mazzo'); m?.classList.add('mischia'); await attendi(260); },

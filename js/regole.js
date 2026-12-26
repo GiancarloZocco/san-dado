@@ -1,6 +1,6 @@
 // TUTTI I NUMERI DEL BILANCIAMENTO, in un posto solo. Per ritoccare la difficoltà o i premi si cambia questo file e basta.
 // Prova una variante senza toccarlo:  cd prova/scena && node curva.mjs 60 - garzone,zolfo "exp.normale=12 livello.vita=3"
-export const VERSIONE = '26 dicembre, 17:39'; // si legge in fondo alle Impostazioni e nella stanza di prova
+export const VERSIONE = '26 dicembre, 19:31'; // si legge in fondo alle Impostazioni e nella stanza di prova
 export const REGOLE = {
   // i piani: quanti scontri ci sono per forza fino alle scale e quanti in tutto (primo e secondo piano di ogni posto), quanti prima del boss, quanto è lunga la strada (passaggi)
   piano: { minimo: [3, 4], tutto: [5, 6], primaDelBoss: 2, lung: [8, 11] },
@@ -48,7 +48,7 @@ export const REGOLE = {
   ruoli: {
     portinaia: { guardia: [1, 1], meno: [4, 2] }, fabbraia: { testa: [6, 4], piu: [16, 7] }, scassinatrice: { oro: [3, 1], piu: [26, 9] },
     accenditore: { danni: [3, 2], piu: [8, 5] }, notturno: { danni: [6, 4], guardia: [3, 2] }, ladro: { piu: [20, 8], oro: [2, 1] },
-    modista: { strappo: [18, 8] }, rammendatrice: { guardia: [1, 1], cura: [2, 2] }, stilista: { oro: [6, 3] },
+    modista: { strappo: [26, 9], guardia: [2, 1] }, rammendatrice: { guardia: [1, 1], cura: [2, 2] }, stilista: { oro: [9, 4], guardia: [4, 2] },
     mazziera: { colpo: [2, 2] }, iettatrice: { male: [4, 4] }, veggente: { meno: [8, 6], guardia: [2, 1] }, oroscopista: { guardia: [2, 1] }, osservatore: { danni: [10, 8] }, lunatico: { piu: [30, 10] },
     derattizzatore: { topi: [1, 0.5], morso: [3, 4] }, rabdomante_r: { colpo: [1.5, 2.3] }, capocantina: { guardia: [0, 1], colpo: [0, 2] },
     strega: { brucia: [5, 5], cura: [4, 2] }, cartomante: { torre: [2, 2], regina: [1, 2], stella: [1, 1] }, gattara: { graffio: [2, 3] },

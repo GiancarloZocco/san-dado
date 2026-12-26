@@ -9,7 +9,7 @@ export const NEMICI_L = {
     mosse: {
       ali: { n: 'Batte le ali', t: 'att', d: 4, x: 4 },
       vetro: { n: 'Sbatte contro il vetro', t: 'att', d: 15 },
-      polvere: { n: 'Polvere d\'ali', t: 'mal', d: 7, fx(b) { b.prendi('buio', 2); b.prendi('debole', 1); } },
+      polvere: { n: 'Polvere d\'ali', t: 'mal', d: 7, fx(b) { b.prendi('buio', 1); b.prendi('debole', 1); } },
       assaggia: { n: 'Assaggia la lanterna', t: 'mal', d: 9, fx(b, e) { b.prendi('buio', 2); b.sana(e, Math.round(e.max * 0.05)); } },
       piccole: { n: 'Chiama le piccole', t: 'evo', g: 8, fx(b) { for (let k = b.nVivi(); k < 3; k++) b.aggiungi('falenetta'); } },
       gira: { n: 'Gira intorno alla lampada', t: 'car', g: 9 },

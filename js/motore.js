@@ -513,6 +513,7 @@ export class Scontro {
     this.st.forza = this.st.forzaFissa || 0;
     if (this.fine) return;
     if (this.st.debole > 0) this.st.debole--;
+    if (this.st.buio > 0) this.st.buio--; // prima che tocchi a loro: chi te lo mette adesso te lo lascia per tutto il turno dopo
     if (this.furia && this.turno > this.furia) { if (this.turno === this.furia + 1) this.dici('I nemici si infuriano!'); for (const e of this.foes) if (e.hp > 0) this.potenzia(e, 'forza', Math.max(1, Math.round(this.morso * 0.7))); }
     for (const e of this.foes.slice()) {
       if (e.hp <= 0 || this.fine) continue;
@@ -533,7 +534,6 @@ export class Scontro {
     if (this.st.brucia > 0) { const n = this.st.brucia; this.st.brucia = Math.floor(n / 2); this.malanno('brucia', n); }
     if (this.st.muffa > 0 && !this.fine) { const n = this.st.muffa; this.st.muffa--; this.malanno('muffa', n); }
     if (this.st.crepa > 0) this.st.crepa--;
-    if (this.st.buio > 0) this.st.buio--;
     if (this.fine) return;
     for (const e of this.foes) if (e.hp > 0) this.pianifica(e);
     this.nuovoTurno(); if (this.mente && !this.fine) pensa(this);

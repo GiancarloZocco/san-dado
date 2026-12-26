@@ -38,12 +38,13 @@ export const legame = P => { const l = squadra(P).map(p => p.chi).sort().join('+
 // Quello che ognuno lascia al compagno: vale sulla prima mossa di chi gioca dopo di lui, una volta per turno a testa.
 // t(b): una riga. costo, danno: cambiano i numeri sulle carte. prima, dopo: succede intorno alla mossa. b è lo scontro di chi riceve
 const L = REGOLE.due.lascia, z = b => Math.min(3, Math.floor((b.P.piano - 1) / 3)), G = (k, b) => L[k][0] + L[k][1] * z(b);
+const sue = e => { const n = [...new Set(Object.values(NEMICI[e.id].mosse || {}).filter(m => m.t === 'att' || m.t === 'forte' || m.t === 'mal').map(m => m.n).filter(Boolean))].slice(0, 2); return n.length > 1 ? ` («${n.join('» e «')}»)` : ''; }; // come si chiamano le mosse che passano a chi resta
 export const LASCIA = {
   garzone: { n: 'Spazio libero', g: 'fiato', br: () => '−1 Fiato', t: () => 'La prossima mossa costa 1 Fiato in meno.', costo: (b, c) => Math.max(0, c - 1) },
   diva: { n: 'Applauso', g: 'nota', br: () => `+${L.diva}% danni`, t: () => `La prossima mossa fa il ${L.diva}% di danni in più.`, danno: (b, n) => n * (1 + L.diva / 100) },
-  dottore: { n: 'Flebo', g: 'cuore', br: b => `+${G('dottore', b)} vita`, t: b => `La prossima mossa ti ridà ${G('dottore', b)} punti vita.`, dopo(b) { b.cura(G('dottore', b)); } },
+  dottore: { n: 'Flebo', g: 'cuore', br: b => `+${G('dottore', b)} vita`, t: b => `La prossima mossa ti ridà ${G('dottore', b)} punti vita. Quelli che non ti servono diventano Guardia.`, dopo(b) { const n = G('dottore', b), v = Math.min(n, b.P.hpMax - b.P.hp); if (v > 0) b.cura(v); if (n > v && !b.fine) b.dai(n - v); } },
   zolfo: { n: 'Miccia', g: 'brucia', br: b => `Brucia ${G('zolfo', b)}`, t: b => `Chi colpisci prende anche Brucia ${G('zolfo', b)}.`, dopo(b, a, i) { b.stato(b.ok(i), 'brucia', G('zolfo', b)); } },
-  ctrlz: { n: 'Copia e incolla', g: 'eco', br: () => 'bis', t: () => `La prossima mossa si ripete da sola, al ${L.ctrlz}%.`, dopo(b, a, i) { b.ripeti(a, i, L.ctrlz / 100); } },
+  ctrlz: { n: 'Copia e incolla', g: 'eco', br: () => 'si ripete', t: () => `La prossima mossa si ripete da sola, al ${L.ctrlz}%.`, dopo(b, a, i) { b.ripeti(a, i, L.ctrlz / 100); } },
   tempera: { n: 'Mano di fondo', g: 'crepa', br: b => `Crepa ${G('tempera', b)}`, t: b => `Prima di colpire, il nemico prende Crepa ${G('tempera', b)}.`, prima(b, a, i) { b.stato(b.ok(i), 'crepa', G('tempera', b)); } },
 };
 for (const k in LASCIA) PERSONAGGI[k].lascia = LASCIA[k];
@@ -165,7 +166,7 @@ export class Lotta {
   }
   caduto(e, b) { // se cade uno dei due boss, l'altro si prende le sue mosse e si infuria
     if (!this.doppio || !NEMICI[e.id].boss || e.pianto) return; e.pianto = 1; const o = this.foes.find(x => x !== e && x.hp > 0 && NEMICI[x.id].boss); if (!o) return; const T = REGOLE.due.boss;
-    o.m.erede = e.id; b.evento({ t: 'fase', s: `${nomeDi(o.id)} non ci sta`, d: `Si prende le mosse ${delDi(e.id)}, e si infuria.`, fx: 'boss' }); b.potenzia(o, 'forza', Math.max(1, Math.round(this.morso * T.rabbia)));
+    o.m.erede = e.id; b.evento({ t: 'fase', s: `${nomeDi(o.id)} non ci sta`, d: `Si prende le mosse ${delDi(e.id)}${sue(e)}, e si infuria.`, fx: 'boss' }); b.potenzia(o, 'forza', Math.max(1, Math.round(this.morso * T.rabbia)));
     if (o.imp === 'coppia') { o.imp = null; this.pianifica(o, b); }
   }
   // ---------- il giro ----------
@@ -179,7 +180,7 @@ export class Lotta {
     l = this.vivi(); if (this._stal && l.length) { (l.find(b => b.k === this.ora) || l[0]).crolla(); if (this.fine) return; }
     l = this.vivi(); if (this._campana?.n === 3 && l.length) { l.sort((x, y) => x.P.hp / x.P.hpMax - y.P.hp / y.P.hpMax)[0].rintocca(); if (this.fine) return; }
     l = this.vivi(); if (this._calore != null && l.length) { l[0].scalda(1); if (this._calore >= 6 && !this.foes.some(e => e.hp > 0 && NEMICI[e.id].mangia)) { l[0].apreForno(); if (!this.fine) for (const b of l.slice(1)) b.subisci(Math.round(5 * b.morso), null); } if (this.fine) return; }
-    l = this.vivi(); for (const b of l) { b.st.forza = b.st.forzaFissa || 0; if (b.st.debole > 0) b.st.debole--; }
+    l = this.vivi(); for (const b of l) { b.st.forza = b.st.forzaFissa || 0; if (b.st.debole > 0) b.st.debole--; if (b.st.buio > 0) b.st.buio--; }
     if (this._furia && this.turno > this._furia) { if (this.turno === this._furia + 1) l[0].dici('I nemici si infuriano!'); for (const e of this.foes) if (e.hp > 0) l[0].potenzia(e, 'forza', Math.max(1, Math.round(this.morso * 0.7))); }
     for (const e of this.foes.slice()) {
       if (e.hp <= 0 || this.fine) continue; if (!NEMICI[e.id].tiene) e.guardia = 0; const i = this.foes.indexOf(e), b = this.bersaglio(e); if (!b) break;
@@ -188,7 +189,7 @@ export class Lotta {
       if (anche && m) for (const c of this.vivi()) if (c !== b && e.hp > 0) { const x = typeof m.x === 'function' ? m.x(c, e) : m.x || 1; if (m.d != null) for (let q = 0; q < x && c.fine !== 'perso' && e.hp > 0; q++) c.subisci(typeof m.d === 'function' ? m.d(c, e) : m.d, e, m); if (c.fine !== 'perso' && m.fx && m.t === 'mal') m.fx(c, e, i, 1); }
     }
     if (this.fine) return; for (const e of this.foes) if (e.hp > 0 && e.st.debole > 0) e.st.debole--; { const v = this.vivi(); (v.find(b => b.P._h.restaBagnato) || v[0])?.asciuga(); }
-    for (const b of this.vivi()) { if (b.st.brucia > 0) { const n = b.st.brucia; b.st.brucia = Math.floor(n / 2); b.malanno('brucia', n); } if (b.st.muffa > 0 && !b.fine) { const n = b.st.muffa; b.st.muffa--; b.malanno('muffa', n); } if (b.st.crepa > 0) b.st.crepa--; if (b.st.buio > 0) b.st.buio--; }
+    for (const b of this.vivi()) { if (b.st.brucia > 0) { const n = b.st.brucia; b.st.brucia = Math.floor(n / 2); b.malanno('brucia', n); } if (b.st.muffa > 0 && !b.fine) { const n = b.st.muffa; b.st.muffa--; b.malanno('muffa', n); } if (b.st.crepa > 0) b.st.crepa--; }
     if (this.fine) return; this.turno++; this.pianificaTutti(); this.apre();
   }
 }

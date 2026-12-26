@@ -6,9 +6,11 @@ export function meteoVista(E, T) {
     async volata(e) {
       const [x, y] = cen(e.i), solo = e.a.length === 1 && e.a[0] === e.i, px = vista.px; suono.fx('volata'); vibra(18);
       for (let k = 0; k < 3; k++) vista.spruzzo(x + (k - 1) * 10, y - 6 * k, 8, [88, 90, 28], { v: 0.12, r: 18, su: 0.02, vita: 520 });
-      numero(x, y - 20, solo ? 'Si gonfiano!' : 'Volano!', '#dff5ea', 'picc');
+      const niente = !e.a.some(j => e.per[j].length); // gli altri ne hanno già di più
+      numero(x, y - 20, niente ? 'Ne hanno già di più' : solo ? 'Si gonfiano!' : 'Volano!', '#dff5ea', 'picc');
       if (!vista.quieto && el?.sopra) for (const j of e.a) {
-        const [a, b] = solo ? [x, y - 26] : cen(j), d = document.createElement('span'); d.className = 'volo'; d.innerHTML = (e.per[j].length ? e.per[j] : e.l).map(([k, n]) => `${gli(k, 1.9)}${n}`).join(' ');
+        if (!e.per[j].length) continue;
+        const [a, b] = solo ? [x, y - 26] : cen(j), d = document.createElement('span'); d.className = 'volo'; d.innerHTML = e.per[j].map(([k, n]) => `${gli(k, 1.9)}${n}`).join(' ');
         d.style.cssText = `left:${x * px}px;top:${Math.max(30, y * px)}px`; el.sopra.append(d); d.getBoundingClientRect(); d.style.transform = `translate(calc(-50% + ${(a - x) * px}px), calc(-50% + ${(b - y) * px}px))`; d.style.opacity = '0.95'; setTimeout(() => d.remove(), 620);
       }
       await attendi(430);

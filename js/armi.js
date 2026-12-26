@@ -893,7 +893,7 @@ export const INCANTI = {
   corno: { tipo: 'mischia', r: 1, n: 'Corno di bue', ric: 4, usa1: { n: 'Suona la carica', c: 0, m: b => ({ s: 'Forza ' + b.c(3) }), t: b => `Per questo turno ogni tuo colpo fa +${b ? b.c(3) : 3} danni.`, usa(b) { b.st.forza = (b.st.forza || 0) + b.c(3); b.evento({ t: 'tuoStato', k: 'forza', n: b.c(3), tot: b.st.forza }); } } },
   ampolla: { tipo: 'magia', r: 2, n: "Ampolla d'olio", ric: 3, usa1: { n: 'Versa', uno: 1, c: 0, serve: (b, i) => { const s = b.foes[i]?.st || {}; return s.brucia || s.muffa || s.crepa ? '' : 'Niente da raddoppiare'; }, m: () => ({ s: 'raddoppia' }), t: () => 'Raddoppia Brucia, Muffa e Crepa sul nemico scelto.',
     usa(b, i) { const s = b.foes[i].st; for (const k of ['brucia', 'muffa', 'crepa']) if (s[k]) b.stato(i, k, s[k]); } } },
-  uncino: { tipo: 'mischia', r: 3, n: 'Uncino da macello', ric: 3, usa1: { n: 'Strappa', uno: 1, c: 0, m: (b, i) => ({ d: b.stima(i, b.c(11), 'incanto') }), t: b => `${b ? b.c(11) : 11} danni che ignorano la Guardia. Se uccide, si ricarica subito.`,
+  uncino: { tipo: 'mischia', r: 3, n: 'Uncino da macello', ric: 3, usa1: { n: 'Uncina', uno: 1, c: 0, m: (b, i) => ({ d: b.stima(i, b.c(11), 'incanto') }), t: b => `${b ? b.c(11) : 11} danni che ignorano la Guardia. Se uccide, si ricarica subito.`,
     usa(b, i) { b.colpisci(i, b.c(11), { f: 'incanto', perf: true }); if (b.foes[i].hp <= 0) b.g.uncino = 1; } },
     h: { ricarica: (b, v, n) => { if (b.g.uncino) { b.g.uncino = 0; return 1; } return n; } } },
 };

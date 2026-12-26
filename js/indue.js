@@ -49,7 +49,7 @@ export function inDue(T) {
     const p = squadra(S.P)[+i]; if (!p || p === S.P) return; const f = S.foglio || {}, y = el.foglio.scrollTop; cambia(p); const s = p.sospeso;
     if (f.pr && s?.due) { s.pr = s.due[p.chi]; registra(); mostraPremio(s.pr); } else if (f.ev) mostraEvento(f.ev, f.x, f.y); else if (f.banco) bottega(); else if (f.scheda) zaino(); else if (f.patto !== undefined || f.angolo) mostraPatto(f.patto); el.foglio.scrollTop = y;
   };
-  const perChi = t => { const l = squadra(S.P); return l.length < 2 ? '' : `<div class="perchi">${t ? `<p>${esc(t)}</p>` : ''}<div>${l.map((p, i) => `<button data-a="perChi:${i}" aria-pressed="${p === S.P}">${faccia(p.chi, 34)}<b>${esc(corto(p.chi))}</b></button>`).join('')}</div></div>`; };
+  const perChi = t => { const l = squadra(S.P); return l.length < 2 ? '' : `<div class="perchi">${t ? `<p>${esc(t)}${t === 'A chi va?' ? ' <small>Le scelte cambiano, e se ne prende una sola.</small>' : ''}</p>` : ''}<div>${l.map((p, i) => `<button data-a="perChi:${i}" aria-pressed="${p === S.P}">${faccia(p.chi, 34)}<b>${esc(corto(p.chi))}</b></button>`).join('')}</div></div>`; };
   // ---------- durante lo scontro ----------
   const haMosse = b => b && !b.fine && AZ.some(a => b.puo(a) && !b.credito(a));
   function tasti(finito) { // passa all'altro, o finisci il turno
@@ -94,7 +94,7 @@ export function inDue(T) {
   const lascia = (chi, b) => { const d = PERSONAGGI[chi].lascia; return `<div class="voce">${faccia(chi, 48)}<div><b>${esc(corto(chi))} lascia: ${esc(d.n)}</b><p>${colora(d.t(b))}</p></div></div>`; };
   function spiega(poi) {
     const l = squadra(S.P), b = S.b || { P: S.P }; foglio(`<div class="spazio"></div><h2>In due</h2>
-      <p style="font-size:18px">Ognuno ha il suo Fiato e la sua vita. Tocca le facce in basso a sinistra per passare dall'uno all'altro, quando vuoi e quante volte vuoi.</p>
+      <p style="font-size:18px">Ognuno ha il suo Fiato e la sua vita. Tocca le due facce accanto alla vita per passare dall'uno all'altro, quando vuoi e quante volte vuoi.</p>
       <h3>Quello che vi lasciate</h3><p>Chi gioca dopo il compagno trova qualcosa di suo, sulla prima mossa. Una volta per turno a testa.</p>${l.map(p => lascia(p.chi, b)).join('')}${legame(S.P) ? `<h3>Il vostro legame</h3>${dicoLega(S.P)}` : ''}
       <p class="nota">Sopra i nemici, accanto alla mossa, c'è la faccia di chi stanno per colpire. Se uno di voi cade l'altro va avanti, e se vince lo rialza.</p><button class="tasto forte" data-a="chiudi" autofocus>Ho capito</button><div class="spazio"></div>`, { dopo: poi });
   }

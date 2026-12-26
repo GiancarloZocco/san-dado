@@ -151,15 +151,15 @@ export const IMPRESE_S = {
 };
 export const RUOLI_S = {
   modista: { di: 'sarta', n: 'Modista', col: '#ff7a6b', d: 'Fa cappelli bellissimi. E strappi migliori.',
-    t: g => `Quando strappi il vestito fai il ${N('modista', 'strappo', g)}% di danni in più.`,
-    h: { danno: (b, g, n, i, o) => o.f === 'tecnica' && stoffa(b) != null ? n * (1 + N('modista', 'strappo', g) / 100) : n },
+    t: g => `Quando strappi il vestito fai il ${N('modista', 'strappo', g)}% di danni in più, e prendi ${N('modista', 'guardia', g)} Guardia per ogni toppa che avevi.`,
+    h: { danno: (b, g, n, i, o) => o.f === 'tecnica' && stoffa(b) != null ? n * (1 + N('modista', 'strappo', g) / 100) : n, strappo: (b, g, s) => b.dai(N('modista', 'guardia', g) * Math.max(1, (s || '').length)) },
     roba: { arma: ['ago', 'primoballo', 'pugnale'], cimelio: ['rocchetto', 'bottoniera', 'incudine', 'bilancia', 'lente'], mano: ['ditale', 'spillone', 'nodo'], incanto: ['clessidra', 'acciarino'] } },
   rammendatrice: { di: 'sarta', n: 'Rammendatrice', col: '#9db650', d: 'Dove passa lei, il buco si vergogna.',
     t: g => `Ogni toppa che cuci ti dà ${N('rammendatrice', 'guardia', g)} Guardia. Quando strappi il vestito recuperi ${N('rammendatrice', 'cura', g)} punti vita.`,
     h: { toppa: (b, g) => b.dai(N('rammendatrice', 'guardia', g)), strappo: (b, g) => b.cura(N('rammendatrice', 'cura', g)) },
     roba: { arma: ['metro', 'primoballo', 'scudone'], cimelio: ['fodera', 'puntaspilli', 'fascia', 'guscio', 'sughero'], mano: ['nodo', 'imbastitura', 'parata'], incanto: ['sale', 'ampolla'] } },
   stilista: { di: 'sarta', n: 'Stilista', col: '#fbc447', d: 'Quest\'anno va il sotterraneo.',
-    t: g => `La prima toppa che cuci in ogni turno è d'oro. E quando strappi il vestito, ogni toppa d'oro fa salire i danni del ${N('stilista', 'oro', g)}%.`, h: { danno: (b, g, n, i, o) => o.f === 'tecnica' && stoffa(b) != null ? n * (1 + conta(stoffa(b), 'o') * N('stilista', 'oro', g) / 100) : n },
+    t: g => `La prima toppa che cuci in ogni turno è d'oro. E quando strappi il vestito, ogni toppa d'oro fa salire i danni del ${N('stilista', 'oro', g)}%. Quando ne cuci una prendi ${N('stilista', 'guardia', g)} Guardia.`, h: { toppa: (b, g, c) => { if (c === 'o') b.dai(N('stilista', 'guardia', g)); }, danno: (b, g, n, i, o) => o.f === 'tecnica' && stoffa(b) != null ? n * (1 + conta(stoffa(b), 'o') * N('stilista', 'oro', g) / 100) : n },
     roba: { arma: ['primoballo', 'ago', 'dadi'], cimelio: ['gessetto', 'rocchetto', 'moneta', 'bottone', 'filo'], mano: ['imbastitura', 'ditale', 'specchio'], incanto: ['fischio', 'corno'] } },
 };
 export const SCAFFALI_S = {

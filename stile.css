@@ -101,12 +101,13 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pix
 @keyframes medaglia{0%{opacity:0;margin-top:-30px}6%{opacity:1;margin-top:0}92%{opacity:1;margin-top:0}100%{opacity:0;margin-top:-16px}}
 .foe .int{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:2px 7px 3px 5px;background:#0d0812e0;font-weight:600;font-size:22px;line-height:1.1;color:var(--panna);white-space:nowrap;box-shadow:0 0 0 2px #0d0812}
 .foe .int.male{color:#cc86c6}.foe .int.forte{color:#ff6a55}
-.cartn{align-self:center;width:max-content;padding:0 7px 2px;margin-bottom:3px;background:#0d0812e0;color:var(--oro);font-size:16.5px;line-height:1.25;white-space:nowrap;box-shadow:0 0 0 2px #0a060e}
+.cartn{z-index:2;align-self:center;width:max-content;padding:0 7px 2px;margin-bottom:3px;background:#0d0812e0;color:var(--oro);font-size:16.5px;line-height:1.25;white-space:nowrap;box-shadow:0 0 0 2px #0a060e}
 .foe .stati{display:flex;flex-wrap:wrap;justify-content:center;gap:1px 5px;font-size:17.5px;font-weight:600;line-height:1;margin-bottom:3px;text-shadow:0 0 3px #000,0 2px 0 #000,2px 0 0 #000,-2px 0 0 #000}
 .foe .stati span{display:inline-flex;align-items:center;gap:1px}
 .barra{position:relative;height:16px;background:#0a060e;box-shadow:0 0 0 2px #0a060e,0 0 0 3px #54303c;font-size:16.5px;line-height:15px;font-weight:600;color:#fff;text-align:center}
 .barra>i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#e8705a 0 25%,#b5323f 25% 75%,#7f1b38 75%);transition:width .2s steps(6)}
 .barra>i.dopo{background:#fffbe6;opacity:.75;transition:width .5s .2s steps(10)}
+.barra .chie{margin-right:9px;color:var(--oro);font-size:.86em}.perchi small{color:#a89a99}.perdi{color:#ff8f7a}.perdi .gli{vertical-align:-.1em}.cielo .st small{margin-left:5px;font-size:.8em;color:#cfe4ff}
 .barra span{position:relative;text-shadow:1px 1px 0 #000,-1px 1px 0 #000,1px -1px 0 #000,-1px -1px 0 #000}
 .barra .gd{position:absolute;left:-9px;top:-5px;min-width:24px;height:26px;display:grid;place-items:center;background:url(img/glifi.png);color:#fff}
 .foe .barra{width:min(100%,104px)}

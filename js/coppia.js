@@ -332,7 +332,7 @@ const LG = () => K().legami, sale = (b, x) => x[0] + x[1] * Math.min(3, zona(b.P
 const con = (b, chi) => b.altro?.P.chi === chi ? b.altro : null;
 export const LEGAMI_K = {
   'astrologo+cartomante': {
-    n: 'Stessa luna', nota: 'Hanno sbagliato gioco.',
+    n: 'Stessa luna', nota: 'Lei dà le carte. Lui sa già chi vince.',
     t: 'Le carte valgono anche per lui: quello che fa a un nemico lo sentono, a metà, quelli con la stessa carta. Quando una sua previsione si avvera, tutti pescano la stessa. E quando lei fa una coppia, a lui si accende una stella. Le ultime due, una volta per turno.',
     h: {
       ferisce(b, v, i, d, o) { const l = con(b, 'cartomante'); if (l && o.k !== 'sorte' && d > 0) for (const j of legati(l, i)) if (!b.fine) b.colpisci(j, Math.floor(d * quanto(l)), SORTE); },
