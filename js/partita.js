@@ -20,6 +20,7 @@ import { chiudiAppunti } from './appunti.js';
 import { SCAFFALI, ruoliDi, delRuolo, trovabile } from './ruoli.js';
 import { patti, primaDelloScontro, dopoLoScontro, tiraPorta, finePiano, rompi } from './patti.js';
 import { FONTI_M, PESI_M } from './meteo.js';
+import { TETTO, avanzaMae, stato as statoMae } from './maestria.js';
 export { serveExp, grande, aLivelli, livelloTipico } from './livelli.js';
 
 export const PIANI = 12; // gli ultimi tre solo per chi se li è guadagnati (vedi oltre in luoghi.js)
@@ -40,7 +41,7 @@ export const DI_BASE = ['falcetto', 'mazzuolo', 'cavatappi', 'coperchio', 'masch
 export const APRE_SPIRITI = { sete: 3, pioggia: 4, topo: 5, vento: 6, eco: 7 }; // piano da raggiungere
 export const IMPOSTAZIONI = { musica: 3, suoni: 3, veloce: 0, vibra: 0, testo: 'chiaro', grande: 0, disegni: 2, luci: 1, lume: 1, effetti: 1, crt: 0, fps: 60, v: 2 };
 export function nuovoMeta() {
-  return { v: 1, tappi: 0, garzoni: 0, vittorie: 0, record: 0, uccisi: 0, sblocchi: {}, imprese: {}, maestria: {}, scelte: {}, spiriti: ['brace', 'muffa', 'brina', 'bottaio', 'lampo'],
+  return { v: 1, tappi: 0, garzoni: 0, vittorie: 0, record: 0, uccisi: 0, sblocchi: {}, imprese: {}, maestria: {}, mae: {}, scelte: {}, spiriti: ['brace', 'muffa', 'brina', 'bottaio', 'lampo'],
     dispensa: { vita: 0, fiasca: 0, ripensa: 0, vite: 0, naso: 0, borsa: 0 }, visti: { nemici: {}, doni: {}, cimeli: {}, armi: { falcetto: 1, mazzuolo: 1, cavatappi: 1 } },
     riserva: 0, riservaScelta: 0, diff: null, vinte: {}, scaffali: {}, ruoli: {}, chi: 'garzone', liberi: {}, caduto: null, consigli: {}, imp: { ...IMPOSTAZIONI } };
 }
@@ -57,7 +58,7 @@ export function sceltaDi(M, chi) { // l'ultima scelta fatta, ripulita da quello 
 // Raccoglie i passi avanti fatti nello scontro. Restituisce le cose appena sbloccate.
 export function contaImprese(M, P) {
   const nuovi = []; for (const [id, v, passo] of (P.fatti || []).splice(0)) {
-    const q = IMPRESE[id]; if (!q || sbloccato(M, id)) continue; if (q.passi) { nuovi.push(...avanza(M, id, passo, v)); continue; } M.imprese[id] = q.max ? Math.max(M.imprese[id] || 0, v) : (M.imprese[id] || 0) + v;
+    if (id === '@mae') { nuovi.push(...avanzaMae(M, P.chi, passo, v)); continue; } const q = IMPRESE[id]; if (!q || sbloccato(M, id)) continue; if (q.passi) { nuovi.push(...avanza(M, id, passo, v)); continue; } M.imprese[id] = q.max ? Math.max(M.imprese[id] || 0, v) : (M.imprese[id] || 0) + v;
     if (M.imprese[id] >= q.n) { M.sblocchi[id] = 1; nuovi.push({ id }); }
   }
   return nuovi;
@@ -73,7 +74,8 @@ export const quanto = (M, id) => { const q = impresaDi(id); return q.passi ? q.p
 export function alleScale(M, P) { // le cose comuni si tengono portandole fino alle scale
   const nuovi = []; for (const o of [P.arma, P.mano, P.incanto]) if (o && impresaDi(o.id) === SCALE && !sbloccato(M, o.id)) { M.sblocchi[o.id] = 1; nuovi.push({ id: o.id }); } return nuovi;
 }
-export function maestria(M, P) { const id = P.arma.id; if (P.chi === 'garzone') { (M.bossCon ||= {})[id] = 1; P.fatti?.push(['primo', Object.keys(M.bossCon).length, 2]); } if (M.maestria[id] || !ARMI[id].tecnica2) return []; M.maestria[id] = 1; return [{ id, tec: 1 }]; } // un boss battuto con quell'arma
+export function maestria(M, P) { const l = []; if (P.piano >= 3) l.push(...avanzaMae(M, P.chi, 'terzo')); if (!l.length) l.push(...avanzaMae(M, P.chi, 'boss')); if (P.piano >= FINE && !l.some(x => x.mae > 2)) l.push(...avanzaMae(M, P.chi, 'vinta')); return [...l, ...impara2(M, P)]; } // un boss battuto: vale per la maestria di chi c'era, e per l'arma
+function impara2(M, P) { const id = P.arma.id; if (P.chi === 'garzone') { (M.bossCon ||= {})[id] = 1; P.fatti?.push(['primo', Object.keys(M.bossCon).length, 2]); } if (M.maestria[id] || !ARMI[id].tecnica2) return []; M.maestria[id] = 1; return [{ id, tec: 1 }]; } // un boss battuto con quell'arma
 
 // ---------- inizio ----------
 export function nuovaPartita(M, o = {}) {
@@ -83,7 +85,7 @@ export function nuovaPartita(M, o = {}) {
   if (o.arma) { S.arma = o.arma; S.tec = o.tec || 0; }
   const P = {
     v: 1, seme, chi, vittorie: M.vittorie || 0, quadri: M.quadri || 0, cerca: M.liberi?.diva ? 0 : 1, nana: 0, manca: Object.keys(PERSONAGGI).filter(id => id !== 'garzone' && !M.liberi?.[id]), ...(C.inizio?.(M) || {}), R: { s: seme ^ 0x51ed27 }, Rb: { s: seme ^ 0x2f6b1 }, nome: C.arma ? C.n : uno(R, NOMI), poi: C.arma ? '' : uno({ s: seme ^ 0x3b9d11 }, NOMI), numero: M.garzoni + 1, diff: o.diff ?? M.diff ?? 1,
-    piano: 1, liv: 1, exp: 0, ruolo: null, suoi: { ...(M.scaffali?.[chi] || {}) }, hp, hpMax: hp, oro: d.borsa * 30, arma: { id: S.arma, lv: 0, mod: [], ...(S.tec ? { tec: 1 } : {}) }, mano: { id: S.mano, lv: 0 }, incanto: S.incanto ? { id: S.incanto, lv: 0 } : null, fatti: [], forme: [],
+    piano: 1, liv: 1, exp: 0, ruolo: null, mae: statoMae(M, chi).l, suoi: { ...(M.scaffali?.[chi] || {}) }, hp, hpMax: hp, oro: d.borsa * 30, arma: { id: S.arma, lv: 0, mod: [], ...(S.tec ? { tec: 1 } : {}) }, mano: { id: S.mano, lv: 0 }, incanto: S.incanto ? { id: S.incanto, lv: 0 } : null, fatti: [], forme: [],
     doni: [], cimeli: [], fiasca: { n: 1 + d.fiasca, max: 1 + d.fiasca }, ripensa: d.ripensa, vite: d.vite, naso: d.naso, tappi: 0,
     spiriti: scegliSpiriti(R, M.spiriti, C), noti: M.spiriti.slice(), caduto: M.caduto, stat: { uccisi: 0, danni: 0, record: 0, subiti: 0, scontri: 0 }, tempo: 0,
   };
@@ -163,7 +165,7 @@ export const porta = P => tiraPorta(P, PIANI); // battuto chi sorveglia le scale
 const quanti = P => Math.max(1, 3 + (P.cimeli.includes('tappo') ? 1 : 0) - (P.cimeli.includes('pendolo') ? 1 : 0));
 export function rarita(P, extra = 0) {
   const z = zona(P), n = ((P.naso || 0) + extra) * REGOLE.rarita.presto[Math.min(3, z)] + z * 1.2;
-  return pesato(P.Rb, [[0, Math.max(10, 72 - n * 9)], [1, 23 + n * 5], [2, 5 + n * 4]]);
+  return pesato(P.Rb, [[0, Math.max(10, 72 - n * 9)], [1, 23 + n * 5], [2, 5 + n * 4]].filter(x => x[0] <= TETTO(P)));
 }
 export const FONTI = {
   brucia: ['brace_colpo', 'brace_tecnica', 'brace_mano', 'brace_3', 'duo_corto', 'duo_stufa', 'moccolo', 'acciarino'],
@@ -184,9 +186,9 @@ export function candidati(P, sp, extra, nuovi) {
   for (const id in DONI) {
     const d = DONI[id];
     if (ho.has(id)) continue;
-    if (d.duo) { if (!nuovi && d.duo.includes(sp) && d.duo.every(s => conta(P, s) >= 1) && serveOk(P, d)) voci.push([{ k: 'dono', id, r: 3 }, 1.1 + extra * 0.5]); continue; }
+    if (d.duo) { if (!nuovi && (P.mae ?? 3) > 1 && d.duo.includes(sp) && d.duo.every(s => conta(P, s) >= 1) && serveOk(P, d)) voci.push([{ k: 'dono', id, r: 3 }, 1.1 + extra * 0.5]); continue; }
     if (d.sp !== sp || d.slot === 'incanto' && !P.incanto || !serveOk(P, d)) continue;
-    if (d.leg) { if (!nuovi && zona(P) > 0 && conta(P, sp) >= 2) voci.push([{ k: 'dono', id, r: 3 }, 0.6 + extra * 0.5]); continue; }
+    if (d.leg) { if (!nuovi && TETTO(P) > 2 && zona(P) > 0 && conta(P, sp) >= 2) voci.push([{ k: 'dono', id, r: 3 }, 0.6 + extra * 0.5]); continue; }
     const r = rarita(P, extra), v = d.slot && P.doni.find(x => DONI[x.id].slot === d.slot);
     if (v) { if (!nuovi && r > (v.r || 0)) voci.push([{ k: 'dono', id, r, sost: v.id }, 0.4]); } else voci.push([{ k: 'dono', id, r }, d.slot ? 2.2 : 1.2]);
   }
@@ -208,10 +210,11 @@ export function offriLivelli(P, n, sp) { // quelli dello spirito che hai davanti
   return mescola(P.Rb, suoi.length >= n ? suoi : v).slice(0, n).map(d => ({ k: 'livello', id: d.id }));
 }
 // Un attrezzo a caso: più spesso della classe di chi scende, più di rado se è raro.
-export const raro = (P, r) => REGOLE.rarita.pesi[Math.min(3, zona(P))][r || 0]; // quanto pesa una cosa comune, rara, epica o leggendaria: all'inizio quasi solo comuni
+export const raro = (P, r) => (r || 0) > TETTO(P) ? 1e-6 : REGOLE.rarita.pesi[Math.min(3, zona(P))][r || 0]; // quello che la maestria non ha ancora aperto non esce
+// // quanto pesa una cosa comune, rara, epica o leggendaria: all'inizio quasi solo comuni
 function attrezzo(P, slot, tranne = []) {
   const T = ATTREZZI[slot], chi = P.chi || 'garzone', gusti = PERSONAGGI[chi].gusti || {}, z = zona(P);
-  const v = Object.keys(T).filter(x => !tranne.includes(x) && x !== 'coperchio' && trovabile(P, T[x], x)).map(x => [x, (gusti[T[x].tipo] ?? 1) * (delRuolo(P, x) ? REGOLE.ascesa.peso : 1) * (raro(P, T[x].r) + (T[x].r > 1 ? 0.1 * z : 0)) * (mira(P, famiglie(slot, x)) ? 1.8 : 1)]);
+  const v = Object.keys(T).filter(x => !tranne.includes(x) && x !== 'coperchio' && (T[x].r || 0) <= TETTO(P) && trovabile(P, T[x], x)).map(x => [x, (gusti[T[x].tipo] ?? 1) * (delRuolo(P, x) ? REGOLE.ascesa.peso : 1) * (raro(P, T[x].r) + (T[x].r > 1 ? 0.1 * z : 0)) * (mira(P, famiglie(slot, x)) ? 1.8 : 1)]);
   return pesato(P.Rb, v);
 }
 export function armaNuova(P, tranne = []) {
@@ -227,11 +230,11 @@ export function offriEquip(P, n) {
     { k: 'incanto', id: attrezzo(P, 'incanto', [P.incanto?.id]), lv: z }];
   if (n > 3) out.push(armaNuova(P, [a.id]));
   if (P.punta && !out.some(o => mira(P, famiglie(o.k, o.id)))) { // se punti su una mutazione, fra gli attrezzi ce n'è sempre uno che serve
-    for (const [j, slot] of mescola(P.Rb, [[1, 'mano'], [2, 'incanto']])) { const T = ATTREZZI[slot], v = Object.keys(T).filter(x => x !== P[slot]?.id && x !== 'coperchio' && trovabile(P, T[x], x) && mira(P, famiglie(slot, x))).map(x => [x, raro(P, T[x].r)]); if (v.length) { out[j].id = pesato(P.Rb, v); break; } }
+    for (const [j, slot] of mescola(P.Rb, [[1, 'mano'], [2, 'incanto']])) { const T = ATTREZZI[slot], v = Object.keys(T).filter(x => x !== P[slot]?.id && x !== 'coperchio' && (T[x].r || 0) <= TETTO(P) && trovabile(P, T[x], x) && mira(P, famiglie(slot, x))).map(x => [x, raro(P, T[x].r)]); if (v.length) { out[j].id = pesato(P.Rb, v); break; } }
   }
   if (n >= 3) return out; const suo = P.punta && out.find(o => mira(P, famiglie(o.k, o.id))), l = mescola(P.Rb, out); return suo ? mescola(P.Rb, [suo, ...l.filter(o => o !== suo).slice(0, n - 1)]) : l.slice(0, n);
 }
-export const cimeliDi = (P, va, boss) => mescola(P.Rb, Object.keys(CIMELI).filter(id => !P.cimeli.includes(id) && !CIMELI[id].di && !!CIMELI[id].boss === !!boss && va(id))).map(id => [{ k: 'cimelio', id }, raro(P, CIMELI[id].r) * (mira(P, famiglie('cimelio', id)) ? 1.8 : 1) * spinta(P, id) * (delRuolo(P, id) ? REGOLE.ascesa.peso : 1)]);
+export const cimeliDi = (P, va, boss) => mescola(P.Rb, Object.keys(CIMELI).filter(id => !P.cimeli.includes(id) && !CIMELI[id].di && !!CIMELI[id].boss === !!boss && (boss || (CIMELI[id].r || 0) <= TETTO(P)) && va(id))).map(id => [{ k: 'cimelio', id }, raro(P, CIMELI[id].r) * (mira(P, famiglie('cimelio', id)) ? 1.8 : 1) * spinta(P, id) * (delRuolo(P, id) ? REGOLE.ascesa.peso : 1)]);
 export function offriCimeli(P, n, boss) {
   let v = cimeliDi(P, () => 1, boss); if (!v.length) v = cimeliDi(P, () => 1);
   const o = [], prendi = l => { const x = pesato(P.Rb, l); o.push(x); v.splice(v.findIndex(q => q[0] === x), 1); }; const suoi = P.punta ? v.filter(([x]) => mira(P, famiglie('cimelio', x.id))) : []; if (suoi.length) prendi(suoi); // uno che serve alla mutazione che insegui c'è sempre

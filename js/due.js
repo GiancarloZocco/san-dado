@@ -16,7 +16,7 @@ const zitta = (o, k, v) => Object.defineProperty(o, k, { value: v, writable: tru
 
 // ================= LA COPPIA =================
 // Cosa è di ognuno. Tutto il resto (mappa, monete, fiaschetta, porte, tempo...) è della coppia, e sta sul primo.
-export const SUOI = new Set(('chi nome poi hp hpMax liv exp ruolo suoi arma mano incanto fatti forme doni cimeli innesti montati rifiutati presta note lanciate righe opere capolavoro costumi anime ' +
+export const SUOI = new Set(('mae chi nome poi hp hpMax liv exp ruolo suoi arma mano incanto fatti forme doni cimeli innesti montati rifiutati presta note lanciate righe opere capolavoro costumi anime ' +
   'daSalire appena bottega arrivati ultimaC punta aspetto ricambio subentrato ripreso salvato _h uno').split(' '));
 export function compagno(P1, dati) { // il secondo: di suo ha quello che è scritto qui sopra, e per il resto guarda il primo
   const io = {}; for (const k in dati) if (SUOI.has(k)) io[k] = dati[k]; zitta(io, 'uno', P1);

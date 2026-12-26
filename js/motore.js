@@ -19,6 +19,7 @@ import { apreRata, rossa, costoRata, PIU } from './inferno.js';
 import { pende, pesa } from './paradiso.js';
 import { VOLANO } from './meteo.js';
 import { quantaLuce, inOmbra, abituato, CANDELE } from './lampionaio.js';
+import { TIENE, IMPARA, usaCombo } from './maestria.js';
 
 const MULT_RARO = [0, 1, 2];
 export function valore(dono) {
@@ -32,7 +33,7 @@ export function aggancia(P) {
   const metti = (def, v, id) => {
     if (def && def.h) for (const k in def.h) (h[k] || (h[k] = [])).push({ fn: def.h[k], v, id });
   };
-  if (P.chi) metti(PERSONAGGI[P.chi], 0, P.chi);
+  if (P.chi) { metti(PERSONAGGI[P.chi], 0, P.chi); metti(TIENE(P.chi), 0, 'combo'); metti(IMPARA, 0, 'impara'); } // la combo tiene il conto da sola
   metti(ARMI[P.arma.id], 0, P.arma.id);
   if (P.mano) metti(MANI[P.mano.id], 0, P.mano.id);
   if (P.incanto) metti(INCANTI[P.incanto.id], 0, P.incanto.id);
@@ -43,7 +44,7 @@ export function aggancia(P) {
   for (const f of P.forme || []) metti(FORME[f], 0, 'forma_' + f);
   for (const id in P.suoi || {}) metti(SCAFFALI[P.chi]?.[id], P.suoi[id], 'scaffale_' + id); // quello che ha comprato per sé in dispensa
   if (P.ruolo) metti(RUOLI[P.ruolo], grado(P), 'ruolo');
-  for (const id of [...(P.innesti || []), ...(P.presta || [])]) { const D = PEZZI[id]; if (D?.h) for (const k in D.h) (h[k] ||= []).push({ id: 'pz_' + id, v: 0, fn: (b, v, n, ...a) => b.g?.spenti?.includes(id) ? n : D.h[k](b, v, n, ...a) }); }
+  for (const id of [...(P.innesti || []), ...(P.presta || [])]) { const D = PEZZI[id]; if (D?.h) for (const k in D.h) (h[k] ||= []).push({ id: 'pz_' + id, v: 0, fn: (b, v, n, ...a) => { if (b.g?.spenti?.includes(id)) return n; const q = b.ev?.length, r = D.h[k](b, v, n, ...a); if (b.f && (b.ev && b.ev.length > q || b.f.att && r !== undefined && r !== n) && (b.f['in_' + id] || 0) < 2) { b.f['in_' + id] = (b.f['in_' + id] || 0) + 1; b.f.scatti = (b.f.scatti || 0) + 1; } return r; } }); } // un innesto che fa qualcosa conta come usato, due volte a turno al massimo
   Object.defineProperty(P, '_h', { value: h, writable: true, enumerable: false, configurable: true });
   return h;
 }
@@ -158,6 +159,7 @@ export class Scontro {
         if (p > 0 && this.caso() < p) { crit = true; d *= this.modifica('critDanno', 2); }
       }
     }
+    if (e.st.vuoto > 0) d *= 1 + REGOLE.maestria.vuoto[1] / 100; else if (e.st.malora > 0) d *= 1 + REGOLE.maestria.malora[1] / 100;
     const grezzo = d; // prima delle regole di chi lo prende
     if (o.f !== 'stato' && e.st.crepa) d += e.st.crepa; if (o.f !== 'stato' && e.st.acceso > 0) d *= quantaLuce(this);
     if (e.st.congelato && dir) d = this.modifica('suCongelato', d, i);
@@ -165,7 +167,7 @@ export class Scontro {
     if (this.contro && d > 0) { if (this.f.att && this.f.att === this.f.ultima && this.contra('disco')) { d *= 0.5; if (!this.f.vuoto) { this.f.vuoto = 1; this.scattaC('disco', 0, i); } } else if (this.contra('duro', e) && d > tettoDi(this, e)) { d = tettoDi(this, e); if (!this.f.duro) { this.f.duro = 1; this.scattaC('duro', 0, i); } } }
     const curato = d < 0; d = Math.max(0, Math.floor(d)); // chi si cura con il colpo risponde con un numero negativo
     let g = 0;
-    if (!o.perf && e.guardia > 0) { g = Math.min(e.guardia, d); e.guardia -= g; }
+    if (!o.perf && e.guardia > 0) { g = Math.min(e.st.vuoto > 0 ? Math.ceil(e.guardia * (1 - REGOLE.maestria.vuoto[1] / 100)) : e.guardia, d); e.guardia -= g; }
     const r = Math.min(d - g, e.hp);
     if (this.f.vola && d > 0 && (dir || o.f === 'incanto')) this.f.volato[i] = (this.f.volato[i] || 0) + grezzo; // la mossa presa dal vento
     e.hp -= d - g;
@@ -183,6 +185,7 @@ export class Scontro {
     const e = this.foes[i]; if (!e) return n;
     let d = n;
     if (DIRETTI[f]) { d += this.st.forza || 0; d = this.modifica('danno', d, i, { f, ...o }); if (this.f.rossa) d *= PIU; if (this.st.debole > 0) d *= 0.75; }
+    if (e.st.vuoto > 0) d *= 1 + REGOLE.maestria.vuoto[1] / 100; else if (e.st.malora > 0) d *= 1 + REGOLE.maestria.malora[1] / 100;
     if (e.st.crepa && !o.senzaCrepa) d += e.st.crepa; if (f !== 'stato' && e.st.acceso > 0) d *= quantaLuce(this);
     if (e.st.congelato && DIRETTI[f]) d = this.modifica('suCongelato', d, i);
     const r = NEMICI[e.id].riceve; if (r && !o.grezzo) d = r(this, e, d, { f, finto: true, ...o });
@@ -210,6 +213,7 @@ export class Scontro {
     if (NEMICI[e.id].immune?.includes(k)) { this.evento({ t: 'immune', i, k }); return; }
     n = this.modifica('dai_' + k, n, i);
     if (k === 'gelo' && n > 0 && e.st.bagnato > 0) n++; // chi è Bagnato si gela meglio
+    if (k === 'brucia' || k === 'gelo' || k === 'folata') this.g['me_' + k] = this.turno; // il tempo che fa, per Temporale e Tempesta
     e.st[k] = (e.st[k] || 0) + n; if (k === 'folata') e.st.folata = 1; if (k === 'bagnato') e.st.bagnato = Math.min(10, e.st.bagnato);
     if (k === 'crepa') e.st.crepa = Math.min(12, e.st.crepa);
     this.evento({ t: 'stato', i, k, n, tot: e.st[k], come }); NEMICI[e.id].infetto?.(this, e, k, n); if (come !== 'passa') this.chiama('ammalato', i, k, n, e.st[k] === n);
@@ -238,7 +242,7 @@ export class Scontro {
     for (const j of s.a) for (const [k, n] of s.per[j]) this.stato(j, k, n, 'passa');
     this.dai(s.g); if (!this.fine) this.chiama('volati', i, s.a, s.l);
   }
-  asciuga() { for (const e of this.foes) if (e.hp > 0) { if (e.st.bagnato > 0 && !this.modifica('restaBagnato', 0)) e.st.bagnato--; if (e.st.folata > 0) e.st.folata = 0; } } // a fine giro
+  asciuga() { for (const e of this.foes) if (e.hp > 0) { if (e.st.bagnato > 0 && !this.modifica('restaBagnato', 0)) e.st.bagnato--; if (e.st.folata > 0) e.st.folata = 0; if (e.st.malora > 0) e.st.malora--; if (e.st.vuoto > 0) e.st.vuoto--; } } // a fine giro
   statoTutti(k, n) { for (const i of this.vivi()) this.stato(i, k, n); }
   stordisci(i) {
     const e = this.foes[i]; if (!e || e.hp <= 0) return;
@@ -250,7 +254,7 @@ export class Scontro {
     if (j < 0) return 0;
     if (this.contro && this.contra('parafulmine')) { this.evento({ t: 'fulmine', i: j }); if (!this.f.asta) { this.f.asta = 1; this.scattaC('parafulmine', 0, j); } return 0; }
     n = this.modifica('fulmine', n, j); if (this.foes[j].st.bagnato > 0) n = Math.round(n * REGOLE.meteo.fulmine);
-    this.evento({ t: 'fulmine', i: j });
+    this.evento({ t: 'fulmine', i: j }); this.g.me_lampo = this.turno;
     const r = this.colpisci(j, n, { f: 'fulmine' });
     this.chiama('dopoFulmine', j);
     return r;
@@ -412,6 +416,7 @@ export class Scontro {
     if (this.mente) { ripensa(this); trama(this, a); prossima(this); }
     return true;
   }
+  combo(id) { return !this.fine && usaCombo(this, id); }
   esegui(a, i) { // l'effetto vero e proprio: lo riusa anche l'Eco
     i = this.ok(i); if (i < 0) return;
     const d = this.def(a);

@@ -30,7 +30,7 @@ export function giusta(M, feccia) { // la difficoltà giusta per te, da come son
 }
 
 // ---------- cosa ha capito, detto a parole ----------
-const NOMI = { colpo: 'il Colpo', tecnica: 'la Tecnica', mano: 'la Mancina', incanto: "l'Incanto" }, DANNI = { colpo: 'i Colpi', tecnica: 'la Tecnica', mano: 'la Mancina', incanto: "l'Incanto", brucia: 'la Brucia', muffa: 'la Muffa', fulmine: 'i fulmini', topo: 'i topi', spine: 'le spine', crea: 'le creature' };
+const NOMI = { colpo: 'il Colpo', tecnica: 'la Tecnica', mano: 'la Mancina', incanto: "l'Incanto" }, DANNI = { colpo: 'i Colpi', tecnica: 'la Tecnica', mano: 'la Mancina', incanto: "l'Incanto", brucia: 'la Brucia', muffa: 'la Muffa', fulmine: 'i fulmini', topo: 'i topi', spine: 'le spine', crea: 'le creature', combo: 'le mosse combo' };
 const cima = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0], su10 = x => { const n = Math.round(x * 10); return n >= 10 ? 'sempre' : n <= 0 ? 'mai' : n === 1 ? '1 volta su 10' : `${n} volte su 10`; };
 export function capito(M, nomi) { // nomi: {arma(id), fam(id)} per tradurre gli id
   const A = M.appunti, o = []; if (!A || A.m < 20) return o; const ini = [0, 0, 0, 0]; for (const k in A.s) if (k.endsWith('0')) for (let j = 0; j < 4; j++) ini[j] += A.s[k][j]; const t = ini.reduce((a, b) => a + b, 0), m = ini.indexOf(Math.max(...ini));

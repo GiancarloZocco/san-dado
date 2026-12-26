@@ -14,6 +14,7 @@ import { sartaVista } from './sarta_vista.js';
 import { bivioVista } from './bivio_vista.js';
 import { meteoVista } from './meteo_vista.js';
 import { lampionaioVista } from './lampionaio_vista.js';
+import { comboStoria } from './maestria_vista.js';
 
 export function compagni(T) { // T: gli attrezzi della pagina (foglio, ritratto, suoni, numeri che volano...)
   const { S, vista, foglio, ritratto, suono, numero, attendi, hud, cen, vibra, scossa, el, azioni, dici } = T;
@@ -161,7 +162,7 @@ export function compagni(T) { // T: gli attrezzi della pagina (foglio, ritratto,
     const P = S.P; foglio(`<div class="spazio"></div><div class="testa">${ico('pz_' + k, 64)}<div><h2>Quale togli?</h2><p>${esc(PEZZI[k].n)} prende il suo posto. ${colora(PEZZI[k].t)}</p></div></div><div class="opz">${P.innesti.map(q => cartaPotere(P, { tipo: 'sempre', og: 'pz_' + q, eti: 'Via', nome: PEZZI[q].n, testo: `<p>${colora(PEZZI[q].t)}</p>` }, { attr: `data-a="innesta:${k}:${q}"` })).join('')}</div><button class="tasto piano" data-a="tavolo">Ci ripenso</button><div class="spazio"></div>`);
   }
   azioni.tavolo = () => tavolo(S.tavolo.ids, S.tavolo.poi);
-  coppiaVista(A, E, T, voce); sartaVista(A, E, T, voce); bivioVista(E, T); meteoVista(E, T);
+  coppiaVista(A, E, T, voce); sartaVista(A, E, T, voce); bivioVista(E, T); meteoVista(E, T); comboStoria(E, T);
   lampionaioVista(A, E, T, voce);
   return { di: A, storie: E, tavolo, togli, micia, suo: P => A[P?.chi] };
 }

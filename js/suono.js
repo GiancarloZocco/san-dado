@@ -7,6 +7,7 @@ import { BRANI_S, suoniS } from './sarta_vista.js';
 import { suoniB } from './bivio_vista.js';
 import { suoniM } from './meteo_vista.js';
 import { BRANI_L, suoniL } from './lampionaio_vista.js';
+import { suoniC } from './maestria_vista.js';
 let cx = null, usc, busM, busE, busL, eco, rum, imp = { musica: 3, suoni: 3 }, vuole = null, brano = null, passo = 0, prossimo = 0, orologio = 0, lotta = false, impulsi = {};
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const midi = n => { const m = /^([A-G])([#b]?)(\d)$/.exec(n); return 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
@@ -146,7 +147,7 @@ const ora = () => cx.currentTime;
 const arp = (l, w, d, v, st = 0.06, o = {}) => l.forEach((m, i) => nota({ w, f: hz(m), d, v, t: ora() + i * st, eco: 0.35, ...o }));
 const FX = {
   ...suoniL({ nota, fruscio, hz, ora }),
-  ...suoniK({ nota, fruscio, hz, ora }), ...suoniS({ nota, fruscio, hz, ora }), ...suoniB({ nota, fruscio, hz, ora }), ...suoniM({ nota, fruscio, hz, ora }),
+  ...suoniK({ nota, fruscio, hz, ora }), ...suoniS({ nota, fruscio, hz, ora }), ...suoniB({ nota, fruscio, hz, ora }), ...suoniM({ nota, fruscio, hz, ora }), ...suoniC({ nota, fruscio, hz, ora }),
   piatto: p => { const k = p ? 1 + 0.06 * Math.min(4, Math.abs(p)) * (p > 0 ? -1 : 1) : 1.5; for (const [q, v] of [[1, 0.09], [2.4, 0.05], [3.9, 0.025]]) nota({ w: 'sine', f: 620 * k * q, d: 0.22 / Math.sqrt(q), v, eco: 0.2 }); },
   luce: () => { [72, 76, 79, 84, 88].forEach((m, i) => nota({ w: 'triangle', f: hz(m), d: 0.7, v: 0.11, t: ora() + i * 0.05, eco: 0.6 })); fruscio({ f: 2400, f1: 7000, tipo: 'highpass', q: 0.4, d: 0.6, a: 0.12, v: 0.12 }); },
   scotta: () => { [84, 79, 75, 70].forEach((m, i) => nota({ w: 0.25, f: hz(m), d: 0.3, v: 0.11, t: ora() + i * 0.06, eco: 0.3, lp: 3000 })); fruscio({ f: 900, f1: 3200, q: 0.6, d: 0.4, v: 0.34, t: ora() + 0.08 }); },

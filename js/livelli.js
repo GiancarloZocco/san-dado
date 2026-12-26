@@ -8,10 +8,11 @@ import { FORME, famiglie, conteggio, quale, mira, chiusa, famDi } from './forme.
 import { RUOLI, delRuolo, trovabile } from './ruoli.js';
 import { aggancia } from './motore.js';
 import { zona, raro, candidati, cimeliDi, offriLivelli } from './partita.js';
+import { TETTO } from './maestria.js';
 
 export const serveExp = liv => Math.min(REGOLE.soglie.max, REGOLE.soglie.base + REGOLE.soglie.passo * (liv - 1));
 export const expDi = (P, tipo) => (REGOLE.exp[tipo] ?? REGOLE.exp.normale) + Math.round(REGOLE.exp.piano * (P.piano - 1));
-export const tocca = (P, liv) => liv >= REGOLE.ascesa.livello && !P.ruolo; // è il momento di scegliere il ruolo
+export const tocca = (P, liv) => liv >= REGOLE.ascesa.livello && !P.ruolo && (P.mae ?? 3) > 0; // è il momento di scegliere il ruolo
 const inDue = P => P.due ? REGOLE.due.exp : 1; // in due l'EXP si divide
 export function guadagna(P, tipo) { // EXP di uno scontro. I livelli saliti aspettano in P.daSalire: la pagina li fa scegliere uno alla volta
   return aggiungiExp(P, Math.round((expDi(P, tipo) + 3 * (P.suoi?.impara || 0)) * inDue(P)));
@@ -35,7 +36,7 @@ const pregio = (P, r, extra) => raro(P, r) * (1 + extra * REGOLE.rarita.presto[M
 const chiaveDi = o => o.k + ':' + (o.id || '');
 const avanti = P => { const c = conteggio(P); return Object.keys(c).filter(f => FORME[f] && !FORME[f].di && !chiusa(P, f)).sort((a, b) => c[b] - c[a])[0]; }; // la famiglia di cui hai più cose
 const scegliTipo = (P, v, tranne) => { const l = v.filter(x => x[1] > 0 && x[2].length); if (!l.length) return null; const t = pesato(P.Rb, l.map(x => [x, x[1] * (x[0] === tranne ? 0.2 : 1)])); return [t[0], pesato(P.Rb, t[2])]; };
-const attrezziDi = (P, slot, va, extra) => { const T = { mano: MANI, incanto: INCANTI }[slot], ora = P[slot], z = zona(P), lv = Math.min(z + REGOLE.livello.tetto, Math.max(z, (ora?.lv ?? -1) + (extra > 1 ? 1 : 0))); return Object.keys(T).filter(id => id !== ora?.id && id !== 'coperchio' && trovabile(P, T[id], id) && va(T[id], id)).map(id => [{ k: slot, id, lv }, pregio(P, T[id].r, extra) * (delRuolo(P, id) ? REGOLE.ascesa.peso : 1) * (mira(P, famiglie(slot, id)) ? 2 : 1)]); };
+const attrezziDi = (P, slot, va, extra) => { const T = { mano: MANI, incanto: INCANTI }[slot], ora = P[slot], z = zona(P), lv = Math.min(z + REGOLE.livello.tetto, Math.max(z, (ora?.lv ?? -1) + (extra > 1 ? 1 : 0))); return Object.keys(T).filter(id => id !== ora?.id && id !== 'coperchio' && (T[id].r || 0) <= TETTO(P) && trovabile(P, T[id], id) && va(T[id], id)).map(id => [{ k: slot, id, lv }, pregio(P, T[id].r, extra) * (delRuolo(P, id) ? REGOLE.ascesa.peso : 1) * (mira(P, famiglie(slot, id)) ? 2 : 1)]); };
 const rari = (P, l, extra) => l.map(([o, w]) => [o, w * (1 + extra * REGOLE.rarita.presto[Math.min(3, zona(P))] * 0.4 * (CIMELI[o.id].r || 0))]);
 
 // 1. Della tua classe: un'arma tua di livello superiore, la tua arma che cresce, una modifica, un oggetto solo tuo o uno in sintonia con quello che stai costruendo
