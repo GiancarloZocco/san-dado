@@ -9,6 +9,7 @@ import { CIMELI_S } from './sarta.js';
 import { CIMELI_B } from './bivio.js';
 import { CIMELI_L } from './lampionaio.js';
 import { CIMELI_Q } from './custode.js';
+import { valeC, uno } from './insieme.js';
 export const CIMELI = {
   ...VIE, // i tre modi di giocare
   // ---------- dietro la porta rossa: si pagano in vita massima (c: quanta parte) ----------
@@ -33,7 +34,7 @@ export const CIMELI = {
   cinghia: { r: 1, n: 'Cinghia del facchino', t: 'Nel primo turno di ogni scontro hai +1 Fiato.', h: { fiato: (b, v, n) => b.turno === 1 ? n + 1 : n } },
   ferro: { n: 'Ferro di cavallo', t: 'Cominci ogni scontro con 8 Guardia.', h: { inizioScontro(b) { b.dai(8); } } },
   talpa: { n: 'Mappa delle fogne', t: 'Vedi subito tutta la mappa, stanze segrete comprese.' },
-  dente: { n: "Canino d'oro", t: 'Trovi il 30% di monete in più.', h: { oro: (P, v, n) => n * 1.3 } },
+  dente: { n: "Canino d'oro", v: 30, max: 60, t: v => `Trovi il ${v}% di monete in più.`, h: { oro: (P, v, n) => n * (1 + v / 100) } },
   cuore: { n: 'Cuore sotto vetro', t: '+12 vita massima.', preso(P) { P.hpMax += 12; P.hp += 12; } },
   fegato: { n: 'Fegato di ferro', t: 'Dopo ogni scontro ti curi di 4.', dopo: 4 },
   spilla: { n: 'Spilla arrugginita', t: 'Chi ti attacca prende 3 danni.', h: { spine: (b, v, n) => n + 3 } },
@@ -43,44 +44,44 @@ export const CIMELI = {
   vuota: { n: 'Siero di latte', t: 'Il primo malanno di ogni scontro non ti fa niente.', h: { resisto(b, v, n) { if (!b.g.vuota) { b.g.vuota = 1; return 1; } return n; } } },
   lente: { r: 1, n: 'Lente del contabile', t: 'Fai +6 danni ai nemici ancora a vita piena.', h: { danno: (b, v, n, i) => b.foes[i] && b.foes[i].hp >= b.foes[i].max ? n + b.pc(6) : n } },
   osso: { r: 2, n: 'Osso parlante', t: 'Una volta sola, se muori ti rialzi con il 40% della vita.', preso(P) { P.vite++; } },
-  nera: { r: 1, n: 'Candela nera', t: 'Quando resta un solo nemico fai +3 danni.', h: { danno: (b, v, n) => b.nVivi() === 1 ? n + b.pc(3) : n } },
+  nera: { r: 1, n: 'Candela nera', v: 4, t: v => `Quando resta un solo nemico fai +${v} danni.`, h: { danno: (b, v, n) => b.nVivi() === 1 ? n + b.pc(v) : n } },
   farina: { n: 'Palla con la neve', t: 'Nel primo turno di ogni scontro i nemici fanno il 30% di danni in meno.', h: { inizioScontro(b) { b.statoTutti('debole', 1); } } },
   ragno: { r: 1, n: 'Zampa di ragno', t: 'A ogni turno il primo Colpo dà Crepa 1.', h: { colpo(b, v, i) { if (b.f.colpi <= 1 && !b.inEco) b.stato(b.ok(i), 'crepa', 1); } } },
   sonaglio: { n: 'Ruota da topo', t: 'Cominci ogni scontro con un topo: a fine turno morde un nemico a caso.', h: { inizioScontro(b) { b.topi(1); } } },
-  polvere: { r: 1, n: 'Polvere da sparo', t: 'Ogni nemico che muore esplode: 6 danni agli altri.', h: { ucciso(b) { b.tutti(6, D); } } },
+  polvere: { r: 1, n: 'Polvere da sparo', v: 7, t: v => `Ogni nemico che muore esplode: ${v} danni agli altri.`, h: { ucciso(b, v) { b.tutti(v, D); } } },
   guscio: { n: 'Guscio di lumaca', t: 'Ogni Fiato che non usi ti dà 3 Guardia.', h: { fineTurno(b) { if (b.fiato > 0) b.dai(3 * b.fiato); } } },
   moneta: { r: 1, n: 'Moneta del morto', t: 'Fai +1 danno ogni 30 monete che hai, fino a +5.', h: { danno: (b, v, n) => { const k = Math.min(5, Math.floor(b.P.oro / 30)); return k ? n + b.pc(k) : n; } } },
-  sughero: { r: 2, n: 'Cuore di sughero', t: 'Nessun colpo può farti più di 16 danni.', h: { subisco: (b, v, n) => Math.min(n, 16) } },
+  sughero: { r: 2, n: 'Cuore di sughero', v: 2, max: 3, t: v => `In ogni scontro ${v === 1 ? 'il primo colpo che ti ferisce ti toglie' : `i primi ${v} colpi che ti feriscono ti tolgono`} al massimo un decimo della vita.`, h: { incassa(b, v, n) { const m = Math.ceil(b.P.hpMax / 10); if (n <= m || (b.g.sughero || 0) >= v) return n; b.g.sughero = (b.g.sughero || 0) + 1; return m; } } },
   catena: { r: 1, n: 'Catena rugginosa', t: 'Una volta a turno, uccidere un nemico ti ridà 1 Fiato.', h: { ucciso(b) { if (!b.f.catena && !b.fine) { b.f.catena = 1; b.respira(1); } } } },
-  brodo: { r: 1, n: 'Crosta di parmigiano', t: 'Ogni cura vale il 35% in più.', h: { cura: (b, v, n) => n * 1.35 } },
+  brodo: { r: 1, n: 'Crosta di parmigiano', v: 35, max: 60, t: v => `Ogni cura vale il ${v}% in più.`, h: { cura: (b, v, n) => n * (1 + v / 100) } },
   feltro: { r: 1, n: 'Galosce di gomma', t: 'Prendi sempre i nemici di sorpresa: +1 Fiato nel primo turno.' },
   filo: { r: 1, n: 'Filo scoperto', t: 'La Brucia, la Muffa e il Gelo che dai aumentano di 1.', h: { dai_brucia: (b, v, n) => n + 1, dai_muffa: (b, v, n) => n + 1, dai_gelo: (b, v, n) => n + 1 } },
-  uovo: { n: 'Cera da formaggio', t: 'Ogni volta che prendi Guardia ne prendi 1 in più.', h: { guardia: (b, v, n) => n + 1 } },
+  uovo: { n: 'Cera da formaggio', v: 1, t: v => `Ogni volta che prendi Guardia ne prendi ${v} in più.`, h: { guardia: (b, v, n) => n + v } },
   fascia: { r: 2, n: 'Manico fasciato', t: 'La Mancina è gratis.', h: { costo: (b, v, n, a) => a === 'mano' ? 0 : n } },
   lumino: { r: 1, n: 'Lumino', t: 'L\'Incanto si ricarica un turno prima.', h: { ricarica: (b, v, n) => n - 1 } },
   bilancia: { n: 'Bilancia truccata', t: 'Dal contrabbandiere paghi il 30% in meno.' },
-  bottone: { r: 1, n: 'Bottone spaiato', t: 'Ogni 8 mosse tutti i nemici prendono 14 danni.', h: { dopoAzione(b) { if (b.g.azioni % 8 === 0) b.tutti(14, D); } } },
-  coda: { r: 1, n: 'Coda di topo', t: 'Hai il 12% di schivare ogni attacco.', h: { schivata: (b, v, n) => n + 0.12 } },
-  impagliato: { r: 1, n: 'Topo impagliato', t: 'I topi fanno +2 danni. Cominci ogni scontro con un topo.', h: { dannoTopo: (b, v, n) => n + 2, inizioScontro(b) { b.topi(1); } } },
-  chiavi: { r: 1, n: 'Mazzo di chiavi', t: 'Nei forzieri scegli tra due cimeli.' },
+  bottone: { r: 1, n: 'Bottone spaiato', v: 14, t: v => `Ogni 8 mosse tutti i nemici prendono ${v} danni.`, h: { dopoAzione(b, v) { if (b.g.azioni % 8 === 0) b.tutti(v, D); } } },
+  coda: { r: 1, n: 'Coda di topo', v: 12, max: 20, t: v => `Hai il ${v}% di schivare ogni attacco.`, h: { schivata: (b, v, n) => n + v / 100 } },
+  impagliato: { r: 1, n: 'Topo impagliato', v: 2, t: v => `I topi fanno +${v} danni. Cominci ogni scontro con un topo.`, h: { dannoTopo: (b, v, n) => n + v, inizioScontro(b) { b.topi(1); } } },
+  chiavi: { r: 1, n: 'Mazzo di chiavi', t: 'Nei forzieri scegli tra tre cose, non tra due.' },
   lievito: { n: 'Lievito madre', t: 'Dopo ogni scontro, +1 vita massima.', cresce: 1 },
-  pipa: { n: 'Pipa spenta', t: 'Se nel loro turno i nemici non ti tolgono vita, tu cominci con 5 Guardia.', h: { ferito(b, v, r) { if (r > 0) b.g.pipa = 1; }, inizioTurno(b) { if (b.turno > 1 && !b.g.pipa) b.dai(5); b.g.pipa = 0; } } },
-  grappolo: { r: 1, n: 'Grappolo di piombo', t: 'La Tecnica fa +5 danni.', h: { danno: (b, v, n, i, o) => o.f === 'tecnica' ? n + b.pc(5) : n } },
-  cubetto: { r: 1, n: 'Cubetto eterno', t: 'Il primo nemico che ti attacca a ogni turno prende Gelo 2.', h: { ferito(b, v, r, g, i) { if (i >= 0 && !b.f.cubetto) { b.f.cubetto = 1; b.stato(i, 'gelo', 2); } } } },
-  sciarpa: { r: 0, n: 'Sciarpa della nonna', t: 'Quando un nemico si Congela ti curi di 4.', h: { congela(b) { b.cura(4); } } },
-  forchetta: { r: 1, n: 'Forchetta nella presa', t: 'Quando finisci il Fiato, un fulmine da 7 danni cade su un nemico a caso. Una volta a turno.', h: { dopoAzione(b) { if (b.fiato <= 0 && !b.f.forchetta) { b.f.forchetta = 1; b.fulmine(7); } } } },
-  pila: { r: 0, n: 'Pila mezza scarica', t: 'Ogni scontro comincia con un fulmine da 8 danni su ogni nemico.', h: { inizioTurno(b) { if (b.turno === 1) for (const i of b.vivi()) b.fulmine(8, i); } } },
-  conchiglia: { r: 1, n: 'Conchiglia', t: 'Il primo Colpo di ogni scontro si ripete.', h: { dopoAzione(b, v, a, i) { if (a === 'colpo' && b.g.colpi === 1) b.ripeti('colpo', i, 1); } } },
-  diapason: { r: 0, n: 'Diapason', t: 'Ogni mossa che si ripete ti dà 4 Guardia.', h: { dopoEco(b) { b.dai(4); } } },
-  formaggio: { r: 0, n: 'Formaggio dimenticato', t: 'I nemici cominciano ogni scontro con Muffa 2.', h: { inizioScontro(b) { b.statoTutti('muffa', 2); } } },
+  pipa: { n: 'Pipa spenta', v: 6, t: v => `Se nel loro turno i nemici non ti tolgono vita, tu cominci con ${v} Guardia.`, h: { ferito(b, v, r) { if (r > 0) b.g.pipa = 1; }, inizioTurno(b, v) { if (b.turno > 1 && !b.g.pipa) b.dai(v); b.g.pipa = 0; } } },
+  grappolo: { r: 1, n: 'Grappolo di piombo', v: 5, t: v => `La Tecnica fa +${v} danni.`, h: { danno: (b, v, n, i, o) => o.f === 'tecnica' ? n + b.pc(v) : n } },
+  cubetto: { r: 1, n: 'Cubetto eterno', v: 2, max: 3, t: v => `Il primo nemico che ti attacca a ogni turno prende Gelo ${v}.`, h: { ferito(b, v, r, g, i) { if (i >= 0 && !b.f.cubetto) { b.f.cubetto = 1; b.stato(i, 'gelo', v); } } } },
+  sciarpa: { r: 0, n: 'Sciarpa della nonna', v: 4, t: v => `Quando un nemico si Congela ti curi di ${v}.`, h: { congela(b, v) { b.cura(v); } } },
+  forchetta: { r: 1, n: 'Forchetta nella presa', v: 8, t: v => `Quando finisci il Fiato, un fulmine da ${v} danni cade su un nemico a caso. Una volta a turno.`, h: { dopoAzione(b, v) { if (b.fiato <= 0 && !b.f.forchetta) { b.f.forchetta = 1; b.fulmine(v); } } } },
+  pila: { r: 0, n: 'Pila mezza scarica', v: 9, t: v => `Ogni scontro comincia con un fulmine da ${v} danni su ogni nemico.`, h: { inizioTurno(b, v) { if (b.turno === 1) for (const i of b.vivi()) b.fulmine(v, i); } } },
+  conchiglia: { r: 1, n: 'Conchiglia', v: 90, max: 150, t: v => `Il primo Colpo di ogni scontro si ripete, al ${v}% della forza.`, h: { dopoAzione(b, v, a, i) { if (a === 'colpo' && b.g.colpi === 1) b.ripeti('colpo', i, v / 100); } } },
+  diapason: { r: 0, n: 'Diapason', v: 4, t: v => `Ogni mossa che si ripete ti dà ${v} Guardia.`, h: { dopoEco(b, v) { b.dai(v); } } },
+  formaggio: { r: 0, n: 'Formaggio dimenticato', v: 2, t: v => `I nemici cominciano ogni scontro con Muffa ${v}.`, h: { inizioScontro(b, v) { b.statoTutti('muffa', v); } } },
   // --- uno per ogni trasformazione: pezzi di quello che si diventa ---
-  ciocco: { r: 0, n: 'Ciocco di quercia', t: 'Quando un nemico muore mentre Brucia ti curi di 3.', h: { ucciso(b, v, i, e) { if (e.st.brucia > 0) b.cura(3); } } },
-  caglio: { r: 1, n: 'Caglio in bottiglia', t: 'Ogni 3 turni tutti i nemici prendono Muffa 3.', h: { inizioTurno(b) { if (b.turno % 3 === 0) b.statoTutti('muffa', 3); } } },
-  cilindro: { r: 1, n: 'Cilindro da pupazzo', t: 'I tuoi Colpi fanno +4 danni ai nemici che hanno Gelo.', h: { danno: (b, v, n, i, o) => o.f === 'colpo' && (b.foes[i]?.st.gelo > 0 || b.foes[i]?.st.congelato) ? n + b.pc(4) : n } },
-  rubinetto: { r: 0, n: 'Rubinetto di botte', t: 'Se finisci il turno con almeno 8 Guardia, ti curi di 2.', h: { fineTurno(b) { if (b.guardia >= 8) b.cura(2); } } },
-  specchietto: { r: 1, n: 'Specchietto vuoto', t: 'Quando ti curi, il Colpo dopo fa +5 danni. Dentro non ti ci vedi più.', h: { cura(b, v, n) { if (n > 0) b.g.vuoto = 1; return n; }, danno: (b, v, n, i, o) => o.f === 'colpo' && b.g.vuoto ? n + b.pc(5) : n, dopoAzione(b, v, a) { if (a === 'colpo') b.g.vuoto = 0; } } },
-  aquilone: { r: 1, n: 'Aquilone con la chiave', t: 'Il primo fulmine di ogni turno ne chiama un altro da 8 danni.', h: { dopoFulmine(b) { if (!b.f.aquilone && !b.fine) { b.f.aquilone = 1; b.fulmine(8); } } } },
-  grammofono: { r: 1, n: 'Grammofono', t: 'Le mosse che si ripetono sono più forti del 25%.', h: { forzaEco: (b, v, n) => n * 1.25 } },
+  ciocco: { r: 0, n: 'Ciocco di quercia', v: 3, t: v => `Quando un nemico muore mentre Brucia ti curi di ${v}.`, h: { ucciso(b, v, i, e) { if (e.st.brucia > 0) b.cura(v); } } },
+  caglio: { r: 1, n: 'Caglio in bottiglia', v: 4, t: v => `Ogni 3 turni tutti i nemici prendono Muffa ${v}.`, h: { inizioTurno(b, v) { if (b.turno % 3 === 0) b.statoTutti('muffa', v); } } },
+  cilindro: { r: 1, n: 'Cilindro da pupazzo', v: 4, t: v => `I tuoi Colpi fanno +${v} danni ai nemici che hanno Gelo.`, h: { danno: (b, v, n, i, o) => o.f === 'colpo' && (b.foes[i]?.st.gelo > 0 || b.foes[i]?.st.congelato) ? n + b.pc(v) : n } },
+  rubinetto: { r: 0, n: 'Rubinetto di botte', v: 2, t: v => `Se finisci il turno con almeno 8 Guardia, ti curi di ${v}.`, h: { fineTurno(b, v) { if (b.guardia >= 8) b.cura(v); } } },
+  specchietto: { r: 1, n: 'Specchietto vuoto', v: 5, t: v => `Quando ti curi, il Colpo dopo fa +${v} danni. Dentro non ti ci vedi più.`, h: { cura(b, v, n) { if (n > 0) b.g.vuoto = 1; return n; }, danno: (b, v, n, i, o) => o.f === 'colpo' && b.g.vuoto ? n + b.pc(v) : n, dopoAzione(b, v, a) { if (a === 'colpo') b.g.vuoto = 0; } } },
+  aquilone: { r: 1, n: 'Aquilone con la chiave', v: 8, t: v => `Il primo fulmine di ogni turno ne chiama un altro da ${v} danni.`, h: { dopoFulmine(b, v) { if (!b.f.aquilone && !b.fine) { b.f.aquilone = 1; b.fulmine(v); } } } },
+  grammofono: { r: 1, n: 'Grammofono', v: 25, max: 45, t: v => `Le mosse che si ripetono sono più forti del ${v}%.`, h: { forzaEco: (b, v, n) => n * (1 + v / 100) } },
   trappolina: { r: 1, n: 'Trappola vuota', t: 'Ogni nemico ucciso ti porta un topo: a fine turno morde un nemico a caso.', h: { ucciso(b) { if (!b.fine) b.topi(1); } } },
   // --- cimeli dei boss: forti, con un prezzo ---
   corona: { r: 3, n: 'Corona di latta', boss: 1, t: '+1 Fiato a ogni turno. In cambio i nemici fanno il 20% di danni in più.', h: { fiato: (b, v, n) => n + 1, dannoNemico: (b, v, n) => n * 1.2 } },
@@ -123,4 +124,4 @@ Object.assign(CIMELI, CIMELI_K, CIMELI_S, CIMELI_B);
 Object.assign(CIMELI, CIMELI_L);
 Object.assign(CIMELI, CIMELI_Q);
 for (const k in CIMELI) CIMELI[k].id = k;
-export const spiega = (id, P) => typeof CIMELI[id].t === 'function' ? CIMELI[id].t(P) : CIMELI[id].t; // certe cose crescono con il piano
+export const spiega = (id, P) => { const C = CIMELI[id]; return C.v ? uno(C.t(valeC(C, P))) : typeof C.t === 'function' ? C.t(P) : C.t; }; // certe cose crescono con il piano

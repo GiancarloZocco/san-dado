@@ -10,12 +10,12 @@ import { disegnaSu } from './vista.js';
 import { squadra } from './due.js';
 import { luogo } from './luoghi.js';
 import { coppiaDi } from './indue.js';
-import { punta, quale, famiglie, conteggio, servono, FORME, FAM as OTTO, rami } from './forme.js';
+import { punta, quale, famiglie, conteggio, servono, FORME, FAM as OTTO, rami, CHIAVI } from './forme.js';
 import { DONI, SPIRITI } from './spiriti.js';
 import { CIMELI, spiega as diCimelio } from './cimeli.js';
 import { PEZZI } from './pezzi.js';
-import { aggancia, valore } from './motore.js';
-import { ico, esc, colora } from './testi.js';
+import { aggancia } from './motore.js';
+import { ico, esc, colora, adesso } from './testi.js';
 import { REGOLE, VERSIONE } from './regole.js';
 import { RUOLI, SCAFFALI, ruoliDi, grado } from './ruoli.js';
 import { palco } from './scheda3d.js';
@@ -37,7 +37,7 @@ export function attrezza(P, piano = 7, strada) {
 }
 function tutto(M) { // nella stanza di prova è già tutto sbloccato
   for (const T of [ARMI, MANI, INCANTI]) for (const id in T) { M.visti.armi[id] = 1; if (id !== 'coperchio') M.sblocchi[id] = 1; } for (const id in ARMI) M.maestria[id] = 1; M.mae = Object.fromEntries(Object.keys(PERSONAGGI).map(id => [id, { x: REGOLE.maestria.livelli[2] }]));
-  if (!M.scaffali || !Object.keys(M.scaffali).length) { M.scaffali = {}; M.tappi = Math.max(M.tappi, 300); } M.ricette = Object.keys(RICETTE); for (const id in PERSONAGGI) if (id !== 'garzone') M.liberi[id] = 1; M.garzoni ||= 1; M.consigli = { ...M.consigli, passi: 1, lotta: 1 }; M.spiriti = ['brace', 'muffa', 'brina', 'bottaio', 'lampo', 'sete', 'eco', 'topo'];
+  if (!M.scaffali || !Object.keys(M.scaffali).length) { M.scaffali = {}; M.tappi = Math.max(M.tappi, 300); } M.ricette = Object.keys(RICETTE); for (const id in PERSONAGGI) if (id !== 'garzone') M.liberi[id] = 1; M.garzoni ||= 1; M.consigli = { ...M.consigli, passi: 1, lotta: 1 }; M.spiriti = ['brace', 'muffa', 'brina', 'bottaio', 'lampo', 'sete', 'eco', 'topo', 'pioggia', 'vento'];
 }
 export function apri(gioco, salva) {
   const { S, azioni, combatti, entra, foglio, prendiPartita, osteria } = gioco;
@@ -87,9 +87,9 @@ export function apri(gioco, salva) {
   azioni.provaScena = k => SCENE[k][2]();
   // Il camerino: metti e togli quello che vuoi, e guarda subito che cosa ti succede addosso.
   let armadio = 'topo'; const FAM = [...Object.keys(SPIRITI), ...Object.keys(FORME).filter(f => FORME[f].di === 'via'), 'altro'], veste = giro => palco(document.querySelector('#foglio .palco .qui'), S.P, { quieto: gioco.vista.quieto, giro, nome: 'Il camerino', riserva: '<p class="nota">La figura non arriva: controlla la rete.</p>' });
-  const roba = f => [...Object.keys(DONI).filter(id => f === 'altro' ? DONI[id].duo : DONI[id].sp === f).map(id => ['dono', id, DONI[id].n, DONI[id].t(valore({ id, r: 1, l: 0 })), 'b_' + (DONI[id].sp || DONI[id].duo[0])]), ...Object.keys(CIMELI).filter(id => (!CIMELI[id].di || CIMELI[id].di === S.P.chi) && (f === 'altro' ? !famiglie('cimelio', id).length : famiglie('cimelio', id).includes(f))).map(id => ['cimelio', id, CIMELI[id].n, diCimelio(id, S.P), id])];
-  const COSA = { brucia: 'Brucia', muffa: 'Muffa', gelo: 'Gelo', fulmine: 'un fulmine', eco: 'un\'eco' }, fonte = s => DONI[G.FONTI[s][0]].n;
-  const appeso = () => { const P = S.P, ha = (k, id) => k === 'dono' ? P.doni.some(d => d.id === id) : P.cimeli.includes(id), F = FORME[armadio]; const riga = ([k, id, n, t, i]) => `<button data-a="indossa:${k}:${id}" aria-pressed="${ha(k, id)}">${ico(i, 32)}<span><b>${esc(n)}</b><small>${colora(t)}</small>${k === 'dono' && DONI[id].serve && !G.serveOk(P, DONI[id]) ? `<small class="male">Da solo non scatta: gli serve qualcosa che dà ${colora(COSA[DONI[id].serve])}, come ${esc(fonte(DONI[id].serve))}</small>` : ''}</span></button>`, R = roba(armadio), sez = (k, n) => { const l = R.filter(x => x[0] === k); return l.length ? `<h3>${n}</h3><div class="appesi">${l.map(riga).join('')}</div>` : ''; };
+  const roba = f => [...Object.keys(DONI).filter(id => f === 'altro' ? DONI[id].duo : DONI[id].sp === f).map(id => ['dono', id, DONI[id].n, DONI[id].t(adesso(S.P, id, 1)), 'b_' + (DONI[id].sp || DONI[id].duo[0])]), ...Object.keys(CIMELI).filter(id => (!CIMELI[id].di || CIMELI[id].di === S.P.chi) && (f === 'altro' ? !famiglie('cimelio', id).length : famiglie('cimelio', id).includes(f))).map(id => ['cimelio', id, CIMELI[id].n, diCimelio(id, S.P), id])];
+  const COSA = { brucia: 'Brucia', muffa: 'Muffa', gelo: 'Gelo', fulmine: 'un fulmine', eco: 'un\'eco', bagnato: 'Bagnato', folata: 'Folata' }, fonte = s => DONI[G.FONTI[s][0]].n;
+  const appeso = () => { const P = S.P, ha = (k, id) => k === 'dono' ? P.doni.some(d => d.id === id) : P.cimeli.includes(id), F = FORME[armadio]; const riga = ([k, id, n, t, i]) => `<button data-a="indossa:${k}:${id}" aria-pressed="${ha(k, id)}">${ico(i, 32)}<span><b>${esc(n)}</b><small>${colora(t)}</small>${k === 'dono' && DONI[id].serve && !G.serveOk(P, DONI[id]) ? `<small class="male">Da solo non scatta: gli serve qualcosa che dà ${colora(COSA[DONI[id].serve])}, come ${esc(fonte(DONI[id].serve))}</small>` : ''}${k === 'cimelio' && CHIAVI[id] ? `<small class="chiaveC">Chiave: porta a ${esc(FORME[CHIAVI[id]].n)}</small>` : ''}</span></button>`, R = roba(armadio), sez = (k, n) => { const l = R.filter(x => x[0] === k); return l.length ? `<h3>${n}</h3><div class="appesi">${l.map(riga).join('')}</div>` : ''; };
     return `${F ? `<div class="righe">${(OTTO.includes(armadio) ? rami(armadio) : [armadio]).map(r => `<button class="tasto ${P.forme.includes(r) ? 'forte' : 'piano'}" data-a="indossa:forma:${r}" aria-pressed="${P.forme.includes(r)}">${P.forme.includes(r) ? `Sei: ${esc(FORME[r].n)}` : `Diventa ${esc(FORME[r].n)}`}</button>`).join('')}</div>` : ''}${sez('dono', 'Doni')}${sez('cimelio', 'Oggetti')}`; };
   azioni.camerino = () => {
     if (!S.P) S.P = attrezza(G.nuovaPartita(S.M, { seme: fisso(S.M.chi, 'camerino') }), 2); else if (S.M.chi && S.P.chi !== S.M.chi) cambiaChi(S.M.chi); const P = S.P; P.noti ||= P.spiriti.slice(); if (S.stato !== 'osteria') S.stato = 'osteria';

@@ -4,7 +4,7 @@ import { ARMI, MANI, INCANTI, modiDi } from './armi.js';
 import { DONI, SPIRITI } from './spiriti.js';
 import { NEMICI, BOSS } from './nemici.js';
 import { CIMELI } from './cimeli.js';
-import { Scontro, aggancia } from './motore.js';
+import { Scontro, aggancia, valore } from './motore.js';
 import { generaPiano, guarda } from './mappa.js';
 import { PERSONAGGI, diClasse } from './personaggi.js';
 import { Lotta, compagno, squadra, radice, SUOI } from './due.js';
@@ -206,7 +206,7 @@ export function offriDoni(P, sp, n, extra = 0) { // prima le cose nuove. Un rimp
   return out;
 }
 export function offriLivelli(P, n, sp) { // quelli dello spirito che hai davanti, se ce ne sono
-  const v = P.doni.filter(d => DONI[d.id].v && !(d.id === 'sete_mano' && (d.l || 0) >= 2) && !(d.id === 'muffa_4' && DONI.muffa_4.v[d.r || 0] - (d.l || 0) <= 0)), suoi = v.filter(d => DONI[d.id].sp === sp);
+  const v = P.doni.filter(d => DONI[d.id].v && !(d.id === 'sete_mano' && (d.l || 0) >= 2) && !(d.id === 'muffa_4' && DONI.muffa_4.v[d.r || 0] - (d.l || 0) <= 0) && valore(d, P) !== valore({ ...d, l: (d.l || 0) + 1 }, P)), suoi = v.filter(d => DONI[d.id].sp === sp);
   return mescola(P.Rb, suoi.length >= n ? suoi : v).slice(0, n).map(d => ({ k: 'livello', id: d.id }));
 }
 // Un attrezzo a caso: più spesso della classe di chi scende, più di rado se è raro.
@@ -299,7 +299,7 @@ export function apriBottega(P) {
 }
 // Un forziere: sempre monete. A volte un cimelio, se no un po' di EXP. Quello nascosto il cimelio ce l'ha sempre
 export function apriForziere(P, segreto) {
-  const R = REGOLE.roba, n = monete(P, 10 + zona(P) * 4 + (segreto ? 15 : 0)); P.aperti = (P.aperti || 0) + 1; if (segreto || caso(P.Rb) < (forzierePieno(P) ?? R.forziere)) return { n, opz: offriCimeli(P, P.cimeli.includes('chiavi') ? 2 : 1) };
+  const R = REGOLE.roba, n = monete(P, 10 + zona(P) * 4 + (segreto ? 15 : 0)); P.aperti = (P.aperti || 0) + 1; if (segreto || caso(P.Rb) < (forzierePieno(P) ?? R.forziere)) return { n, opz: offriCimeli(P, P.cimeli.includes('chiavi') ? 3 : 2) };
   return { n, ...aggiungiExp(P, R.expForziere + Math.round(REGOLE.exp.piano * (P.piano - 1))) };
 }
 export const prezzo = (P, v) => Math.round(v.c * (P.cimeli.includes('bilancia') ? 0.7 : 1) * (1 + REGOLE.patti.ladro * (P.ladro || 0)));

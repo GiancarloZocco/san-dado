@@ -9,7 +9,7 @@ import { NEMICI } from './nemici.js';
 import { PERSONAGGI } from './personaggi.js';
 import { IMPRESE } from './imprese.js';
 import { RUOLI, SCAFFALI, grado } from './ruoli.js';
-import { FORME, CREDITO } from './forme.js';
+import { FORME, CREDITO, conteggio } from './forme.js';
 import { PEZZI } from './pezzi.js';
 import { REGOLE } from './regole.js';
 import { pensa, ripensa, giudica, prossima, prepara, trama } from './cervello.js';
@@ -21,11 +21,12 @@ import { VOLANO } from './meteo.js';
 import { quantaLuce, inOmbra, abituato, CANDELE } from './lampionaio.js';
 import { TIENE, usaCombo, elemento } from './maestria.js';
 import { riprova, rimedia } from './custode.js';
+import { vale, valeC, cresce, pieno, soffio } from './insieme.js';
 
 const MULT_RARO = [0, 1, 2];
-export function valore(dono) {
-  const d = DONI[dono.id];
-  return d.v ? d.v[MULT_RARO[dono.r || 0]] + (d.l || 1) * (dono.l || 0) : 0;
+export function valore(dono, P, n) { // con P: quanto vale addosso a lui, con le cose di quella famiglia che ha (o con n)
+  const d = DONI[dono.id], v = d.v ? d.v[MULT_RARO[dono.r || 0]] + (d.l || 1) * (dono.l || 0) : 0;
+  return P ? vale(d, v, n ?? Math.max(1, conteggio(P)[d.sp] || 0)) : v;
 }
 
 // Elenco degli effetti attivi, raggruppati per aggancio. Si rifà quando cambia l'equipaggiamento.
@@ -40,9 +41,9 @@ export function aggancia(P) {
   if (P.incanto) metti(INCANTI[P.incanto.id], 0, P.incanto.id);
   if (P.fatti) for (const o of [P.arma, P.mano, P.incanto]) if (o) metti(IMPRESE[o.id], 0, o.id); // le missioni di quello che hai in mano
   if (P.fatti) for (const id in SUE) if (IMPRESE[id]?.passi && SUE[id].di === P.chi) IMPRESE[id].passi.forEach((q, k) => metti(q, k, id)); // quella della sua leggendaria va avanti sempre
-  for (const d of P.doni) metti(DONI[d.id], valore(d), d.id);
-  for (const c of P.cimeli) metti(CIMELI[c], 0, c);
-  for (const f of P.forme || []) metti(FORME[f], 0, 'forma_' + f);
+  const quanti = conteggio(P); for (const d of P.doni) metti(DONI[d.id], valore(d, P, quanti[DONI[d.id].sp] || 1), d.id); // da soli valgono poco, insieme tanto
+  for (const c of P.cimeli) metti(CIMELI[c], CIMELI[c].v ? valeC(CIMELI[c], P) : 0, c);
+  for (const f of P.forme || []) { metti(FORME[f], 0, 'forma_' + f); if (cresce(f) && pieno(P, f)) metti(cresce(f), 0, 'poi_' + f); }
   for (const id in P.suoi || {}) metti(SCAFFALI[P.chi]?.[id], P.suoi[id], 'scaffale_' + id); // quello che ha comprato per sé in dispensa
   if (P.ruolo) metti(RUOLI[P.ruolo], grado(P), 'ruolo');
   for (const id of [...(P.innesti || []), ...(P.presta || [])]) { const D = PEZZI[id]; if (D?.h) for (const k in D.h) (h[k] ||= []).push({ id: 'pz_' + id, v: 0, fn: (b, v, n, ...a) => { if (b.g?.spenti?.includes(id)) return n; const q = b.ev?.length, r = D.h[k](b, v, n, ...a); if (b.f && (b.ev && b.ev.length > q || b.f.att && r !== undefined && r !== n) && !b.f['in_' + id]) { b.f['in_' + id] = 1; b.f.scatti = (b.f.scatti || 0) + 1; } return r; } }); } // un innesto che fa qualcosa, in questo turno ha lavorato
@@ -233,7 +234,7 @@ export class Scontro {
   daSoffiare(i) { // che cosa volerebbe adesso, e su chi
     const e = this.foes[i], M = REGOLE.meteo; if (!e || e.hp <= 0 || !this.g.tromba && (this.f['so' + e.uid] || 0) >= this.modifica('soffi', 1)) return null;
     const altri = this.vivi().filter(j => j !== i), piu = this.modifica('soffioPiu', 0), tutto = this.modifica('soffioIntero', 0);
-    const l = VOLANO.filter(k => e.st[k] > 0).map(k => [k, (altri.length ? tutto ? e.st[k] : Math.ceil(e.st[k] / 2) : Math.max(M.solo[0], Math.ceil(e.st[k] * M.solo[1]))) + piu]);
+    const l = VOLANO.filter(k => e.st[k] > 0).map(k => [k, (altri.length ? tutto ? e.st[k] : Math.ceil(e.st[k] * soffio(this.P)) : Math.max(M.solo[0], Math.ceil(e.st[k] * M.solo[1]))) + piu]);
     const a = altri.length ? altri : [i], per = {}; for (const j of a) per[j] = l.map(([k, n]) => [k, altri.length ? n - (this.foes[j].st[k] || 0) : n]).filter(x => x[1] > 0);
     return l.length ? { i, a, l, per, g: Math.round(Math.min(4, l.length) * (M.soffio[0] + M.soffio[1] * Math.floor((this.P.piano - 1) / 3))) } : null;
   }

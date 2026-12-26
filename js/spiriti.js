@@ -1,6 +1,7 @@
 // Gli Spiriti in bottiglia: i potenziamenti. Ogni spirito ha 4 doni legati a una mossa
 // (Colpo, Tecnica, Mancina, Incanto), 6 doni sempre attivi e 1 leggendario.
 import { SPIRITI_M, DONI_M } from './meteo.js';
+import { uno } from './insieme.js';
 const D = { f: 'dono' };
 const danni = v => `${v} ${v === 1 ? 'danno' : 'danni'}`;
 const capo = (b, k) => { let m = -1; for (const i of b.vivi()) if ((b.foes[i].st[k] || 0) > 0 && (m < 0 || b.foes[i].st[k] > b.foes[m].st[k])) m = i; return m; }; // il nemico che ne ha di più
@@ -48,7 +49,7 @@ export const DONI = {
   muffa_6: { sp: 'muffa', n: 'Filante', s: 'Dai gomiti ti cola il formaggio fuso, e fa i fili.', v: [1, 2, 3], l: 1, t: v => `Quando dai Muffa a un nemico, ne prende ${v} anche un altro.`, serve: 'muffa', h: { dai_muffa(b, v, n, i) { if (!b.g.fila) { const j = b.aCaso(i); if (j >= 0 && j !== i) { b.g.fila = 1; b.stato(j, 'muffa', v); b.g.fila = 0; } } return n; } } },
   // ---- Brina ----
   brina_colpo: { sp: 'brina', slot: 'colpo', uno: 1, n: 'Lama gelata', s: 'La tua arma si copre di ghiaccioli.', v: [1, 2, 3], l: 1, t: v => `Dà Gelo ${v} al nemico.`, p: 1, h: { colpo(b, v, i) { b.stato(b.ok(i), 'gelo', b.proc(v)); } } },
-  brina_tecnica: { sp: 'brina', slot: 'tecnica', n: 'Tormenta', s: 'Ti nevica addosso. Solo a te.', v: [2, 3, 4], l: 1, t: v => `Dà Gelo ${v} a tutti i nemici.`, h: { tecnica(b, v) { b.statoTutti('gelo', v); } } },
+  brina_tecnica: { sp: 'brina', slot: 'tecnica', n: 'Tormenta', s: 'Ti nevica addosso. Solo a te.', v: [1, 2, 3], l: 1, t: v => `Dà Gelo ${v} a tutti i nemici.`, h: { tecnica(b, v) { b.statoTutti('gelo', v); } } },
   brina_mano: { sp: 'brina', slot: 'mano', uno: 1, n: 'Palle di neve', s: 'Le mani ti diventano due palle di neve.', v: [2, 3, 4], l: 1, t: v => `Dà anche Gelo ${v} al nemico scelto.`, h: { mano(b, v, i) { b.stato(b.ok(i), 'gelo', v); } } },
   brina_incanto: { sp: 'brina', slot: 'incanto', uno: 1, n: 'Naso di carota', s: 'Il naso ti diventa una carota.', v: [4, 6, 8], l: 2, t: v => `Dà anche Gelo ${v} al nemico scelto.`, h: { incanto(b, v, i) { b.stato(b.ok(i), 'gelo', v); } } },
   brina_1: { sp: 'brina', n: 'Cuore di ghiaccio', s: 'Ti si gela il cuore, e si vede da fuori.', v: [50, 75, 100], l: 25, t: v => `Fai +${v}% danni ai nemici Congelati.`, serve: 'gelo', h: { suCongelato: (b, v, n) => n * (1 + v / 100) } },
@@ -112,7 +113,7 @@ export const DONI = {
   topo_mano: { sp: 'topo', slot: 'mano', uno: 1, n: 'Zampine leste', s: 'Al posto delle mani hai due zampine rosa.', v: [2, 3, 4], l: 1, t: v => `Ruba al nemico scelto ${v} monete e fino a ${v * 3} Guardia.`, h: { mano(b, v, i) { i = b.ok(i); if (i < 0) return; const g = Math.min(b.foes[i].guardia, v * 3); b.foes[i].guardia -= g; b.P.oro += v; b.evento({ t: 'oro', n: v }); if (g) b.dai(g); } } },
   topo_incanto: { sp: 'topo', slot: 'incanto', n: 'Branco', s: 'I topi ti seguono.', v: [1, 2, 3], l: 1, t: v => `Chiama ${v === 1 ? 'un topo' : v + ' topi'}: a fine turno ogni topo morde un nemico a caso.`, h: { incanto(b, v) { b.topi(v); } } },
   topo_1: { sp: 'topo', n: 'Baffi', s: 'Ti spuntano i baffi, e senti i soldi da lontano.', v: [30, 45, 60], l: 15, t: v => `Trovi ${il(v)}% di monete in più.`, h: { oro: (P, v, n) => n * (1 + v / 100) } },
-  topo_2: { sp: 'topo', n: 'Orecchie tonde', s: 'Ti crescono due orecchie così.', v: [50, 75, 100], l: 25, t: v => `I danni doppi escono più spesso e diventano x${String(2 + v / 100).replace('.', ',')}.`, h: { critDanno: (b, v, n) => n + v / 100, critico: (b, v, n) => n + 0.06 } },
+  topo_2: { sp: 'topo', n: 'Orecchie tonde', s: 'Ti crescono due orecchie così.', v: [50, 75, 100], l: 25, t: v => `I danni doppi escono più spesso e diventano x${String((200 + v) / 100).replace('.', ',')}.`, h: { critDanno: (b, v, n) => n + v / 100, critico: (b, v, n) => n + 0.06 } },
   topo_3: { sp: 'topo', n: 'Coda lunga', s: 'Ti spunta la coda, e non cadi più.', v: [1, 2, 3], l: 1, t: v => `In ogni scontro schivi ${v === 1 ? 'il primo attacco' : `i primi ${v} attacchi`}.`, h: { inizioScontro(b, v) { b.st.schiva = (b.st.schiva || 0) + v; } } },
   topo_leg: { sp: 'topo', leg: 1, n: 'Re dei topi', s: 'Hai una corona, e tutti i topi dietro.', t: () => 'A ogni turno arriva un topo: a fine turno morde un nemico a caso.', h: { inizioTurno(b) { b.topi(1); } } },
   topo_4: { sp: 'topo', n: 'Pelo grigio', s: 'Ti cresce il pelo intorno al collo. Grigio, ma morbido.', v: [3, 5, 7], l: 2, t: v => `I danni doppi escono il 5% in più, e ogni volta prendi ${v} Guardia.`, h: { critico: (b, v, n) => n + 0.05, dopoCrit(b, v) { b.dai(v); } } },
@@ -133,5 +134,6 @@ export const DONI = {
   duo_pozzo: { duo: ['brina', 'eco'], n: 'Voce dal pozzo', t: () => 'Ogni mossa che si ripete dà Gelo 2 a tutti i nemici.', serve: 'eco', h: { dopoEco(b) { b.statoTutti('gelo', 2); } } },
 };
 Object.assign(DONI, DONI_M);
+for (const k in DONI) { const t = DONI[k].t; DONI[k].t = v => uno(t(v)); } // «1 danno», non «1 danni»
 for (const k in DONI) DONI[k].id = k;
 export const RARITA = ['Comune', 'Raro', 'Epico', 'Leggendario'];

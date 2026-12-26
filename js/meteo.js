@@ -29,10 +29,10 @@ export const DONI_M = {
   vent_tecnica: { sp: 'vento', slot: 'tecnica', uno: 1, n: 'Spiffero', s: 'Da qualche parte, addosso a te, entra aria.', v: [2, 4, 6], l: 1, t: v => `Dà Folata al nemico scelto, e ${v} danni a tutti gli altri. Se è solo, li prende lui.`, h: { tecnica(b, v, i) { i = b.ok(i); b.stato(i, 'folata', 1); const l = b.vivi().filter(j => j !== i); for (const j of l.length ? l : [i]) b.colpisci(j, v, D); } } },
   vent_mano: { sp: 'vento', slot: 'mano', uno: 1, n: 'Girandola', s: 'Ti spunta una girandola sulla spalla. Gira sempre.', v: [1, 2, 3], l: 1, t: v => `Dà Folata al nemico scelto, e a te ${v} Guardia.`, h: { mano(b, v, i) { b.dai(v); b.stato(b.ok(i), 'folata', 1); } } },
   vent_incanto: { sp: 'vento', slot: 'incanto', uno: 1, n: 'Tromba d\'aria', s: 'Quando ti giri in fretta, si alza la polvere.', v: [1, 2, 3], l: 1, t: v => `Dà Folata al nemico scelto, anche se da lui hai già soffiato. I malanni arrivano più forti di ${v}.`, h: { soffioPiu: (b, v, n) => b.g.tromba ? n + v : n, incanto(b, v, i) { b.g.tromba = 1; b.stato(b.ok(i), 'folata', 1); b.g.tromba = 0; } } },
-  vent_1: { sp: 'vento', n: 'Fischietto', s: 'Hai un fischietto in bocca. Suona anche quando respiri.', v: [1, 2, 3], l: 1, t: v => `Ogni malanno che fai volare ti dà altre ${v} Guardia.`, serve: 'folata', h: { volati(b, v, i, a, l) { b.dai(v * l.length); } } },
+  vent_1: { sp: 'vento', n: 'Fischietto', s: 'Hai un fischietto in bocca. Suona anche quando respiri.', v: [1, 2, 3], l: 1, t: v => `Ogni malanno che fai volare ti dà ${v} Guardia in più.`, serve: 'folata', h: { volati(b, v, i, a, l) { b.dai(v * l.length); } } },
   vent_2: { sp: 'vento', n: 'Vento in poppa', s: 'Ti spunta una vela sulla schiena.', v: [5, 8, 11], l: 3, t: v => `Quando fai volare un malanno, il Colpo dopo fa +${v} danni.`, serve: 'folata', h: { volati(b) { b.g.poppa = 1; if (b.f.att === 'colpo') b.f.poppaOra = 1; }, danno: (b, v, n, i, o) => b.g.poppa && o.f === 'colpo' ? n + b.pc(v) : n, dopoAzione(b, v, a) { if (a === 'colpo' && b.g.poppa && !b.f.poppaOra) b.g.poppa = 0; b.f.poppaOra = 0; } } },
   vent_3: { sp: 'vento', n: 'Polline', s: 'Ti cresce un soffione dietro l\'orecchio. Starnutiscono gli altri.', v: [1, 2, 3], l: 1, t: v => `La prima Folata di ogni turno dà prima Muffa ${v} a quel nemico: così vola anche quella.`, serve: 'folata', h: { dai_folata(b, v, n, i) { if (!b.f.polline) { b.f.polline = 1; b.stato(i, 'muffa', v); } return n; } } },
-  vent_leg: { sp: 'vento', leg: 1, n: 'Scirocco', s: 'Hai una duna sui piedi, con la palma.', t: () => 'I malanni volano interi, non a metà. E da ogni nemico puoi soffiare due volte a turno.', serve: 'folata', h: { soffioIntero: () => 1, soffi: (b, v, n) => n + 1 } },
+  vent_leg: { sp: 'vento', leg: 1, n: 'Scirocco', s: 'Hai una duna sui piedi, con la palma.', t: () => 'I malanni volano interi. E da ogni nemico puoi soffiare due volte a turno.', serve: 'folata', h: { soffioIntero: () => 1, soffi: (b, v, n) => n + 1 } },
   vent_4: { sp: 'vento', n: 'Foglie secche', s: 'Ti girano intorno le foglie. È sempre novembre.', v: [2, 3, 5], l: 1, t: v => `Ogni malanno che vola fa ${v} danni a chi lo riceve.`, serve: 'folata', h: { volati(b, v, i, a, l) { for (const j of a) if (!b.fine) b.colpisci(j, v * l.length, D); } } },
   vent_5: { sp: 'vento', n: 'Porta che sbatte', s: 'Alle tue spalle c\'è una porta. Sbatte. Dietro non c\'è niente.', v: [6, 9, 12], l: 3, t: v => `Quando i malanni volano, il nemico da cui partono prende ${v} danni.`, serve: 'folata', h: { volati(b, v, i) { if (!b.fine) b.colpisci(i, v, D); } } },
   vent_6: { sp: 'vento', n: 'Capelli al vento', s: 'I capelli ti vanno tutti da una parte.', v: [3, 4, 6], l: 1, t: v => `La Folata sbilancia: chi ce l'ha ti fa ${v} danni in meno a colpo.`, serve: 'folata', h: { dannoNemico: (b, v, n, e) => e.st.folata > 0 ? n - v : n } },
@@ -46,33 +46,26 @@ export const FONTI_M = { bagnato: ['piog_colpo', 'piog_tecnica', 'piog_2', 'piog
 
 // le mutazioni: due strade a testa, come le altre
 export const FORME_M = {
-  pioggia: { n: 'Nubifragio', fam: 'Pioggia', g: 'bagnato', col: '#7cc4e8', d: 'Allerta arancione, da quando sei arrivato.', conta: ['molla', 'feltro', 'secchio', 'annaffiatoio'],
-    t: P => `A ogni turno tutti i nemici prendono Bagnato 2 e ${Math.round(cresce(P, K().nubifragio))} danni. Cresce a ogni piano.`, h: { inizioTurno(b) { b.statoTutti('bagnato', 2); b.tutti(Math.round(cresce(b.P, K().nubifragio)), D); } } },
-  vento: { n: 'Tramontana', fam: 'Vento', g: 'folata', col: '#bfe6d4', d: 'Chi lascia la porta aperta, poi ti conosce.', conta: ['aquilone', 'mantice', 'anemometro', 'scacciapensieri'],
-    t: P => `Ogni due turni il nemico con più vita prende Brucia, Muffa o Gelo, a giro. La prima mossa di ogni turno dà Folata al nemico scelto, e ogni malanno che vola fa ${Math.round(cresce(P, K().tramontana))} danni a chi lo riceve.`,
-    h: { inizioTurno(b) { const i = grosso(b); if (i >= 0 && b.turno % 2) b.stato(i, ...[['brucia', 2 + b.P.piano], ['muffa', 1 + zona(b.P)], ['gelo', 2]][((b.turno - 1) / 2) % 3]); }, dopoAzione(b, v, a, i) { if (b.f.azioni === 1) b.stato(b.ok(i), 'folata', 1); }, volati(b, v, i, a, l) { for (const j of a) if (!b.fine) b.colpisci(j, Math.round(cresce(b.P, K().tramontana)) * Math.min(3, l.length), D); } } },
+  pioggia: { n: 'Nubifragio', fam: 'Pioggia', g: 'bagnato', col: '#7cc4e8', d: 'Allerta arancione, da quando sei arrivato.', conta: ['molla', 'feltro', 'secchio', 'annaffiatoio'] },
+  vento: { n: 'Tramontana', fam: 'Vento', g: 'folata', col: '#bfe6d4', d: 'Chi lascia la porta aperta, poi ti conosce.', conta: ['aquilone', 'mantice', 'anemometro', 'scacciapensieri'] },
 };
 export const RAMI_M = {
-  grondaia: { ramo: 'pioggia', fam: 'Pioggia', chiave: 'impermeabile', n: 'Grondaia', g: 'guardia', col: '#9ab6c8', d: 'Raccogli tutto. Anche quello che non volevi.',
-    t: P => `Chi ti attacca prende Bagnato 2. A fine turno, per ogni nemico Bagnato, prendi ${Math.round(cresce(P, K().grondaia))} Guardia e recuperi 1 punto vita. Cresce a ogni piano.`,
-    h: { inizioScontro(b) { b.statoTutti('bagnato', 1); }, ferito(b, v, r, g, i) { if (i >= 0 && b.foes[i]?.hp > 0) b.stato(i, 'bagnato', 2); }, fineTurno(b) { const n = b.vivi().filter(i => zuppo(b, i)).length; if (n) { b.dai(Math.round(cresce(b.P, K().grondaia)) * n); b.cura(n); } } } },
-  mongolfiera: { ramo: 'vento', fam: 'Vento', chiave: 'zavorra', n: 'Mongolfiera', g: 'fiato', col: '#ffb37a', d: 'Sali. La zavorra sono gli altri.',
-    t: () => `La prima Mancina di ogni turno dà Folata e Crepa 1. Quando fai volare almeno ${K().mongolfiera} malanni diversi, al turno dopo hai 1 Fiato in più.`,
-    h: { mano(b, v, i) { if (b.f.n_mano > 1 || b.inEco) return; i = b.ok(i); b.stato(i, 'crepa', 1); b.stato(i, 'folata', 1); }, volati(b, v, i, a, l) { if (l.length >= K().mongolfiera && !b.f.sale) { b.f.sale = 1; b.g.fiatoExtra = (b.g.fiatoExtra || 0) + 1; } } } },
+  grondaia: { ramo: 'pioggia', fam: 'Pioggia', chiave: 'impermeabile', n: 'Grondaia', g: 'guardia', col: '#9ab6c8', d: 'Raccogli tutto. Anche quello che non volevi.' },
+  mongolfiera: { ramo: 'vento', fam: 'Vento', chiave: 'zavorra', n: 'Mongolfiera', g: 'fiato', col: '#ffb37a', d: 'Sali. La zavorra sono gli altri.' },
 };
 export const PRIME_M = { pioggia: 'secchio', vento: 'anemometro' };
 export const CIMELI_M = {
-  secchio: { r: 1, n: 'Secchio bucato', t: 'I nemici cominciano ogni scontro con Bagnato 3.', h: { inizioScontro(b) { b.statoTutti('bagnato', 3); } } },
-  impermeabile: { r: 1, n: 'Impermeabile giallo', t: () => `A ogni turno il primo attacco che ricevi ti fa ${K().impermeabile} danni in meno.`, h: { inizioTurno(b) { b.g.asciutto = 1; }, incassa(b, v, n) { if (!b.g.asciutto || n <= 0) return n; b.g.asciutto = 0; return Math.max(0, n - K().impermeabile); } } },
-  annaffiatoio: { r: 1, n: 'Annaffiatoio', t: 'La prima Tecnica di ogni turno dà Bagnato 3 al nemico scelto.', h: { tecnica(b, v, i) { if (b.f.annaffiato || b.inEco) return; b.f.annaffiato = 1; b.stato(b.ok(i), 'bagnato', 3); } } },
-  anemometro: { r: 1, n: 'Anemometro', t: 'I malanni che fai volare arrivano più forti di 1.', h: { soffioPiu: (b, v, n) => n + 1 } },
-  zavorra: { r: 1, n: 'Sacchetto di zavorra', t: () => `Quando fai volare un malanno prendi altre ${K().zavorra} Guardia.`, h: { volati(b) { b.dai(K().zavorra); } } },
+  secchio: { r: 1, n: 'Secchio bucato', v: 3, t: v => `I nemici cominciano ogni scontro con Bagnato ${v}.`, h: { inizioScontro(b, v) { b.statoTutti('bagnato', v); } } },
+  impermeabile: { r: 1, n: 'Impermeabile giallo', v: () => K().impermeabile, t: v => `A ogni turno il primo attacco che ricevi ti fa ${v} danni in meno.`, h: { inizioTurno(b) { b.g.asciutto = 1; }, incassa(b, v, n) { if (!b.g.asciutto || n <= 0) return n; b.g.asciutto = 0; return Math.max(0, n - v); } } },
+  annaffiatoio: { r: 1, n: 'Annaffiatoio', v: 3, t: v => `La prima Tecnica di ogni turno dà Bagnato ${v} al nemico scelto.`, h: { tecnica(b, v, i) { if (b.f.annaffiato || b.inEco) return; b.f.annaffiato = 1; b.stato(b.ok(i), 'bagnato', v); } } },
+  anemometro: { r: 1, n: 'Anemometro', v: 1, t: v => `I malanni che fai volare arrivano più forti di ${v}.`, h: { soffioPiu: (b, v, n) => n + v } },
+  zavorra: { r: 1, n: 'Sacchetto di zavorra', v: () => K().zavorra, t: v => `Quando fai volare un malanno prendi altre ${v} Guardia.`, h: { volati(b, v) { b.dai(v); } } },
   scacciapensieri: { r: 2, n: 'Scacciapensieri', t: 'La prima Mancina di ogni turno dà Folata al nemico scelto.', h: { mano(b, v, i) { if (b.f.scaccia || b.inEco) return; b.f.scaccia = 1; b.stato(b.ok(i), 'folata', 1); } } },
 };
 export const GLOSSARIO_M = {
   vuoto: ['Vuoto', 'Non si difende più: prende l\'80% di danni in più, e la sua Guardia quasi non conta.'],
   bagnato: ['Bagnato', 'I fulmini gli fanno la metà di danni in più, e ogni volta che prende Gelo ne prende 1 in più. Cala di 1 a turno.'],
-  folata: ['Folata', 'I malanni di quel nemico volano anche su tutti gli altri, a metà: a lui restano, e chi ne ha già di più resta com\'è. Se è da solo, crescono i suoi. Per ogni malanno che vola prendi Guardia. Da ogni nemico si può fare una volta a turno.'],
+  folata: ['Folata', 'I malanni di quel nemico volano anche su tutti gli altri, a un terzo della forza (con 4 cose di Vento a metà, con 7 a due terzi): a lui restano, e chi ne ha già di più resta com\'è. Se è da solo, crescono i suoi. Per ogni malanno che vola prendi Guardia. Da ogni nemico si può fare una volta a turno.'],
 };
 // quello che dicono a chi scende: due righe a testa
 export const VOCI_M = {
