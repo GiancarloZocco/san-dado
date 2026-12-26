@@ -48,6 +48,7 @@ import { chiuseHtml, portePiu } from './custode_vista.js';
 import { stato as maeDi } from './maestria.js';
 import { gamma } from './vista.js';
 import { Lato, precarica } from './lato.js';
+import { numeri } from './numeri.js';
 
 const $ = s => document.querySelector(s), el = { gioco: $('#gioco'), alto: $('#alto'), scena: $('#scena'), cv: $('#cv'), sopra: $('#sopra'), mini: $('#mini'), miniCv: $('#miniCv'), riga: $('#riga'), sotto: $('#sotto'), foglio: $('#foglio') };
 const S = { stato: 'carica', M: null, P: null, b: null, g: null, vis: null, cam: { x: 0, y: 0, a: 0 }, mov: null, occupato: false, fretta: false, tg: 0, ritratti: [], passi: null };
@@ -153,11 +154,8 @@ const iconaPremio = g => g.premio ? g.premio.t === 'spirito' ? 'b_' + g.premio.s
 let rigaT = 0;
 function dici(s, ms = 1700, alto) { el.riga.textContent = s; el.riga.classList.add('su'); el.riga.classList.toggle('inalto', !!alto); clearTimeout(rigaT); rigaT = setTimeout(() => el.riga.classList.remove('su'), ms); }
 function cartello(t, s) { const d = document.createElement('div'); d.className = 'cartello'; d.innerHTML = esc(t) + (s ? `<small>${esc(s)}</small>` : ''); el.sopra.append(d); setTimeout(() => d.remove(), 2000); }
-let nUlt = [];
-function numero(x, y, t, col, cls = '') {
-  const ora = performance.now(); nUlt = nUlt.filter(u => ora - u.t < 640); const k = nUlt.filter(u => Math.abs(u.x - x) < 22 && Math.abs(u.y - y) < 15).length; nUlt.push({ x, y, t: ora }); // se si accavallano, si spargono
-  if (k) { x += [0, 15, -15, 24, -24, 6][k % 6]; y -= [0, 6, 10, -5, 1, 15][k % 6]; }
-  const d = document.createElement('span'); d.className = 'num ' + cls; d.style.cssText = `left:${x * vista.px}px;top:${Math.max(24, y * vista.px)}px;color:${col}`; d.innerHTML = t; el.sopra.append(d); const m = d.offsetWidth / 2 + 3, L = el.scena.clientWidth; if (m * 2 < L) d.style.left = Math.max(m, Math.min(L - m, x * vista.px)) + 'px'; /* mai fuori dai bordi */ setTimeout(() => d.remove(), 900); }
+const DA = { muffa: 'muffa', brucia: 'brucia', fulmine: 'lampo', topo: 'topi', crollo: 'stalattite', campana: 'rintocco', forno: 'brucia', scoppio: 'aria', garzoni: 'att', falena: 'bug' }; // i danni che non vengono dalla tua mossa portano il loro segno
+const NUM = numeri({ S, vista, el, cen: i => cen(i), gli, segni: DA }), numero = (...a) => NUM.numero(...a);
 
 // Missione compiuta: compare in alto appena non c'è niente di aperto sopra, e se ne va da sola
 const meda = []; let medaT = 0;
@@ -749,24 +747,23 @@ async function racconta() { // se intanto hai lasciato lo scontro, il racconto s
   const b = S.b; hud(); while (b.ev.length && stesso(b)) try { await mostraEv(b.ev.shift()); } catch (e) { if (stesso(b)) throw e; } if (b.L && stesso(b)) DUE.mostraDi(b.k); return stesso(b);
 }
 const cen = i => { const e = S.vis.foes[i]; if (!e) return [vista.W / 2, vista.H / 2]; const a = vista.attore(e), A = ATL.nemici[figura(e)]; return [a.x || a.tx, (a.y || a.ty) - A[3] * vista.quanto(e) * 0.5]; };
-const DA = { muffa: 'muffa', brucia: 'brucia', fulmine: 'lampo', topo: 'topi', crollo: 'stalattite', campana: 'rintocco', forno: 'brucia', scoppio: 'aria', garzoni: 'att', falena: 'bug' }; // i danni che non vengono dalla tua mossa portano il loro segno
 const GENERE = { tecnica: 'chiusa', mano: 'chiusa', incanto: 'chiuso' };
 const COLF = { fuoco: [85, 86, 48], veleno: [22, 23, 89], ghiaccio: [88, 35, 90], sangue: [15, 16, 87], luce: [90, 85, 92], pietra: [3, 4, 5], viola: [91, 41, 42], festa: [85, 87, 88, 89, 91, 90] };
 async function mostraEv(e) {
   const aspetta = vista.diLato ? regia(e) : 0; if (S.b?.L && (await DUE.mio(e) || await DUE.altrui(e))) return; const v = S.vis, W = vista.W, H = vista.H, f = e.i >= 0 ? v.foes[e.i] : null, a = f ? vista.attore(f) : null;
   switch (e.t) {
-    case 'azione': v.fiato = e.fiato; { const id = e.a === 'mano' ? S.P.mano.id : e.a === 'incanto' ? S.P.incanto?.id : S.P.arma.id; suono.azione(e.a, id); if (e.a === 'incanto' && !vista.quieto) vista.velo = { c: [150, 80, 173], f: 0.35, t: 0, d: 240 }; } S.mossa = e.a; await attendi(aspetta || 60); break;
+    case 'azione': NUM.svolta(); v.fiato = e.fiato; { const id = e.a === 'mano' ? S.P.mano.id : e.a === 'incanto' ? S.P.incanto?.id : S.P.arma.id; suono.azione(e.a, id); if (e.a === 'incanto' && !vista.quieto) vista.velo = { c: [150, 80, 173], f: 0.35, t: 0, d: 240 }; } S.mossa = e.a; await attendi(aspetta || 60); break;
     case 'ferita': { if (!f) break; f.hp = e.hp; f.guardia = e.gd; const [x, y] = cen(e.i); a.lampo = 90; if (e.curato) { hudNemici(); await attendi(90); break; } a.scossa = 220;
       if (e.f === 'forno') { vista.spruzzo(x, y + 10, 14, COLF.fuoco, { su: 0.06, r: 26 }); suono.fx('colpito', e.n); }
       else if (e.f === 'stato') { const q = f.st.brucia ? COLF.fuoco : COLF.veleno; vista.spruzzo(x, y + 6, 10, q, { su: 0.04, r: 26 }); suono.fx('stato'); }
       else { if (e.f === 'colpo' || e.f === 'tecnica' || e.f === 'mano') vista.taglio(x, y, 17 + Math.min(14, e.n * 0.5), S.P.arma.id === 'lancetta' ? 1 : 0); vista.spruzzo(x, y, 6 + Math.min(20, e.n * 0.7), e.g && !e.n ? COLF.pietra : COLF.sangue, { v: 0.08, r: 12 }); suono.fx(e.g && !e.n ? 'para' : e.crit ? 'crit' : 'colpito', e.n); }
-      if (e.n > 0 || !e.g) numero(x + (Math.random() - 0.5) * 18, y - 8, (DA[e.k || e.f] ? gli(DA[e.k || e.f], 1.7) : '') + e.n + (e.crit ? '!' : '') + (e.g && !e.curato ? `<small class="par">${gli('guardia', 1.3)}${e.g}</small>` : ''), e.f === 'stato' ? '#a7cf55' : e.f === 'fulmine' ? '#ffe45c' : '#fffbe6', e.crit ? 'crit' : e.f === 'topo' ? 'picc' : ''); else numero(x, y - 8, 'parato', '#aab6b8', 'picc');
+      NUM.danno(e);
       if (e.n >= 20 || e.crit) scossa(Math.min(320, 120 + e.n * 4)); hudNemici(); await attendi(e.f === 'topo' || e.f === 'fulmine' ? 95 : e.f === 'stato' ? 170 : 130); break; }
     case 'moneta': suono.fx('oro'); numero(W / 2, H * 0.6, e.si ? 'Testa!' : 'Croce', e.si ? '#fbc447' : '#a89a99', e.si ? 'crit' : ''); await attendi(380); break;
     case 'manca': { const [x, y] = cen(e.i); numero(x, y, 'schiva', '#98c3ec', 'picc'); if (f) f.st.schiva--; suono.fx('vuoto'); hudNemici(); await attendi(170); break; }
     case 'muore': if (a) { a.morte = 0; f.hp = 0; const [x, y] = cen(e.i); vista.spruzzo(x, y, 34, [14, 15, 16, 92], { v: 0.11, r: 24, vita: 700 }); suono.fx(NEMICI[f.id].boss ? 'mortone' : 'morte'); S.M.visti.nemici[f.id] = (S.M.visti.nemici[f.id] || 0) + 1; if (NEMICI[f.id].boss) { scossa(700); vista.velo = { c: [255, 251, 230], f: 0.9, t: 0, d: 700 }; } hudNemici(); await attendi(NEMICI[f.id].boss ? 1100 : 210); } break;
     case 'fonde': if (a) { a.morte = 0; f.hp = 0; const [x, y] = cen(e.i); vista.spruzzo(x, y, 30, f.id === 'larva' ? COLF.luce : f.id === 'palloncino' ? COLF.festa : COLF.sangue, { v: 0.12, r: 14 }); suono.fx({ larva: 'scoppio', palloncino: 'scoppia' }[f.id] || 'stappa'); hudNemici(); await attendi(200); } break;
-    case 'stato': { if (!f) break; f.st[e.k] = e.tot; const [x, y] = cen(e.i), C = { brucia: COLF.fuoco, muffa: COLF.veleno, gelo: COLF.ghiaccio, crepa: COLF.pietra, bagnato: [88, 24, 25], folata: [90, 88, 28], debito: [9, 10, 90] }[e.k] || COLF.viola; vista.spruzzo(x, y, 9, C, { su: 0.03, r: 24 }); suono.fx('st_' + e.k); numero(x + (Math.random() - 0.5) * 34, y + 6, gli(e.k, 2) + (e.n > 0 ? '+' + e.n : e.n), '#ecdfb9', 'picc'); hudNemici(); await attendi(e.come === 'passa' ? 35 : 70); break; }
+    case 'stato': { if (!f) break; f.st[e.k] = e.tot; const [x, y] = cen(e.i), C = { brucia: COLF.fuoco, muffa: COLF.veleno, gelo: COLF.ghiaccio, crepa: COLF.pietra, bagnato: [88, 24, 25], folata: [90, 88, 28], debito: [9, 10, 90] }[e.k] || COLF.viola; vista.spruzzo(x, y, 9, C, { su: 0.03, r: 24 }); suono.fx('st_' + e.k); NUM.malanno(e.i, e.k, e.n); hudNemici(); await attendi(e.come === 'passa' ? 35 : 70); break; }
     case 'congelato': if (f) { f.st.gelo = 0; f.st.congelato = 1; const [x, y] = cen(e.i); vista.spruzzo(x, y, 34, COLF.ghiaccio, { v: 0.1, r: 30 }); suono.fx('congela'); numero(x, y - 16, 'Congelato!', '#98c3ec', 'picc'); hudNemici(); await attendi(260); } break;
     case 'immune': { const [x, y] = cen(e.i); numero(x, y + 30, `${gli(e.k, 2)} immune`, '#fffbe6', ''); await attendi(360); break; }
     case 'fulmine': { const [x, y] = cen(e.i); vista.fulmineA(x, y); suono.fx('fulmine'); if (!vista.quieto) vista.velo = { c: [255, 240, 170], f: 0.22, t: 0, d: 100 }; await attendi(50); break; }
@@ -785,9 +782,9 @@ async function mostraEv(e) {
     case 'interessi': S.b.foes.forEach((q, i) => { if (v.foes[i]) v.foes[i].st.debito = q.st.debito; }); suono.fx('st_debito'); hudNemici(); await attendi(120); break;
     case 'eco': if (e.come === 'bis') { suono.fx('eco'); numero(W / 2, H * 0.6, `${gli('nota', 2)} Bis!`, '#fbc447', ''); await attendi(230); break; } suono.fx('eco'); numero(W / 2, H * 0.6, 'Eco!', '#dd9be0', 'picc'); if (!vista.quieto) vista.velo = { c: [147, 80, 173], f: 0.25, t: 0, d: 160 }; await attendi(210); break;
     case 'oro': suono.fx('oro'); numero(...vista.tu(0.7), ico('oro', 24) + (e.n > 0 ? '+' : '') + e.n, '#fbc447', 'picc'); await attendi(110); break;
-    case 'fineTurno': for (const q of v.foes) if (q.st) { if (q.st.debole > 1e9) q.st.debole = 0; } await attendi(90); break;
-    case 'nemico': if (a) { if (['att', 'mal', 'buca', 'forte'].includes(e.tipo)) { a.affondo = 260; a.posa = 330; } else a.posa = 260; f.int = null; hudNemici(); dici(`${f.nome || NEMICI[f.id].n}: ${e.n}`, 900, true); suono.nemico(e.tipo === 'buca' || e.tipo === 'forte' ? 'att' : e.tipo, NEMICI[f.id].boss); await attendi(aspetta || 230); } break;
-    case 'ahi': v.hp = e.hp; v.guardia = e.gd; if (e.n > 0) { vibra(18 + Math.min(60, e.n * 2)); vista.velo = { c: [200, 30, 40], f: Math.min(0.6, 0.22 + e.n * 0.012) * (vista.quieto ? 0.45 : 1), t: 0, d: 240 }; scossa(120 + Math.min(260, e.n * 9)); suono.fx('ahi', e.n); numero(...vista.tu(0.8, (Math.random() - 0.5) * 40), '-' + e.n, '#ff6a55', e.n >= 18 ? 'crit' : ''); } else { suono.fx('para'); numero(...vista.tu(0.82), 'parato', '#c5d2d6', 'picc'); } hud(); await attendi(210); break;
+    case 'fineTurno': NUM.svolta(); for (const q of v.foes) if (q.st) { if (q.st.debole > 1e9) q.st.debole = 0; } await attendi(90); break;
+    case 'nemico': NUM.svolta(); if (a) { if (['att', 'mal', 'buca', 'forte'].includes(e.tipo)) { a.affondo = 260; a.posa = 330; } else a.posa = 260; f.int = null; hudNemici(); dici(`${f.nome || NEMICI[f.id].n}: ${e.n}`, 900, true); suono.nemico(e.tipo === 'buca' || e.tipo === 'forte' ? 'att' : e.tipo, NEMICI[f.id].boss); await attendi(aspetta || 230); } break;
+    case 'ahi': v.hp = e.hp; v.guardia = e.gd; if (e.n > 0) { vibra(18 + Math.min(60, e.n * 2)); vista.velo = { c: [200, 30, 40], f: Math.min(0.6, 0.22 + e.n * 0.012) * (vista.quieto ? 0.45 : 1), t: 0, d: 240 }; scossa(120 + Math.min(260, e.n * 9)); suono.fx('ahi', e.n); numero(...vista.tu(0.8), '-' + e.n, '#ff6a55', e.n >= 18 ? 'crit' : ''); } else { suono.fx('para'); numero(...vista.tu(0.82), 'parato', '#c5d2d6', 'picc'); } hud(); await attendi(210); break;
     case 'schivi': v.st.schiva = Math.max(0, (v.st.schiva || 0) - 1); suono.fx('vuoto'); numero(...vista.tu(0.8), 'schivato!', '#98c3ec', 'picc'); await attendi(190); break;
     case 'riflesso': suono.fx('specchio'); numero(...vista.tu(0.8), 'riflesso!', '#98c3ec'); v.st.specchio = 0; await attendi(200); break;
     case 'malanno': v.hp = e.hp; suono.fx('stato'); vista.velo = { c: e.k === 'brucia' ? [236, 138, 38] : [95, 138, 63], f: 0.3, t: 0, d: 220 }; numero(...vista.tu(0.8), gli(e.k, 2) + '-' + e.n, e.k === 'brucia' ? '#ff9a2e' : '#a7cf55'); hud(); await attendi(280); break;

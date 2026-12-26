@@ -258,7 +258,7 @@ export class Vista {
   }
   attore(e) { let a = this.att.get(e.uid); if (!a) { a = { id: e.id, x: 0, y: 0, tx: 0, ty: 0, lampo: 0, scossa: 0, affondo: 0, morte: -1, nasce: 0, posa: 0, fase: hash(e.uid, 3) * 900 | 0 }; this.att.set(e.uid, a); } return a; }
   // dove compaiono i numeri che riguardano te: in basso se guardi dai tuoi occhi, addosso al personaggio se la scena è di lato
-  tu(q, dx = 0, fx = 0.5) { if (!this.diLato) return [this.W * fx + dx, this.H * q]; const [x, y] = this.lato.testa(), y1 = this.lato.mio()[1]; return [x + 4 + dx * 0.6, y - 6 + (q - 0.62) / 0.28 * (y1 - y + 8)]; }
+  tu(q, dx = 0, fx = 0.5) { if (!this.diLato) return this.tuo = [this.W * fx + dx, this.H * q]; const [x, y] = this.lato.testa(), y1 = this.lato.mio()[1]; return this.tuo = [x + 4 + dx * 0.6, y - 6 + (q - 0.62) / 0.28 * (y1 - y + 8)]; } // «tuo»: l'ultimo punto dato, così i numeri sanno che parlano di te
   quanto(e) { if (this.diLato) return this.lato.altezza(e) / ATL.nemici[figuraDi(e)][3]; const A = ATL.nemici[figuraDi(e)], k = (this.H * 0.9 - 9) / A[3]; return e.id === 'fondo' && e.fig ? Math.min(k, Math.max(1, 124 / Math.max(A[3], A[2] * 0.85))) : Math.min(1, k, this.coppia && NEMICI[e.id].boss ? this.W * 0.54 / A[2] : 1); } // sugli schermi bassi i giganti si rimpiccioliscono, invece di perdere la testa
   disponi(foes) {
     if (this.diLato) return this.lato.disponi(foes);
