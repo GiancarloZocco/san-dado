@@ -5,6 +5,7 @@ import { TITOLI_P, FINI_P, DOPO_P } from './paradiso.js';
 import { VOCI_K } from './coppia_testi.js';
 import { VOCI_S } from './sarta_testi.js';
 import { VOCI_L } from './lampionaio_testi.js';
+import { VOCI_M } from './meteo.js';
 export const VOCI = {
   diva: {
     numero: 'Replica',
@@ -138,3 +139,4 @@ for (const k in FINI_P) if (VOCI[k]) Object.assign(VOCI[k].fini, FINI_P[k]); // 
 Object.assign(OSTE.titoli, TITOLI_P); Object.assign(OSTE.fini, FINI_P.oste); Object.assign(OSTE.dopo, DOPO_P);
 Object.assign(VOCI, VOCI_K, VOCI_S); // la Cartomante e l'Astrologo
 Object.assign(VOCI, VOCI_L); // il Lampionaio
+for (const k in VOCI_M) if (VOCI[k]) Object.assign(VOCI[k].spiriti ||= {}, VOCI_M[k]); // la Pioggia e il Vento

@@ -1,9 +1,10 @@
 // Il bivio delle mutazioni: ogni famiglia ha due strade, e a decidere è un oggetto chiave. Con quattro cose di Fuoco e il Ciocco sei un Tizzone; con il Mattone, un Forno a legna.
 // Se arrivi al numero giusto senza nessuna delle due chiavi, scegli tu quale prendere. Non importa niente: cimeli.js e forme.js vengono a prendere qui la loro parte.
 import { REGOLE } from './regole.js';
+import { RAMI_M, PRIME_M, CIMELI_M } from './meteo.js';
 
 const K = () => REGOLE.bivio, pi = P => P?.piano || 1, zona = P => Math.floor((pi(P) - 1) / 3), D = { f: 'dono' }, cresce = (P, [a, b]) => a + b * pi(P);
-export const PRIME = { brace: 'ciocco', muffa: 'caglio', brina: 'cilindro', bottaio: 'rubinetto', sete: 'dente', lampo: 'aquilone', eco: 'grammofono', topo: 'coda' }; // le chiavi della prima strada: cose che c'erano già
+export const PRIME = { brace: 'ciocco', muffa: 'caglio', brina: 'cilindro', bottaio: 'rubinetto', sete: 'dente', lampo: 'aquilone', eco: 'grammofono', topo: 'coda', ...PRIME_M }; // le chiavi della prima strada: cose che c'erano già
 
 // ramo: di che famiglia è la strada. chiave: l'oggetto che ci porta
 export const FORME_B = {
@@ -31,7 +32,8 @@ export const FORME_B = {
     t: () => `Il ${['', 'primo', 'secondo', 'terzo', 'quarto', 'quinto'][K().biblioteca[0]]} attacco di ogni turno fa sempre danni doppi. E ogni danno doppio ti dà ${K().biblioteca[1]} Guardia.`,
     h: { critico: (b, v, n, i, o) => !b.inEco && (b.f.mossaAtt || 0) === K().biblioteca[0] - 1 && b.f.att && ['colpo', 'tecnica', 'mano'].includes(o?.f) ? 1 : n, dopoCrit(b) { b.dai(K().biblioteca[1]); }, dopoAzione(b, v, a) { if (a !== 'incanto') b.f.mossaAtt = (b.f.mossaAtt || 0) + 1; } } },
 };
-for (const k in FORME_B) FORME_B[k].fam = { brace: 'Fuoco', muffa: 'Muffa', brina: 'Gelo', bottaio: 'Guardia', sete: 'Sangue', lampo: 'Fulmini', eco: 'Eco', topo: 'Fortuna' }[FORME_B[k].ramo];
+Object.assign(FORME_B, RAMI_M); // la Pioggia e il Vento
+for (const k in FORME_B) FORME_B[k].fam ||= { brace: 'Fuoco', muffa: 'Muffa', brina: 'Gelo', bottaio: 'Guardia', sete: 'Sangue', lampo: 'Fulmini', eco: 'Eco', topo: 'Fortuna' }[FORME_B[k].ramo];
 export const CHIAVI = {}; // oggetto -> la forma a cui porta
 for (const f in PRIME) CHIAVI[PRIME[f]] = f; for (const f in FORME_B) CHIAVI[FORME_B[f].chiave] = f;
 export const rami = fam => [fam, Object.keys(FORME_B).find(f => FORME_B[f].ramo === fam)]; // le due strade di una famiglia
@@ -47,3 +49,4 @@ export const CIMELI_B = {
   metronomo: { r: 1, n: 'Metronomo', t: () => `La terza mossa di ogni turno fa il ${K().metronomo}% di danni in più.`, h: { danno: (b, v, n, i, o) => b.f.azioni === 2 && !b.inEco && ['colpo', 'tecnica', 'mano'].includes(o?.f) ? n * (1 + K().metronomo / 100) : n } },
   segnalibro: { r: 1, n: 'Segnalibro rosicchiato', t: () => `Se finisci il turno con almeno 1 Fiato da parte, in quello dopo i danni doppi escono il ${K().segnalibro}% in più.`, h: { fineTurno(b) { b.g.segnalibro = b.fiato > 0 ? 1 : 0; }, critico: (b, v, n) => b.g.segnalibro ? n + K().segnalibro / 100 : n } },
 };
+Object.assign(CIMELI_B, CIMELI_M);

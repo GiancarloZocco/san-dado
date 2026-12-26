@@ -14,6 +14,8 @@ const DONO = {
   sete_colpo: ['bocca', 3], sete_tecnica: ['collo', 2], sete_mano: ['pelle', 3], sete_incanto: ['occhi', 3], sete_1: ['mani', 2], sete_leg: ['schiena', 3], sete_4: ['orecchie', 2], sete_5: ['schiena', 3],
   lampo_colpo: ['arma'], lampo_tecnica: ['aura', 2], lampo_mano: ['aura', 2], lampo_incanto: ['sopra', 2], lampo_1: ['testa', 3], lampo_3: ['aura', 1], lampo_leg: ['occhi', 3], lampo_4: ['aura', 1], lampo_6: ['piedi', 2],
   eco_colpo: ['arma'], eco_tecnica: ['attorno', 2], eco_2: ['bocca', 3], eco_leg: ['attorno', 2], eco_4: ['spalle', 3], eco_5: ['bocca', 3], eco_6: ['orecchie', 3],
+  piog_colpo: ['arma'], piog_tecnica: ['aura', 2], piog_mano: ['schiena', 3], piog_incanto: ['piedi', 2], piog_1: ['piedi', 3], piog_2: ['testa', 3], piog_3: ['testa', 3], piog_leg: ['gambe', 3], piog_4: ['aura', 1], piog_5: ['naso', 2], piog_6: ['sopra', 2],
+  vent_colpo: ['arma'], vent_tecnica: ['aura', 1], vent_mano: ['spalle', 2], vent_incanto: ['gambe', 3], vent_1: ['bocca', 2], vent_2: ['schiena', 3], vent_3: ['orecchie', 2], vent_leg: ['piedi', 3], vent_4: ['aura', 2], vent_5: ['schiena', 2], vent_6: ['testa', 3],
   topo_colpo: ['bocca', 3], topo_tecnica: ['bocca', 2], topo_mano: ['mani', 2], topo_1: ['naso', 2], topo_2: ['orecchie', 3], topo_3: ['coda', 3], topo_leg: ['testa', 2], topo_4: ['petto', 2], topo_6: ['schiena', 2],
 };
 // I cimeli: quelli che si indossano [dove, quanto] e quelli che lasciano un segno sul corpo [dove, quanto, segno]
@@ -26,6 +28,7 @@ const ARMA = { lancetta: 'tagli' }; // certe armi il segno lo lasciano su chi le
 // Cosa occupa già ogni mutazione: lì sopra non si mette altro
 const OCCUPA = {
   faro: 'sopra aura',
+  pioggia: 'testa sopra aura', vento: 'testa sopra collo attorno aura', grondaia: 'attorno vita aura', mongolfiera: 'testa sopra vita attorno aura',
   forno: 'pancia vita petto aura', penicillina: 'schiena attorno aura', granita: 'spalle collo aura', barile: 'schiena vita', sanguisuga: 'collo spalle', presa: 'petto pancia aura', ritornello: 'attorno vita aura', biblioteca: 'testa spalle naso',
   bambola: 'attorno pelle',
   settebello: 'attorno sopra aura', firmamento: 'attorno sopra aura',

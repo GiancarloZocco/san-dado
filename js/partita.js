@@ -19,6 +19,7 @@ import { guadagna, aggiungiExp, offriLivello, tocca } from './livelli.js';
 import { chiudiAppunti } from './appunti.js';
 import { SCAFFALI, ruoliDi, delRuolo, trovabile } from './ruoli.js';
 import { patti, primaDelloScontro, dopoLoScontro, tiraPorta, finePiano, rompi } from './patti.js';
+import { FONTI_M, PESI_M } from './meteo.js';
 export { serveExp, grande, aLivelli, livelloTipico } from './livelli.js';
 
 export const PIANI = 12; // gli ultimi tre solo per chi se li è guadagnati (vedi oltre in luoghi.js)
@@ -36,7 +37,7 @@ export const DISPENSA = {
   borsa: { n: 'Mancia anticipata', t: n => `Parti con ${n * 30} monete.`, c: REGOLE.prezzi.borsa },
 };
 export const DI_BASE = ['falcetto', 'mazzuolo', 'cavatappi', 'coperchio', 'maschere', 'carezza', 'pistoni', 'siero', 'becher', 'annusa', 'terminale', 'annulla', 'pennello', 'cornice', 'pertica', 'fiammiferi', 'mazzo', 'mescola', 'astrolabio', 'oroscopo', 'forbici', 'rammendo']; // quello che si ha dal primo giorno
-export const APRE_SPIRITI = { sete: 3, topo: 5, eco: 7 }; // piano da raggiungere
+export const APRE_SPIRITI = { sete: 3, pioggia: 4, topo: 5, vento: 6, eco: 7 }; // piano da raggiungere
 export const IMPOSTAZIONI = { musica: 3, suoni: 3, veloce: 0, vibra: 0, testo: 'chiaro', grande: 0, disegni: 2, luci: 1, lume: 1, effetti: 1, crt: 0, fps: 60, v: 2 };
 export function nuovoMeta() {
   return { v: 1, tappi: 0, garzoni: 0, vittorie: 0, record: 0, uccisi: 0, sblocchi: {}, imprese: {}, maestria: {}, scelte: {}, spiriti: ['brace', 'muffa', 'brina', 'bottaio', 'lampo'],
@@ -96,7 +97,7 @@ export function nuovaPartita(M, o = {}) {
   return P;
 }
 function scegliSpiriti(R, lista, C) { // cinque per discesa; ogni personaggio ha i suoi preferiti
-  if (!C.spiriti) return mescola(R, lista).slice(0, 5); const v = lista.map(s => [s, C.spiriti[s] ?? 1]), out = [];
+  if (!C.spiriti) return mescola(R, lista).slice(0, 5); const v = lista.map(s => [s, C.spiriti[s] ?? PESI_M[C.id]?.[s] ?? 1]), out = [];
   while (out.length < 5 && v.length) { const s = pesato(R, v); out.push(s); v.splice(v.findIndex(x => x[0] === s), 1); } return out;
 }
 export function entraPiano(P) {
@@ -169,7 +170,7 @@ export const FONTI = {
   muffa: ['muffa_colpo', 'muffa_tecnica', 'muffa_incanto', 'muffa_1', 'duo_compost', 'duo_contagio', 'vipera'],
   gelo: ['brina_colpo', 'brina_tecnica', 'brina_mano', 'brina_incanto', 'brina_3', 'duo_pozzo'],
   fulmine: ['lampo_colpo', 'lampo_tecnica', 'lampo_incanto', 'lampo_1', 'lampo_3', 'duo_tuono', 'defibrillatore'],
-  eco: ['eco_colpo', 'eco_tecnica', 'eco_mano'],
+  eco: ['eco_colpo', 'eco_tecnica', 'eco_mano'], ...FONTI_M,
 };
 export function serveOk(P, d) {
   if (!d.serve) return true;

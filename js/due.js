@@ -182,7 +182,7 @@ export class Lotta {
       const anche = tutti(e), m = b.mossa(e); b.agisci(e, i);
       if (anche && m) for (const c of this.vivi()) if (c !== b && e.hp > 0) { const x = typeof m.x === 'function' ? m.x(c, e) : m.x || 1; if (m.d != null) for (let q = 0; q < x && c.fine !== 'perso' && e.hp > 0; q++) c.subisci(typeof m.d === 'function' ? m.d(c, e) : m.d, e, m); if (c.fine !== 'perso' && m.fx && m.t === 'mal') m.fx(c, e, i, 1); }
     }
-    if (this.fine) return; for (const e of this.foes) if (e.hp > 0 && e.st.debole > 0) e.st.debole--;
+    if (this.fine) return; for (const e of this.foes) if (e.hp > 0 && e.st.debole > 0) e.st.debole--; { const v = this.vivi(); (v.find(b => b.P._h.restaBagnato) || v[0])?.asciuga(); }
     for (const b of this.vivi()) { if (b.st.brucia > 0) { const n = b.st.brucia; b.st.brucia = Math.floor(n / 2); b.malanno('brucia', n); } if (b.st.muffa > 0 && !b.fine) { const n = b.st.muffa; b.st.muffa--; b.malanno('muffa', n); } if (b.st.crepa > 0) b.st.crepa--; if (b.st.buio > 0) b.st.buio--; }
     if (this.fine) return; this.turno++; this.pianificaTutti(); this.apre();
   }

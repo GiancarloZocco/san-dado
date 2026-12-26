@@ -2,7 +2,7 @@
 // Non importa niente: cimeli.js e forme.js vengono a prendere qui la loro parte.
 const prima = (b, o) => !b.inEco && !(b.f.azioni || 0) && ['colpo', 'tecnica', 'mano'].includes(o?.f); // il primo attacco del turno
 const costa = (b, o) => b.f.att ? b.f.costo || 0 : b.costo(o.f); // mentre la mossa parte il costo si sa; sulla carta si calcola
-const TUTTI = ['brucia', 'muffa', 'gelo', 'crepa', 'debole', 'congelato', 'stordito'];
+const TUTTI = ['brucia', 'muffa', 'gelo', 'crepa', 'debole', 'bagnato', 'folata', 'congelato', 'stordito'];
 export const malanni = e => e ? TUTTI.filter(k => e.st[k] > 0).length : 0; // quanti malanni diversi ha addosso
 const dose = (b, k) => ({ brucia: 2 + b.P.piano, muffa: 1 + Math.floor(b.P.piano / 3), gelo: 2, crepa: 1, debole: 1 })[k];
 const manca = e => ['brucia', 'muffa', 'crepa', 'gelo', 'debole'].filter(k => !(e.st[k] > 0) && !(k === 'gelo' && e.st.congelato));

@@ -10,6 +10,7 @@ import { FORME_K } from './coppia.js';
 import { FORME_S } from './sarta.js';
 import { FORME_B, CHIAVI, PRIME, rami, famDi, chiaveDi } from './bivio.js';
 import { FORME_L } from './lampionaio.js';
+import { FORME_M } from './meteo.js';
 
 const SCALINI = [4, 5, 5, 7, 9]; export const servono = P => SCALINI[Math.min(4, (P?.forme || []).filter(f => !FORME[f].di).length)]; // quante cose della stessa famiglia: 4 la prima volta, poi 5 e 5. Dalla quarta in poi è una pazzia, e costa di più
 const P2 = P => 2 + 2 * (P?.piano || 1);
@@ -45,7 +46,7 @@ export const FORME = {
     t: P => `La Guardia che ti avanza resta per il turno dopo. E se in un turno non perdi vita, a quello dopo ti curi di ${2 + (P?.piano || 1)}. Cresce a ogni piano.`, h: { tieni: () => 1, inizioTurno(b) { if (b.turno > 1 && b.P.stat.subiti === b.g.subA) b.cura(2 + b.P.piano); b.g.subA = b.P.stat.subiti; } } },
 };
 Object.assign(FORME, FORME_V); // il colpo unico, il minestrone, la bottega
-Object.assign(FORME, FORME_K, FORME_S, FORME_B);
+Object.assign(FORME, FORME_K, FORME_S, FORME_M, FORME_B);
 for (const f in FORME_B) FORME[FORME_B[f].ramo].conta.push(FORME_B[f].chiave); // le chiavi contano per la famiglia
 Object.assign(FORME, FORME_L);
 for (const k in FORME) FORME[k].id = k;
@@ -63,7 +64,7 @@ export function trasforma(P) { // chi arriva al numero giusto si trasforma, e re
   if (P.punta && chiusa(P, famDi(P.punta))) P.punta = null; raggiunge(P);
 }
 // ---------- le due strade ----------
-export const FAM = Object.keys(PRIME); // le otto famiglie
+export const FAM = Object.keys(PRIME); // le dieci famiglie
 export const chiusa = (P, fam) => P.forme.some(f => famDi(f) === fam); // una famiglia dà una mutazione sola: presa una strada, l'altra si chiude
 const pronte = P => { const c = conteggio(P); return FAM.filter(f => (c[f] || 0) >= servono(P) && !chiusa(P, f)).sort((a, b) => c[b] - c[a]); };
 export const strada = (P, fam) => { const id = [...P.cimeli].reverse().find(x => CHIAVI[x] && famDi(CHIAVI[x]) === fam); return id ? CHIAVI[id] : null; }; // decide l'ultima chiave presa

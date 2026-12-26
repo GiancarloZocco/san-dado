@@ -349,6 +349,7 @@ export class Vista {
   }
   scia(dt) { // chi si è trasformato lascia il segno sui bordi della scena
     if (this.quieto || !this.forma?.length) return; const { W, H } = this, Q = { brace: [[85, 86, 48], 1, -0.03], muffa: [[22, 23, 89], 1, -0.016], brina: [[88, 35, 90], 0, 0.012], bottaio: [[9, 10, 11], 1, -0.02], sete: [[15, 16, 87], 0, 0.03], lampo: [[90, 85, 92], 1, -0.05], eco: [[91, 41, 42], 1, -0.018], topo: [[67, 68, 69], 1, -0.012],
+      pioggia: [[24, 25, 88], 0, 0.09], vento: [[90, 88, 86], 1, -0.03], grondaia: [[64, 65, 88], 0, 0.06], mongolfiera: [[16, 85, 53], 1, -0.02],
       forno: [[5, 86, 85], 1, -0.022], penicillina: [[28, 29, 22], 1, -0.014], granita: [[48, 90, 24], 0, 0.014], barile: [[10, 11, 9], 0, 0.034], sanguisuga: [[15, 87, 14], 0, 0.02], presa: [[85, 88, 90], 1, -0.055], ritornello: [[91, 40, 90], 1, -0.02], biblioteca: [[54, 53, 52], 1, -0.012] };
     for (const f of this.forma) { const q = Q[f]; if (!q || Math.random() > dt / 85) continue; const lato = Math.random() < 0.5, x = (lato ? 0 : W) + (lato ? 1 : -1) * Math.random() ** 1.7 * W * 0.3; this.part.push({ x, y: q[1] ? H - 1 : 0, vx: (Math.random() - 0.5) * 0.01, vy: q[2] * (0.6 + Math.random() * 0.8), g: 0, vita: 1500 + Math.random() * 900, t: 0, c: AMB[this.zona].chiaro && q[0][0] < 80 ? 91 : q[0][Math.random() * q[0].length | 0], s: Math.random() < 0.4 ? 2 : 1 }); }
   }

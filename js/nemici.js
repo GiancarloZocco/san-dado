@@ -25,7 +25,7 @@ const cuoci = (b, e) => { if (e.m.cotto || e.hp <= 0) return; e.m.cotto = 1; cam
 const cambiaIdea = (b, e, k, s, fx) => { if (e.int === k) return; e.int = k; e.m.ult = k; b.evento({ t: 'intento', i: b.foes.indexOf(e), k, s, fx }); };
 const sparisce = (b, e) => { b.evento({ t: 'fonde', i: b.foes.indexOf(e) }); e.hp = 0; e.morto = true; if (!b.nVivi() && !b.fine) { b.fine = 'vinto'; b.evento({ t: 'vinto' }); } };
 const balla = (b, o) => { const B = b.banda; return !!B && B.f !== 2 && (B.p > 0 || (!!o?.finto && o.f === B.k)); }; // stai andando a tempo con la banda?
-const PULISCE = ['brucia', 'muffa', 'gelo', 'crepa', 'debole', 'forza', 'schiva'], COLORI = ['colpo', 'tecnica', 'mano'], DETTE = { colpo: 'Colpo', tecnica: 'Tecnica', mano: 'Mancina' };
+const PULISCE = ['brucia', 'muffa', 'gelo', 'crepa', 'debole', 'bagnato', 'forza', 'schiva'], COLORI = ['colpo', 'tecnica', 'mano'], DETTE = { colpo: 'Colpo', tecnica: 'Tecnica', mano: 'Mancina' };
 const QUATTRO = ['colpo', 'tecnica', 'mano', 'incanto'], NOMI4 = { colpo: 'Colpo', tecnica: 'Tecnica', mano: 'Mancina', incanto: 'Incanto' };
 function frasi(b, n) { // tutte le frasi di n note che in questo turno si possono suonare davvero
   const out = [], giro = (q, v) => { if (v.length === n) return void out.push(v); for (const a of COLORI) { if (!q.puo(a)) continue; const r = q.copia(); r.banda = null; r.senzaCrit = 1; if (r.usa(a) && !r.fine) giro(r, [...v, a]); } };

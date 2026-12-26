@@ -6,7 +6,7 @@ export const REAGENTI = { r: ['Rosso', 'brucia', '#ff9a2e'], g: ['Giallo', 'lamp
 // quante ne devi conoscere, e cosa cambia
 export const TAPPE = [[8, 'Nella bandoliera entra il quarto reagente: il Verde. Quindici ricette nuove.'], [16, 'Cominci ogni scontro con un reagente già nel becher.'], [25, 'Tutte le ricette fanno il 15% in più.'], [34, 'Le sai tutte: un altro 15% in più, e non c\'è più niente che ti sorprenda.']];
 export const quante = b => (b?.P?.note || []).length, verde = b => quante(b) >= TAPPE[0][0];
-const colori = b => verde(b) ? 'rgbv' : 'rgb', MALI = ['brucia', 'muffa', 'gelo', 'crepa', 'debole', 'congelato', 'stordito'];
+const colori = b => verde(b) ? 'rgbv' : 'rgb', MALI = ['brucia', 'muffa', 'gelo', 'crepa', 'debole', 'bagnato', 'folata', 'congelato', 'stordito'];
 export const malanni = e => e ? MALI.filter(k => e.st[k] > 0).length : 0; // quanti malanni diversi ha addosso
 export const dopoDi = (b, x) => { const c = colori(b); return c[(c.indexOf(x) + 1) % c.length]; }; // il colore dopo
 const N = (b, n) => b ? Math.round(b.a(n) * (b.g.forte || 1) * (1 + 0.1 * (b.P?.suoi?.dose || 0) + (quante(b) >= TAPPE[2][0] ? 0.15 : 0) + (quante(b) >= TAPPE[3][0] ? 0.15 : 0))) : n; // la forza della ricetta: cresce con l'arma, e se il becher è caldo

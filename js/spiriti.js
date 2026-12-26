@@ -1,5 +1,6 @@
 // Gli Spiriti in bottiglia: i potenziamenti. Ogni spirito ha 4 doni legati a una mossa
 // (Colpo, Tecnica, Mancina, Incanto), 6 doni sempre attivi e 1 leggendario.
+import { SPIRITI_M, DONI_M } from './meteo.js';
 const D = { f: 'dono' };
 const danni = v => `${v} ${v === 1 ? 'danno' : 'danni'}`;
 const capo = (b, k) => { let m = -1; for (const i of b.vivi()) if ((b.foes[i].st[k] || 0) > 0 && (m < 0 || b.foes[i].st[k] > b.foes[m].st[k])) m = i; return m; }; // il nemico che ne ha di più
@@ -17,6 +18,7 @@ export const SPIRITI = {
   eco: { n: "L'Eco", ramo: 'ripetizione', cosa: ['eco', 'Eco: le tue mosse si ripetono da sole.'], col: '#cf86c9', col2: '#3a1f5c', stato: 'Eco', dice: ['Chi va là... va là... va là...', 'Dillo due volte. Due volte.', 'Ti ho già sentito domani.'] },
   topo: { n: 'Mastro Topo', ramo: 'fortuna', cosa: ['fortuna', 'Fortuna: danni doppi, monete e topi che mordono.'], col: '#b8aaa4', col2: '#453d4c', stato: 'Fortuna', dice: ['Io non rubo. Trovo prima degli altri.', 'Il formaggio nella trappola? Mio.', 'La fortuna ha i baffi.'] },
 };
+Object.assign(SPIRITI, SPIRITI_M); // la Pioggia e il Vento
 export const SLOT = { colpo: 'Colpo', tecnica: 'Tecnica', mano: 'Mancina', incanto: 'Incanto' };
 
 export const DONI = {
@@ -130,5 +132,6 @@ export const DONI = {
   duo_febbre: { duo: ['brace', 'sete'], n: 'Febbre alta', t: () => 'Sotto metà vita dai 3 Brucia in più.', serve: 'brucia', h: { dai_brucia: (b, v, n) => b.P.hp * 2 < b.P.hpMax ? n + 3 : n } },
   duo_pozzo: { duo: ['brina', 'eco'], n: 'Voce dal pozzo', t: () => 'Ogni mossa che si ripete dà Gelo 2 a tutti i nemici.', serve: 'eco', h: { dopoEco(b) { b.statoTutti('gelo', 2); } } },
 };
+Object.assign(DONI, DONI_M);
 for (const k in DONI) DONI[k].id = k;
 export const RARITA = ['Comune', 'Raro', 'Epico', 'Leggendario'];

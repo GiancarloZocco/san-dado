@@ -1,0 +1,22 @@
+// La Pioggia e il Vento: quello che si vede e si sente. I malanni che volano partono dal nemico scelto e arrivano sugli altri, così si capisce sempre che cosa sta andando dove.
+import { gli } from './testi.js';
+export function meteoVista(E, T) {
+  const { vista, suono, numero, attendi, cen, vibra, el } = T;
+  Object.assign(E, {
+    async volata(e) {
+      const [x, y] = cen(e.i), solo = e.a.length === 1 && e.a[0] === e.i, px = vista.px; suono.fx('volata'); vibra(18);
+      for (let k = 0; k < 3; k++) vista.spruzzo(x + (k - 1) * 10, y - 6 * k, 8, [88, 90, 28], { v: 0.12, r: 18, su: 0.02, vita: 520 });
+      numero(x, y - 20, solo ? 'Si gonfiano!' : 'Volano!', '#dff5ea', 'picc');
+      if (!vista.quieto && el?.sopra) for (const j of e.a) {
+        const [a, b] = solo ? [x, y - 26] : cen(j), d = document.createElement('span'); d.className = 'volo'; d.innerHTML = (e.per[j].length ? e.per[j] : e.l).map(([k, n]) => `${gli(k, 1.9)}${n}`).join(' ');
+        d.style.cssText = `left:${x * px}px;top:${Math.max(30, y * px)}px`; el.sopra.append(d); d.getBoundingClientRect(); d.style.transform = `translate(calc(-50% + ${(a - x) * px}px), calc(-50% + ${(b - y) * px}px))`; d.style.opacity = '0.95'; setTimeout(() => d.remove(), 620);
+      }
+      await attendi(430);
+    },
+  });
+}
+export const suoniM = ({ nota, fruscio, hz, ora }) => ({
+  volata: () => { fruscio({ f: 380, f1: 2100, q: 1.6, d: 0.34, v: 0.3 }); fruscio({ f: 1500, f1: 500, q: 2.4, d: 0.3, v: 0.16, t: ora() + 0.2 }); nota({ w: 'sine', f: 620, f1: 930, d: 0.3, v: 0.05, eco: 0.4 }); },
+  st_bagnato: () => { for (let i = 0; i < 3; i++) nota({ w: 'sine', f: 900 + 260 * i, f1: 420 + 90 * i, d: 0.06, v: 0.12, t: ora() + i * 0.045 }); },
+  st_folata: () => fruscio({ f: 600, f1: 1700, q: 2, d: 0.14, v: 0.14 }),
+});

@@ -17,6 +17,7 @@ import { tettoDi, costoPassi, costoRiccio } from './contro.js';
 import { soffia, tira, raffica, spazza } from './campanile.js';
 import { apreRata, rossa, costoRata, PIU } from './inferno.js';
 import { pende, pesa } from './paradiso.js';
+import { VOLANO } from './meteo.js';
 import { quantaLuce, inOmbra, abituato, CANDELE } from './lampionaio.js';
 
 const MULT_RARO = [0, 1, 2];
@@ -208,7 +209,8 @@ export class Scontro {
     if (!e || e.hp <= 0 || !n || this.fine) return;
     if (NEMICI[e.id].immune?.includes(k)) { this.evento({ t: 'immune', i, k }); return; }
     n = this.modifica('dai_' + k, n, i);
-    e.st[k] = (e.st[k] || 0) + n;
+    if (k === 'gelo' && n > 0 && e.st.bagnato > 0) n++; // chi è Bagnato si gela meglio
+    e.st[k] = (e.st[k] || 0) + n; if (k === 'folata') e.st.folata = 1; if (k === 'bagnato') e.st.bagnato = Math.min(10, e.st.bagnato);
     if (k === 'crepa') e.st.crepa = Math.min(12, e.st.crepa);
     this.evento({ t: 'stato', i, k, n, tot: e.st[k], come }); NEMICI[e.id].infetto?.(this, e, k, n); if (come !== 'passa') this.chiama('ammalato', i, k, n, e.st[k] === n);
     if (this.contro && n > 0 && (this.f.presi || 0) < 6 && this.contra('contagio')) { const q = { brucia: 'brucia', muffa: 'muffa', crepa: 'crepa', debole: 'debole' }[k], v = Math.min(6 - (this.f.presi || 0), Math.ceil(n / 2)); if (q) { this.f.presi = (this.f.presi || 0) + v; this.prendi(q, v); } }
@@ -220,7 +222,23 @@ export class Scontro {
         this.chiama('congela', i);
       }
     }
+    if (k === 'folata' && !this.fine) this.soffia(i);
   }
+  // Il vento: i malanni del nemico scelto volano su tutti gli altri, che arrivano a metà dei suoi (chi ne ha già di più resta com'è), e a lui restano. Se è da solo crescono i suoi. Da ogni nemico una volta a turno.
+  daSoffiare(i) { // che cosa volerebbe adesso, e su chi
+    const e = this.foes[i], M = REGOLE.meteo; if (!e || e.hp <= 0 || !this.g.tromba && (this.f['so' + e.uid] || 0) >= this.modifica('soffi', 1)) return null;
+    const altri = this.vivi().filter(j => j !== i), piu = this.modifica('soffioPiu', 0), tutto = this.modifica('soffioIntero', 0);
+    const l = VOLANO.filter(k => e.st[k] > 0).map(k => [k, (altri.length ? tutto ? e.st[k] : Math.ceil(e.st[k] / 2) : Math.max(M.solo[0], Math.ceil(e.st[k] * M.solo[1]))) + piu]);
+    const a = altri.length ? altri : [i], per = {}; for (const j of a) per[j] = l.map(([k, n]) => [k, altri.length ? n - (this.foes[j].st[k] || 0) : n]).filter(x => x[1] > 0);
+    return l.length ? { i, a, l, per, g: Math.round(Math.min(4, l.length) * (M.soffio[0] + M.soffio[1] * Math.floor((this.P.piano - 1) / 3))) } : null;
+  }
+  soffia(i) {
+    const s = this.daSoffiare(i); if (!s) return; const u = 'so' + this.foes[i].uid; this.f[u] = (this.f[u] || 0) + 1;
+    this.evento({ t: 'volata', ...s });
+    for (const j of s.a) for (const [k, n] of s.per[j]) this.stato(j, k, n, 'passa');
+    this.dai(s.g); if (!this.fine) this.chiama('volati', i, s.a, s.l);
+  }
+  asciuga() { for (const e of this.foes) if (e.hp > 0) { if (e.st.bagnato > 0 && !this.modifica('restaBagnato', 0)) e.st.bagnato--; if (e.st.folata > 0) e.st.folata = 0; } } // a fine giro
   statoTutti(k, n) { for (const i of this.vivi()) this.stato(i, k, n); }
   stordisci(i) {
     const e = this.foes[i]; if (!e || e.hp <= 0) return;
@@ -231,7 +249,7 @@ export class Scontro {
     const j = i != null && this.foes[i]?.hp > 0 ? i : this.aCaso();
     if (j < 0) return 0;
     if (this.contro && this.contra('parafulmine')) { this.evento({ t: 'fulmine', i: j }); if (!this.f.asta) { this.f.asta = 1; this.scattaC('parafulmine', 0, j); } return 0; }
-    n = this.modifica('fulmine', n, j);
+    n = this.modifica('fulmine', n, j); if (this.foes[j].st.bagnato > 0) n = Math.round(n * REGOLE.meteo.fulmine);
     this.evento({ t: 'fulmine', i: j });
     const r = this.colpisci(j, n, { f: 'fulmine' });
     this.chiama('dopoFulmine', j);
@@ -476,7 +494,7 @@ export class Scontro {
     if (this.vento) spazza(this);
     this.chiama('fineTurno');
     if (!this.fine) this.morsi();
-    if (!this.fine && this.contro && this.contra('scrolla')) { this.scattaC('scrolla'); for (const e of this.foes) if (e.hp > 0) for (const k of ['brucia', 'muffa', 'gelo', 'crepa', 'debole']) if (e.st[k] > 0) this.segna(e, k, 0); }
+    if (!this.fine && this.contro && this.contra('scrolla')) { this.scattaC('scrolla'); for (const e of this.foes) if (e.hp > 0) for (const k of ['brucia', 'muffa', 'gelo', 'crepa', 'debole', 'bagnato']) if (e.st[k] > 0) this.segna(e, k, 0); }
     if (!this.fine) this.scatta();
     if (!this.fine && this.bilancia) pesa(this);
     if (!this.fine && this.stal) this.crolla();
@@ -500,6 +518,7 @@ export class Scontro {
     }
     if (this.fine) return;
     for (const e of this.foes) if (e.hp > 0) { if (e.st.debole > 0) e.st.debole--; }
+    this.asciuga();
     // i tuoi malanni
     if (this.st.brucia > 0) { const n = this.st.brucia; this.st.brucia = Math.floor(n / 2); this.malanno('brucia', n); }
     if (this.st.muffa > 0 && !this.fine) { const n = this.st.muffa; this.st.muffa--; this.malanno('muffa', n); }

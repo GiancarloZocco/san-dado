@@ -48,7 +48,7 @@ Object.assign(CONTRO, CONTRO_K, CONTRO_S);
 Object.assign(CONTRO, CONTRO_L);
 // che cosa hai addosso: famiglie, e tutto quello che lascia malanni
 function ha(b, fam) { return (conteggio(b.P)[fam] || 0) > 0; }
-function malanni(b) { return b.P.chi === 'zolfo' || ['brace', 'muffa', 'brina', 'bottaio'].some(f => ha(b, f)) || b.foes.some(e => e.hp > 0 && ['brucia', 'muffa', 'gelo', 'crepa'].some(k => e.st[k] > 0)); }
+function malanni(b) { return b.P.chi === 'zolfo' || ['brace', 'muffa', 'brina', 'bottaio', 'pioggia', 'vento'].some(f => ha(b, f)) || b.foes.some(e => e.hp > 0 && ['brucia', 'muffa', 'gelo', 'crepa'].some(k => e.st[k] > 0)); }
 
 // ---------- chi ha cosa ----------
 // A ognuno le sue preferite: a parità di fastidio, sceglie quelle
