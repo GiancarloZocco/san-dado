@@ -161,7 +161,7 @@ export const incontriR = ({ caso, intero, male, quale }) => ({
 });
 
 // ---------- come va a finire ----------
-export const TITOLI_R = { aggiorna: 'Aggiornamento annullato', recensore: 'Zero stelle' };
+export const TITOLI_R = { aggiorna: 'Aggiornamento annullato', recensore: 'Recensione rimossa' };
 export const FINI_R = {
   oste: {
     aggiorna: nome => `L'Aggiornamento sorride ancora un secondo, poi lo schermo diventa blu. ${nome} stacca la spina, prende la bottiglia dal ripiano più illuminato e torna su con l'ascensore, nel silenzio della musichetta. La stappa davanti all'oste. Sull'etichetta c'è scritto «kombucha». È aceto. Però costa nove euro.`,
@@ -228,5 +228,5 @@ export const BRANI_R = {
 const NUOVO = { muri: [['doghe', 'doghe', 'doghe2'], 'doghe', 'doghe', 'scaffalo', 'insegna', ['listino', 'porta2']], crepa: 'cavi', pav: 'assito', sof: 'tubi', neb: [30, 12, 26], cald: [1.12, 0.98, 0.9], polv: [255, 214, 190], cose: { barile0: ['sgabello', 0.5], barile1: ['cassabirra', 0.56], decoro0: ['tappini', 0.16], decoro1: ['borsello', 0.42], decoro2: ['piantina', 0.58], scale0: ['ev_ascensore', 0.98] } };
 export const MURI_R = [
   { muri: [['mattoni', 'mattoni3', 'cartongesso', 'mattoni4', 'cartongesso'], 'mattoni', 'mattoni', 'impalcatura', 'cavi', ['cartongesso', 'impalcatura']], crepa: 'telo', pav: 'pavc', sof: 'tubi', neb: [16, 12, 24], cald: [1.1, 1.0, 0.86], polv: [255, 236, 200], stile: 1, cose: { barile0: ['transenna', 0.5], barile1: ['cemento', 0.5], decoro0: ['calcinacci', 0.2], decoro1: ['latta', 0.3], decoro2: ['conetto', 0.42], scale0: ['ev_ascensore', 0.98] } },
-  { ...NUOVO, stile: 2 }, { ...NUOVO, stile: 3 },
+  { ...NUOVO, stile: 2, neb: [24, 12, 40], cald: [0.98, 0.96, 1.1], polv: [230, 214, 255], tinta: { al: { insegna: 'listino' }, muro: ['2e2740', '4a4062', '7a6d93', 'a89a99', 'd9cdbf', 'e6ece2', 'fffbe6'], assito: ['100d18', '1b1230', '1a0f30', '37195a', '5f2f8a', '5f2f8a', '9350ad'], tubi: ['100d18', '2e2740', '4a4062', '7a6d93', 'a89a99', 'd9cdbf'] } }, { ...NUOVO, stile: 3 },
 ];

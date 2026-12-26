@@ -162,7 +162,7 @@ export class Scontro {
         const p = this.modifica('critico', 0, i, o);
         if (p > 0 && this.caso() < p) { crit = true; d *= this.modifica('critDanno', 2); }
       }
-    }
+    } else if (this.f.ver && o.f !== 'stato') d *= this.f.ver;
     if (e.st.vuoto > 0) d *= 1 + REGOLE.maestria.vuoto[1] / 100;
     const grezzo = d; // prima delle regole di chi lo prende
     if (o.f !== 'stato' && e.st.crepa) d += e.st.crepa; if (o.f !== 'stato' && e.st.acceso > 0) d *= quantaLuce(this);
@@ -188,7 +188,7 @@ export class Scontro {
   stima(i, n, f, o = {}) {
     const e = this.foes[i]; if (!e) return n;
     let d = n;
-    if (DIRETTI[f]) { d += this.st.forza || 0; d = this.modifica('danno', d, i, { f, ...o }); if (this.f.rossa) d *= PIU; if (this.f.ver) d *= this.f.ver; if (this.st.debole > 0) d *= 0.75; }
+    if (DIRETTI[f]) { d += this.st.forza || 0; d = this.modifica('danno', d, i, { f, ...o }); if (this.f.rossa) d *= PIU; if (this.f.ver) d *= this.f.ver; if (this.st.debole > 0) d *= 0.75; } else if (this.f.ver && f !== 'stato') d *= this.f.ver; // topi, fulmini e graffi lanciati da una mossa aggiornata
     if (e.st.vuoto > 0) d *= 1 + REGOLE.maestria.vuoto[1] / 100;
     if (e.st.crepa && !o.senzaCrepa) d += e.st.crepa; if (f !== 'stato' && e.st.acceso > 0) d *= quantaLuce(this);
     if (e.st.congelato && DIRETTI[f]) d = this.modifica('suCongelato', d, i);

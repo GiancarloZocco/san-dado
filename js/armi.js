@@ -295,7 +295,7 @@ export const ARMI = {
     },
     tecnica: {
       n: "All'assalto", uno: 1, c: 1, unaVolta: true, puo: b => b.g.topi > 0,
-      m: (b, i) => ({ d: b.modifica('dannoTopo', 3) + (b.foes[i]?.st.crepa || 0), x: b.g.topi }),
+      m: (b, i) => ({ d: Math.floor(b.modifica('dannoTopo', 3) * (b.f.ver || 1)) + (b.foes[i]?.st.crepa || 0), x: b.g.topi }),
       t: () => 'Tutti i topi mordono subito il nemico scelto.',
       usa(b, i) {
         const n = b.g.topi;
@@ -814,7 +814,7 @@ export const MANI = {
     usa1: { n: 'Posa la scatola', c: 1, m: b => ({ g: b.m(4), s: 'agguato ' + b.m(6) }), t: b => `Prendi ${b ? b.m(4) : 4} Guardia. Nana si apposta: fino al prossimo turno chi ti attacca prende ${b ? b.m(6) : 6} danni.`,
       usa(b) { b.dai(b.m(4)); b.st.contrattacco = (b.st.contrattacco || 0) + b.m(6); } } },
   erba: { di: 'diva', tipo: 'gatta', r: 2, n: 'Erba gatta', d: 'Un pizzico. Non di più. Troppo tardi.',
-    usa1: { n: 'Un pizzico d\'erba', c: 1, m: b => ({ d: b.m(4), x: 3, caso: 1 }), t: b => `Nana impazzisce: 3 graffi da ${b ? b.m(4) : 4} danni a nemici a caso.`,
+    usa1: { n: 'Un pizzico d\'erba', c: 1, m: (b, i) => ({ d: b.stima(i, b.m(4), 'mano'), x: 3, caso: 1 }), t: b => `Nana impazzisce: 3 graffi da ${b ? b.m(4) : 4} danni a nemici a caso.`,
       usa(b) { const presi = new Set(); for (let k = 0; k < 3 && !b.fine; k++) { const j = b.aCaso(); presi.add(j); b.evento({ t: 'nana', k: 'balzo', i: j }); b.colpisci(j, b.m(4), M); } b.g.erba = presi.size; } } },
   // ---- il carrello dei ferri: solo del Dottor Innesto ----
   siero: { di: 'dottore', tipo: 'farmaco', r: 0, n: 'Siero', d: 'Sull\'etichetta c\'è scritto «agitare». Non chi.',

@@ -139,7 +139,13 @@ export class Vista {
     Object.defineProperty(m, '_luce', { value: V, enumerable: false, configurable: true, writable: true });
     return V;
   }
-  muroDi(m, x, y, f) { return G.muri[this.nomeMuro(m, x, y, f)]; }
+  muroDi(m, x, y, f) { return this.trama(this.nomeMuro(m, x, y, f)); }
+  // la trama di un muro o del pavimento. Un posto può ridipingerla: il 2010 usa le stesse assi di Oggi, ma bianche, con il pavimento viola
+  trama(n) {
+    const t = AMB[this.zona].tinta; if (!t) return G.muri[n]; n = t.al?.[n] || n; const k = `${n}~${this.zona}`; if (G.muri[k]) return G.muri[k];
+    const g = (t[n] || t.muro).map(h => vicino(parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), true)), m = PAL.map((p, i) => i && p[0] > p[2] + 12 && p[0] > p[1] * 1.08 && !(i >= LUCE_DA && i <= LUCE_A) ? g[Math.min(g.length - 1, Math.floor(Math.pow((p[0] * 0.35 + p[1] * 0.5 + p[2] * 0.15) / 255, 0.7) * g.length))] : i);
+    return G.muri[k] = G.muri[n].map(l => l.map(i => m[i]));
+  }
   nomeMuro(m, x, y, f) {
     const z = AMB[this.zona]; if (m.c[y * m.w + x] === 2) return z.crepa;
     const h = hash(x, y, f + 7), k = m.muriFissi?.[x + ',' + y + ',' + f]; if (k) return k;
@@ -154,7 +160,7 @@ export class Vista {
     const tr = 0.93 + 0.07 * Math.sin(this.t * 0.011) * Math.sin(this.t * 0.0047 + 1), lant = (o.lanterna ?? 0.92) * (0.97 + 0.03 * Math.sin(this.t * 0.013));
     const lu = (x, y) => { let X = x | 0, Y = y | 0; if (X < 0) X = 0; if (Y < 0) Y = 0; if (X >= m.w) X = m.w - 1; if (Y >= m.h) Y = m.h - 1; const fx = x - X, fy = y - Y, i = Y * w1 + X; return ((V[i] * (1 - fx) + V[i + 1] * fx) * (1 - fy) + (V[i + w1] * (1 - fx) + V[i + w1 + 1] * fx) * fy) * tr; };
     const caldo = (t, d) => { const w = t * 8.5 - 0.7 + d; return w <= 0 ? 0 : w >= OM ? OM : w + 0.5 | 0; };
-    const pav = G.muri[zona.pav], sof = G.muri[zona.sof]; this.aloni.length = 0;
+    const pav = this.trama(zona.pav), sof = this.trama(zona.sof); this.aloni.length = 0;
     // pavimento e soffitto
     for (let y = 0; y < H; y++) {
       const giu = y >= hor, p = giu ? y - hor + 0.5 : hor - y - 0.5; if (p <= 0) continue;
