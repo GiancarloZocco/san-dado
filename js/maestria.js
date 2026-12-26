@@ -68,9 +68,10 @@ export const stato = (M, chi) => { const x = M.mae?.[chi]?.x || 0, l = livelloDi
 export function quantaXp(P, quanti, vinta) { // piani superati, se la cantina è svuotata, e la difficoltà
   if (!quanti && !(P.stat?.uccisi > 0)) return 0; const X = K().xp; let n = X.scendi; for (let k = 1; k <= quanti; k++) n += X.piano + X.sale * k; return Math.round((n + (vinta ? X.vittoria : 0)) * X.diff[P.diff ?? 1]);
 }
-export function daiXp(M, chi, n) { const prima = stato(M, chi); (M.mae ||= {})[chi] = { x: prima.x + n }; return { chi, n, prima, dopo: stato(M, chi) }; }
+export function daiXp(M, chi, n) { const prima = stato(M, chi); (M.mae ||= {})[chi] = { x: prima.x + n, l: livelloDi(prima.x + n) }; return { chi, n, prima, dopo: stato(M, chi) }; }
+const PRIME = [120, 450, 1100]; // le soglie della prima versione, quando il livello non si salvava
 export function eredita(M, ARMI) { // chi giocava già da prima, e chi aveva la maestria a prove: quello che aveva se lo tiene
-  const L = K().livelli, vecchia = M.mae; if (vecchia) { for (const chi in vecchia) if (vecchia[chi].x == null) vecchia[chi] = { x: vecchia[chi].l ? L[vecchia[chi].l - 1] : 0 }; return; }
+  const L = K().livelli, vecchia = M.mae; if (vecchia) { for (const chi in vecchia) { const m = vecchia[chi], l = m.l ?? PRIME.filter(q => m.x >= q).length; vecchia[chi] = { x: Math.max(m.x || 0, l ? L[l - 1] : 0), l }; } return; } // un livello preso non si perde, anche se le soglie si alzano
   M.mae = {}; if (!(M.garzoni > 0 || M.record > 0)) return; const vinto = chi => Object.values(M.vinte || {}).some(v => v[chi] > 0), leg = chi => Object.keys(M.sblocchi || {}).some(id => ARMI[id]?.di === chi && ARMI[id].r > 2);
-  for (const chi of Object.keys(COMBO)) if (chi === 'garzone' || M.liberi?.[chi]) { const l = vinto(chi) || leg(chi) ? 3 : (M.record || 0) >= 4 ? 1 : 0; if (l) M.mae[chi] = { x: L[l - 1] }; }
+  for (const chi of Object.keys(COMBO)) if (chi === 'garzone' || M.liberi?.[chi]) { const l = vinto(chi) || leg(chi) ? 3 : (M.record || 0) >= 4 ? 1 : 0; if (l) M.mae[chi] = { x: L[l - 1], l }; }
 }
