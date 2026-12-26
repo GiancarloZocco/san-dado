@@ -3,7 +3,7 @@ import { NEMICI } from './nemici.js';
 import { ATL } from './atlante.js';
 const alt = (e, ...m) => m[(e.m.n = (e.m.n ?? -1) + 1) % m.length];
 const nuovo = (b, e, v0) => { let v = v0.filter(x => !(x[0] === e.m.ult && x[0] === e.m.ult2)); if (!v.length) v = v0; let t = 0; for (const x of v) t += x[1]; let r = b.caso() * t; for (const x of v) if ((r -= x[1]) < 0) return x[0]; return v[0][0]; };
-const affonda = (b, e, d, o) => !o?.finto && b.f?.d20 && b.f.att && b.f.d20 < 12 && ['colpo', 'tecnica', 'mano', 'incanto'].includes(o?.f) ? d / 2 : d;
+const affonda = (b, e, d, o) => !o?.finto && b.f?.d20 && b.f.att && ['colpo', 'tecnica', 'mano', 'incanto'].includes(o?.f) ? b.f.d20 < 8 ? d / 2 : b.f.d20 > 15 ? d * 1.5 : d : d; // il dado basso ci affonda, quello alto ne porta via un pezzo
 Object.assign(NEMICI, {
   // Corsia
   camice: { n: 'Camice vuoto', z: 5, hp: [13, 16], d: 'Dentro non c\'è nessuno. Fa il giro visite lo stesso.', alta: 1,
@@ -26,7 +26,7 @@ Object.assign(NEMICI, {
   caposala: { n: 'La Caposala', z: 5, boss: 1, hp: [86, 92], d: 'Trent\'anni di turni. Mai un permesso.', regola: 'Picchia forte e basta. Ogni tre turni passa il giro visite, e lì le prendono tutti.',
     mosse: { mannaia: { n: 'Mannaia', t: 'att', d: 14 }, dosi: { n: 'Due dosi', t: 'att', d: 7, x: 2 }, giro: { n: 'Giro visite', t: 'att', d: 9, tutti: 1 }, sgrida: { n: 'Sgridata', t: 'mal', d: 3, tutti: 1, fx(b) { b.prendi('debole', 1); } }, cartella: { n: 'Compila la cartella', t: 'dif', g: 9 } },
     scegli: (b, e) => (e.m.gi = (e.m.gi || 0) + 1) % 3 === 0 ? 'giro' : nuovo(b, e, [['mannaia', 5], ['dosi', 5], ['sgrida', 2], ['cartella', 2]]) },
-  gelatina: { n: 'La Gelatina', z: 5, boss: 1, hp: [96, 104], d: 'La fanno ogni giovedì. Quella di oggi è di giovedì, 1978.', regola: 'I colpi deboli ci affondano dentro: se il tuo dado fa meno di 12, le fai metà danni.', riceve: affonda,
+  gelatina: { n: 'La Gelatina', z: 5, boss: 1, hp: [96, 104], d: 'La fanno ogni giovedì. Quella di oggi è di giovedì, 1978.', regola: 'Se il tuo dado fa meno di 8 il colpo ci affonda: metà danni. Da 16 in su ne porti via un pezzo: metà danni in più.', riceve: affonda,
     mosse: { tonfo: { n: 'Tonfo', t: 'att', d: 12 }, avvolge: { n: 'Avvolge', t: 'mal', d: 6, fx(b) { b.prendi('appiccico', 1); b.prendi('debole', 1); } }, trema: { n: 'Trema tutta', t: 'att', d: 7, tutti: 1 }, ricresce: { n: 'Ricresce', t: 'cur', fx(b, e) { b.sana(e, Math.round(7 * b.scala)); } } },
     scegli: (b, e) => e.hp * 2 < e.max && !e.m.ri ? (e.m.ri = 1, 'ricresce') : nuovo(b, e, [['tonfo', 5], ['avvolge', 3], ['trema', 4]]) },
   drago: { n: 'Il Drago', z: 5, boss: 1, hp: [90, 96], d: 'È la caldaia. Sta seduto sui risparmi dell\'ospedale.', regola: 'Il fuoco passa: la Guardia ne ferma solo metà.',
@@ -37,7 +37,7 @@ Object.assign(NEMICI, {
     scegli: (b, e) => nuovo(b, e, [['ricetta', 5], ['ricovero', 4], ['diagnosi', 3], ['firma', 2]]) },
   // quelli piccoli, uno a testa
   tirocinante: { n: 'Il Tirocinante', z: 5, hp: [30, 34], d: 'Primo giorno. Dal 1978.', regola: 'Mena forte, come la Caposala: contro di lui serve Guardia.', mosse: { puntura: { n: 'Puntura', t: 'att', d: 8 }, foga: { n: 'Ci mette troppa foga', t: 'att', d: 12 }, scusa: { n: 'Chiede scusa', t: 'dif', g: 6 } }, scegli: (b, e) => nuovo(b, e, [['puntura', 6], ['foga', 4], ['scusa', 2]]) },
-  budino: { n: 'Il Budino', z: 5, hp: [28, 32], d: 'Porzione singola.', regola: 'Come la Gelatina: se il dado fa meno di 12, metà danni.', riceve: affonda, mosse: { tonfo: { n: 'Tonfetto', t: 'att', d: 7 }, ricresce: { n: 'Ricresce', t: 'cur', fx(b, e) { b.sana(e, Math.round(3 * b.scala)); } } }, scegli: (b, e) => nuovo(b, e, [['tonfo', 8], ['ricresce', 2]]) },
+  budino: { n: 'Il Budino', z: 5, hp: [28, 32], d: 'Porzione singola.', regola: 'Come la Gelatina: col dado sotto l\'8 fai metà danni, da 16 in su metà in più.', riceve: affonda, mosse: { tonfo: { n: 'Tonfetto', t: 'att', d: 7 }, ricresce: { n: 'Ricresce', t: 'cur', fx(b, e) { b.sana(e, Math.round(3 * b.scala)); } } }, scegli: (b, e) => nuovo(b, e, [['tonfo', 8], ['ricresce', 2]]) },
   draghetto: { n: 'Il Draghetto', z: 5, hp: [27, 31], d: 'Una stufetta con delle ambizioni.', regola: 'Come il Drago: la Guardia ferma solo metà del suo fuoco.', mosse: { fiammata: { n: 'Fiammata', t: 'att', d: 8, mag: 1 }, brace: { n: 'Brace', t: 'mal', d: 3, mag: 1, fx(b) { b.prendi('brucia', 3); } } }, scegli: (b, e) => nuovo(b, e, [['fiammata', 7], ['brace', 3]]) },
 });
 for (const [a, b] of [['inserviente', 'prima'], ['minestrone', 'occhi'], ['sugo', 'aceto'], ['macedonia', 'feccina'], ['fuochista', 'capomastro']]) ATL.nemici[a] = ATL.nemici[b];

@@ -10,12 +10,13 @@ import { genera, distanze, strada as traStanze, REP, REPARTI, D4, PASSO } from '
 import { disegna } from './carta.js';
 import { DIR, cella, guardiaA, guarda, strada } from './mappa.js';
 import { aggancia } from './motore.js';
+import { CIMELI } from './cimeli.js';
 import { ATL } from './atlante.js';
 import { disegnaSu, ambOsp } from './vista.js';
 import { caso, intero, uno, mescola } from './caso.js';
 import { esc, ico, gli, colora } from './testi.js';
 import { SPIRITI } from './spiriti.js';
-import { STAT, CHI, RAR, percento, TRAPPOLE, MEGA, PORTA, CHIAVI, CASO, NOMI, VUOTE } from './ospdati.js';
+import { STAT, CHI, RAR, percento, TRAPPOLE, MEGA, PORTE, CHIAVI, CASO, NOMI, VUOTE } from './ospdati.js';
 import { FATTI, FINALI, SCELTE, TALENTI, ATTREZZI, MISSIONI, FUOCO, MALEDETTI, UNO, VENTI } from './ospfatti.js';
 import { follia } from './follia.js';
 import { eventi } from './ospeventi.js';
@@ -24,7 +25,7 @@ const K = 'feccia.osp.1', AZ = ['colpo', 'tecnica', 'mano', 'incanto'], PI2 = Ma
 const VOLTI = { eroe: [36, 2, 62], diva: [38, 2, 62], dottore: [46, 4, 64], zolfo: [48, 2, 72], ctrlz: [60, 4, 66], tempera: [62, 4, 66] }, FAC = {}, TEL = {};
 const DADO = { garzone: 0, diva: 1, dottore: 2, zolfo: 3, ctrlz: 4, tempera: 5, oro: 6, rosso: 7, nero: 8, osso: 9 }, SEGNI = { for: 'forza', des: 'schiva', cos: 'cuore', int: 'becher', sag: 'mira', car: 'commedia', fort: 'fortuna' };
 // Taratura, trovata facendo giocare qualche migliaio di partite al computer: vita e danni dei nemici secondo quanti boss sono caduti.
-const TARA = { sc: [2.9, 6.1, 9.4], mo: [1.75, 2.75, 3.75], bs: [4.4, 9.4, 13], bm: [1.6, 2.7, 3.5], mi: [4.8, 2.8], pr: [17, 3.9], soglie: [20, 50, 90, 140, 200, 270, 350, 440] };
+const TARA = { sc: [2.9, 6.1, 9.4], mo: [1.75, 2.75, 3.75], bs: [3.7, 6.9, 9.6], bm: [1.75, 2.95, 3.85], mi: [4.8, 2.8], pr: [13, 4.2], soglie: [20, 50, 90, 140, 200, 270, 350, 440] };
 const PRIMO = ATL.nemici.primario;
 const RIP = [[0, 0.5, 0.78, 1, 1.36], [0, 0.62, 0.84, 1, 1.18]]; // in uno o in due i nemici sono meno duri, in quattro di più
 
@@ -125,7 +126,7 @@ export function ospedale(T) {
   const piani = () => { const n = O.ordine.length; for (const P of O.eroi) P.piano = [1, 4, 5, 7][n]; }; // la rarita' dei premi cresce coi boss caduti
 
   // ================= SCHERMATA D'INIZIO =================
-  const VERSIONE = '26 dicembre, 0:50', NOVITA = 'La partita al tavolo adesso si salva sul telefono di tutti, non solo di chi lo ha aperto: se lui non può, la riapre un altro. E se ne cominciate una nuova, quella di prima resta: la trovate sotto «Riprendi».';
+  const VERSIONE = '26 dicembre, 19:03', NOVITA = 'Boss più corti: durano un terzo in meno, ma picchiano un po\' di più. Nove porte chiuse diverse invece di una. Ogni paziente ha la sua storia, e gli chiedete una cosa a scelta. Le partite già cominciate vanno avanti.';
   let scelti = ['garzone', 'diva', 'zolfo'], chi1 = 'garzone', in4 = false; // si entra in tre o in quattro
   const quanti = amici => in4 ? 4 : Math.max(3, Math.min(4, amici.length + 1));
   const chiE = c => { const q = CHI[c], C1 = PERSONAGGI[c]; return `<div class="chie" style="--cc:${q.col}"><p><b>${esc(q.n)}.</b> ${esc(C1.t)}</p><div class="scheda20">${Object.keys(STAT).map(k => `<span class="${q.sua === k ? 'propria' : ''}">${gli(SEGNI[k], 1.5)}<b>${q.car[k]}</b><small>${k === 'fort' ? 'Fort' : STAT[k].slice(0, 3)}</small></span>`).join('')}</div><p class="quantip">${gli(SEGNI.des, 1.5)}<b>${passiDa(q.car.des)} passi per turno</b> con gli amici, dalla Destrezza</p></div>`; };
@@ -299,10 +300,11 @@ export function ospedale(T) {
     if (k.t === 'chiusa' && (ha('firmato') || ha('morta_drago'))) dici(ha('firmato') ? 'Siete del personale: si apre.' : 'Senza corrente non chiude più niente.'); else if (k.t === 'chiusa') { if (!(await serratura(k))) { registra(); return; } }
     conta(null, 'porta'); suono.fx('porta'); vibra(20); apriCella(k); guarda(O.m, S.P.pos.x, S.P.pos.y); mini(); registra(); await attendi(120); passo(v);
   }
+  const quale = k => { if (PORTE[k.pt]) return PORTE[k.pt]; const r = O.st[k.a].rep, u = O.portev ||= [], l = PORTE.map((_, i) => i).filter(i => !PORTE[i].rep || PORTE[i].rep === r), n = l.filter(i => !u.includes(i)); k.pt = uno(O.R, n.length ? n : l.filter(i => i !== u[u.length - 1])); u.push(k.pt); return PORTE[k.pt]; }; // che porta e': si decide quando la si tocca, cosi' vale anche nelle partite gia' cominciate
   async function serratura(k) {
-    const pr = k.prove ||= {}, liberi = con().filter(i => pr[i] == null || O.viste - pr[i] >= 2);
-    if (!liberi.length) { const q = await chiedi(`<div class="spazio"></div>${testa(ico('gancio', 64), 'Non si apre', 'Ci avete provato tutti. Potete buttarla giù insieme: si apre di sicuro, ma fa male.')}<div class="righe"><button class="tasto piano" data-a="ris:no">Lasciate stare</button><button class="tasto forte" data-a="ris:si">Tutti insieme: −6 vita a testa</button></div><div class="spazio"></div>`); if (q !== 'si') return false; for (const i of con()) ferisci(i, 6); suono.fx('muro'); scossa(260); O.appena = 'porta'; return true; }
-    const r = await prova({ n: PORTA.n, t: PORTA.t, ic: 'gancio', r: O.ordine.length > 1 ? 1 : 0, q: 'for', q2: 'des', v: PORTA.v, v2: PORTA.v2, m: PORTA.m, chi: liberi, lascia: 'Un\'altra volta', bene: [['su', 'Si apre']], male: [['giu', 'Resta chiusa: chi ha provato riprova dopo due stanze'], ['giu', 'Con 1: −8 vita']], fatto(es, i) { if (es === 1) { ferisci(i, 8); return 'Ti cade addosso la maniglia. E resta chiusa.'; } if (es === 2) return 'Niente. Resta chiusa.'; if (es === 4) { O.gettoni++; return 'Si apre da sola, con un inchino. Dietro c\'è pure un gettone.'; } return 'Aperta.'; } });
+    const p = quale(k), pr = k.prove ||= {}, liberi = con().filter(i => pr[i] == null || O.viste - pr[i] >= 2), d = p.d === 'tel' && F.muto() || p.d === 'mon' && O.oro < 6 ? 'vita' : p.d;
+    if (!liberi.length) { const q = await chiedi(`<div class="spazio"></div>${testa(ico(p.ic, 64), p.n, 'Ci avete provato tutti. Potete buttarla giù insieme: si apre di sicuro, ma fa male.')}<div class="righe"><button class="tasto piano" data-a="ris:no">Lasciate stare</button><button class="tasto forte" data-a="ris:si">Tutti insieme: −6 vita a testa</button></div><div class="spazio"></div>`); if (q !== 'si') return false; for (const i of con()) ferisci(i, 6); suono.fx('muro'); scossa(260); O.appena = 'porta'; return true; }
+    const r = await prova({ n: p.n, t: p.t, ic: p.ic, r: O.ordine.length > 1 ? 1 : 0, q: p.q, q2: p.q2, v: p.v, v2: p.v2, m: p.m, chi: liberi, lascia: 'Un\'altra volta', bene: [['su', 'Si apre'], ['su', 'Con 20: un gettone']], male: [['giu', 'Resta chiusa: chi ha provato riprova dopo due stanze'], ['giu', d === 'vita' ? 'Con 1: −8 vita' : d === 'mon' ? `Con 1: −${Math.min(O.oro, 12)} monete` : 'Con 1: il telefono è più vicino']], fatto(es, i) { if (es === 1) { if (d === 'vita') ferisci(i, 8); else if (d === 'mon') O.oro -= Math.min(O.oro, 12); else F.scatta(2); return p.uno; } if (es === 2) return p.no; if (es === 4) { O.gettoni++; return p.venti; } return p.si; } });
     if (!r) return false; if (r.es < 3) { pr[r.k] = O.viste; return false; } return true;
   }
   const ferisci = (k, n) => { const P = eroe(k); n = Math.min(n, P.hp - 1); if (n > 0) { P.hp -= n; colpoFaccia(k, '-' + n, '#ff6a55'); suono.fx('ahi', n); } facce(); return Math.max(0, n); };
@@ -393,11 +395,11 @@ export function ospedale(T) {
     if (es === 4 || n === 20) { d.style.setProperty('--y', DADO.oro); q.classList.add('venti'); suono.fx('premione'); vibra(90); } else if (n === 1) { d.style.setProperty('--y', DADO.rosso); q.classList.add('uno'); suono.fx('no'); vibra(140); } else suono.fx(es >= 3 ? 'premio' : 'no'); await attendi((n === 20 || n === 1 ? 620 : 300) * v);
   }
   async function trappola(kc) { // si vede da lontano: ci si prova, ci si passa in mezzo pagando, o si torna indietro
-    const t = TRAPPOLE[kc.tr.q], r = RAR[kc.tr.r], nera = scuro(), nota = kc.vista === 1, soldi = t.d === 'mon' && O.oro >= 6, m1 = Math.min(O.oro, r.mon), paga = Math.max(2, Math.round(r.vita * 0.6)); suono.fx(nera ? 'muro' : 'clic'); if (nera) { scossa(200); vibra(60); }
-    await prova({ n: t.n, t: t.t, fig: t.fig, k: 1.5, r: kc.tr.r, q: t.q, v: t.v, m: t.m, chi: nera ? [O.k] : con(), vant: nota, nota: nota ? 'L\'avete riconosciuta: due dadi, vale il migliore.' : '', lascia: nera ? '' : 'Tornate indietro', bene: [['su', 'Passate tutti, +5 esperienza'], ['su', 'Con 20: un attrezzo']], male: [['giu', soldi ? `−${m1} monete` : `−${r.vita} vita a chi ci prova`], ['giu', 'Con 1: il doppio']], libere: [{ t: 'Ci passate in mezzo e basta', d: `Senza tirare: −${paga} vita a testa` }], fatto(es, k, v) {
+    const t = TRAPPOLE[kc.tr.q], r = RAR[kc.tr.r], nera = scuro(), nota = kc.vista === 1, soldi = t.d === 'mon' && O.oro >= 6, tel = t.d === 'tel' && !F.muto(), m1 = Math.min(O.oro, r.mon), paga = Math.max(2, Math.round(r.vita * 0.6)); suono.fx(nera ? 'muro' : 'clic'); if (nera) { scossa(200); vibra(60); }
+    await prova({ n: t.n, t: t.t, fig: t.fig, k: 1.5, r: kc.tr.r, q: t.q, v: t.v, m: t.m, chi: nera ? [O.k] : con(), vant: nota, nota: nota ? 'L\'avete riconosciuta: due dadi, vale il migliore.' : '', lascia: nera ? '' : 'Tornate indietro', bene: [['su', 'Passate tutti, +5 esperienza'], ['su', t.p ? 'Con 20: due gettoni' : 'Con 20: un attrezzo']], male: [['giu', soldi ? `−${m1} monete` : tel ? 'Telefono più vicino di 2' : `−${r.vita} vita a chi ci prova`], ['giu', 'Con 1: il doppio']], libere: [{ t: 'Ci passate in mezzo e basta', d: `Senza tirare: −${paga} vita a testa` }], fatto(es, k, v) {
       for (const c of O.m.cose) if (c.t === 'trappola' && c.k === kc.i) c.via = 1; kc.trf = 1; if (v?.libera) { for (const i of con()) ferisci(i, paga); return `${t.ko} Ma siete dall'altra parte.`; }
-      if (es >= 3) { esperienza(5); if (es === 3) return ''; const a = dai(1)[0]; if (a) return `${t.su}: ${a}.`; O.gettoni++; return 'Così bene che cade un gettone dal soffitto.'; }
-      const n = es === 1 ? 2 : 1; if (soldi) { const m = Math.min(O.oro, r.mon * n); O.oro -= m; return `${t.ko} ${m} monete in meno.`; } ferisci(k, r.vita * n); return t.ko; } });
+      if (es >= 3) { esperienza(5); if (es === 3) return ''; if (t.p) { O.gettoni += 2; return `${t.su}no due gettoni.`; } const a = dai(1)[0]; if (a) return `${t.su}: ${a}.`; O.gettoni++; return 'Così bene che cade un gettone dal soffitto.'; }
+      const n = es === 1 ? 2 : 1; if (soldi) { const m = Math.min(O.oro, r.mon * n); O.oro -= m; return `${t.ko} ${m} monete in meno.`; } if (tel) { F.scatta(2 * n - 1); return t.ko; } ferisci(k, r.vita * n); return t.ko; } });
   }
   async function diSoppiatto(g) {
     if (O.rumore) { O.rumore = 0; dici('Vi aspettavano svegli.', 2000); combatti(g, 'loro'); return false; } const rp = O.st[g.st].rep, mio = O.male?.camice && !O.saluti?.[rp];
@@ -454,6 +456,11 @@ export function ospedale(T) {
     }
   }
   let ultimoCapo = 0;
+  function nuovi(pr) { // in tre o in quattro si vede il triplo dei cimeli: quelli che un compagno ha gia', o che avete appena lasciato li', non tornano finche' ce ne sono altri
+    const visti = O.offerti ||= [], presi = new Set(O.eroi.flatMap(P => P.cimeli)), l = pr.opz.filter(o => o.k === 'cimelio'), qui = new Set(l.map(o => o.id)), buono = c => !CIMELI[c].di && !presi.has(c) && !visti.includes(c) && !qui.has(c), boss = pr.t === 'boss';
+    for (const o of l) { if (CIMELI[o.id].di || (!presi.has(o.id) && !visti.includes(o.id))) continue; const v = Object.keys(CIMELI).filter(buono), r = CIMELI[o.id].r || 0, a = v.filter(c => !!CIMELI[c].boss === boss && (boss || (CIMELI[c].r || 0) === r)), b = a.length ? a : (boss ? [2, 1, 0] : [0]).map(m => v.filter(c => !CIMELI[c].boss && (CIMELI[c].r || 0) >= m)).find(q => q.length) || []; if (b.length) { qui.add(o.id = uno(O.R, b)); } }
+    visti.push(...l.map(o => o.id).filter(c => !visti.includes(c))); O.offerti = visti.slice(-24); return pr;
+  }
   async function prossimoPremio() { // uno alla volta, e solo quando non si combatte
     if (!O || O.lotte.length || S.stato !== 'esplora') return; if (!O.talpa && O.eroi.some(P => P.cimeli.includes('talpa'))) { O.talpa = 1; for (const s of O.st) if (!s.finale && !s.anti) s.vis ||= 1; mini(); dici('La mappa si riempie da sola.', 2600); } const x = O.premi[0]; if (x?.mis != null) { O.premi.shift(); await compiuta(x.mis); return prossimoPremio(); } if (!x) { if (S.kPrima != null) { const k = S.kPrima; S.kPrima = null; if (!giu(eroe(k))) attiva(k); piazza(); alto(); pannello(); mini(); } registra(); return dopoTutto(); }
     S.kPrima ??= O.k; if (x.liv) { O.premi.shift(); suono.fx('trasforma'); vibra(80); await avviso(`<div class="livello"><p class="ora">Tutti insieme</p><h2>Livello ${x.liv}</h2><div class="cresce">${O.eroi.map(P => `<span style="--cc:${col(P)}">${fac(P)}<b>${esc(nome(P))}</b><small>${gli(SEGNI[CHI[P.chi].sua], 1.4)} ${STAT[CHI[P.chi].sua]} ${P.osp.car[CHI[P.chi].sua]}</small><small>${gli('cuore', 1.4)} ${P.hpMax} vita</small></span>`).join('')}</div></div><p class="nota centro">Crescono tutti, e ognuno sceglie un premio.</p>`, 'Scegliete'); return prossimoPremio(); }
@@ -462,10 +469,10 @@ export function ospedale(T) {
       x.sps ||= ogni().map(k => uno(O.R, eroe(k).spiriti)); const l = vivi().filter(k => k !== x.non), q = l.length < 2 ? l[0] ?? vivi()[0] : await chiedi(`<div class="spazio"></div><p class="ora centro">Livello ${x.l}</p><h2 class="centro">${x.impara === 1 ? 'Chi impara per primo?' : 'E chi per secondo?'}</h2><div class="chi3 alte">${l.map(k => { const P = eroe(k), sp = SPIRITI[x.sps[k]]; return `<button data-a="ris:${k}" style="--cc:${col(P)}">${fac(P)}<b>${esc(nome(P))}</b><small>${P.doni.length} ${P.doni.length === 1 ? 'potere' : 'poteri'}</small>${x.T.t === 'spirito' ? `<small style="color:${sp.col}">${esc(sp.n)}</small>` : ''}</button>`; }).join('')}</div>${x.T.t === 'spirito' ? `<div class="cambia">${l.map(k => { const sp = SPIRITI[x.sps[k]]; return `<p><span style="color:${sp.col}">${gli(sp.cosa[0], 1.8)}</span><span><b>${esc(nome(eroe(k)))}.</b> ${esc(sp.cosa[1])}</span></p>`; }).join('')}</div>` : `<p class="nota centro">${x.T.t === 'equip' ? 'Un pezzo d\'equipaggiamento.' : 'Un cimelio.'}</p>`}<div class="spazio"></div>`);
       delete x.scegli; x.k = +q; if (x.T.t === 'spirito') x.T.sp = x.sps[x.k]; const y = O.premi[1]; if (x.impara === 1 && y?.impara === 2 && y.l === x.l) { y.non = x.k; y.sps = x.sps; } }
     if (x.scegli) { const q = await chiedi(`<div class="spazio"></div>${testa(ico('borsello', 64), 'Chi lo prende?', x.n)}<div class="chi3 alte">${vivi().map(k => `<button data-a="ris:${k}" style="--cc:${col(eroe(k))}">${fac(eroe(k))}<b>${esc(nome(eroe(k)))}</b><small>${eroe(k).cimeli.length} ${eroe(k).cimeli.length === 1 ? 'cimelio' : 'cimeli'}</small></button>`).join('')}</div><div class="spazio"></div>`); delete x.scegli; x.k = +q; }
-    attiva(x.k); piazza(); const P = S.P; if (!x.pr) { x.pr = G.preparaPremio(P, x.T, x.T.extra || 0); if (['equip', 'cimelio'].includes(x.T.t) && !x.impara && x.pr.opz.length > 1 && caso(O.R) < 0.45) x.pr.patto = uno(O.R, Object.keys(PATTI)); } P.sospeso = { tipo: 'premio', pr: x.pr }; registra(); mostraPremio(x.pr);
+    attiva(x.k); piazza(); const P = S.P; if (!x.pr) { x.pr = nuovi(G.preparaPremio(P, x.T, x.T.extra || 0)); if (['equip', 'cimelio'].includes(x.T.t) && !x.impara && x.pr.opz.length > 1 && caso(O.R) < 0.45) x.pr.patto = uno(O.R, Object.keys(PATTI)); } P.sospeso = { tipo: 'premio', pr: x.pr }; registra(); mostraPremio(x.pr);
   }
   const dado7 = o => { const t = (o.k || '') + (o.id || ''); let h = 7; for (const x of t) h = (h * 31 + x.charCodeAt(0)) >>> 0; return Object.keys(STAT)[h % 7]; }, vale = (o, i) => i == null || !['dono', 'arma', 'mano', 'incanto', 'cimelio', 'modarma'].includes(o.k) ? 0 : [4, 6, 8, 10][Math.max(0, Math.min(3, o.r ?? T.rar(o) ?? 0))];
-  const dote = (P, o, i) => { const v = vale(o, i), k = dado7(o); return v && P.osp ? `<p class="dote">${gli(SEGNI[k], 1.5)}<span>Nelle prove: <b>${STAT[k]} +${v}</b> <small>da ${P.osp.car[k]} a ${P.osp.car[k] + v}</small></span></p>` : ''; };
+  const dote = (P, o, i) => { const v = vale(o, i), k = dado7(o); if (!v || !P.osp) return ''; const c = P.osp.car[k] + dalPosto(k), r = Math.min(2, 1 + (O.ordine.length > 1 ? 1 : 0)), a = soglia(percento(r, c)), b = soglia(percento(r, c + v)), n = x => x < 2 ? 'sempre' : x + (x < 20 ? '+' : ''); return `<p class="dote">${gli(SEGNI[k], 1.5)}<span>Nelle prove: <b>${STAT[k]} +${v}</b> <small>da ${c} a ${c + v}${b < a ? `. Nelle scelte passate con ${n(b)}, prima ${n(a)}` : ''}</small></span></p>`; };
   const PATTI = {
     pazzia: ['Pazzia +1 a chi le prende', P => F.sale(P.osp.k, 1)], vita: ['−12 di vita massima a chi le prende', P => { P.hpMax = Math.max(20, P.hpMax - 12); P.hp = Math.min(P.hp, P.hpMax); }],
     boss: ['Il prossimo boss avrà il 14% di vita in più', () => { O.conto = (O.conto || 0) + 2; }], telefono: ['Il telefono squilla subito', () => { O.orol = Math.max(O.orol, F.quanto()); }]
@@ -473,7 +480,7 @@ export function ospedale(T) {
   const patto = pr => pr.patto && PATTI[pr.patto] ? `<button class="tasto patto ${pr.due ? 'forte' : ''}" data-a="ospPatto" aria-pressed="${!!pr.due}">${pr.due ? 'Ne prendete due' : 'Prenderne due?'}<small>Il prezzo: ${esc(PATTI[pr.patto][0].toLowerCase())}</small></button>` : pr.resto ? '<p class="nota centro">La seconda. Il prezzo è già pagato.</p>' : '';
   azioni.ospPatto = () => { const pr = S.foglio?.pr; if (!pr?.patto) return; pr.due = pr.due ? 0 : 1; suono.fx(pr.due ? 'trasforma' : 'clic'); const y = el.foglio.scrollTop; mostraPremio(pr); el.foglio.scrollTop = y; };
   function preso(P, pr, o) { // vero: c'e' ancora da scegliere
-    const v = vale(o, 0); if (v && P.osp) { const k = dado7(o); P.osp.car[k] += v; dici(`${nome(P)}: ${STAT[k]} ${P.osp.car[k]} nelle prove.`, 2200); }
+    const v = vale(o, 0); if (v && P.osp) { const k = dado7(o); P.osp.car[k] += v; dici(`${nome(P)}: ${STAT[k]} ${P.osp.car[k] + dalPosto(k)} nelle prove.`, 2200); }
     if (!pr.due || !pr.patto) return false; const x = O.premi[0], q = { ...pr, opz: pr.opz.filter(z => z !== o), patto: 0, due: 0, resto: 1, titolo: 'E un\'altra' }; P.sospeso = { tipo: 'premio', pr: q }; if (x) { x.pr = q; x.dopo = pr.patto; } registra(); mostraPremio(q); return true;
   }
   const dopoPremio = () => { const x = O.premi[0]; if (x?.dopo) { O.premi.shift(); const P = eroe(x.k); return Promise.resolve(PATTI[x.dopo][1](P)).then(() => { alto(); facce(); registra(); if (O) prossimoPremio(); }); } dopoPremio0(); };
@@ -483,7 +490,7 @@ export function ospedale(T) {
   const linguette = () => `<div class="chi3">${O.eroi.map((P, k) => `<button data-a="zainoDi:${k}" aria-pressed="${k === (S.zk ?? O.k)}" style="--cc:${col(P)}">${fac(P)}<b>${esc(nome(P))}</b></button>`).join('')}</div>${O.attr.length ? `<h3>Attrezzi della squadra</h3><p class="nota">Si scelgono prima di tirare il dado. Ognuno vale per una prova.</p><div class="attrz fermi">${O.attr.map(a => `<span>${ico('a_' + a, 32)}<span><b>${esc(ATTREZZI[a].n)}</b><small>${STAT[ATTREZZI[a].s]} +20</small></span></span>`).join('')}</div>` : ''}${Object.keys(O.male || {}).map(id => `<div class="male2">${ico(MALEDETTI[id].ic, 32)}<div><b>${esc(MALEDETTI[id].n)}${MALEDETTI[id].chi ? `, addosso a ${esc(nome(eroe(O.male[id] - 1)))}` : ''}</b><p>${esc(MALEDETTI[id].da)} ${esc(MALEDETTI[id].vuole)}</p></div>${S.stato === 'esplora' ? `<button class="tasto piano" data-a="lasciaMale:${id}">Lascialo</button>` : ''}</div>`).join('')}`;
   azioni.lasciaMale = id => { if (!O?.male?.[id] || S.stato !== 'esplora') return; delete O.male[id]; suono.fx('posa'); registra(); alto(); S.foglio = null; azioni.zaino(); dici(`${MALEDETTI[id].n}: resta qui, per terra.`, 2400); };
   azioni.zainoDi = k => { const P = S.P, b = S.b; S.zk = +k; S.P = eroe(+k); S.foglio = null; azioni.zaino(); S.P = P; S.b = b; S.zk = null; };
-  const schedaD20 = P => rigaMis(P.osp.k) + `<div class="scheda20">${Object.keys(STAT).map(k => `<span class="${CHI[P.chi].sua === k ? 'propria' : ''}">${gli(SEGNI[k], 1.5)}<b>${P.osp.car[k]}</b><small>${k === 'fort' ? 'Fort' : STAT[k].slice(0, 3)}</small></span>`).join('')}</div><p class="quantip">${gli(SEGNI.des, 1.5)}<b>${passiDi(P)} passi per turno</b> con gli amici. Uno in più ogni 4 punti di Destrezza</p>`;
+  const schedaD20 = P => rigaMis(P.osp.k) + `<div class="scheda20">${Object.keys(STAT).map(k => `<span class="${CHI[P.chi].sua === k ? 'propria' : ''}">${gli(SEGNI[k], 1.5)}<b>${P.osp.car[k] + dalPosto(k)}</b><small>${k === 'fort' ? 'Fort' : STAT[k].slice(0, 3)}</small></span>`).join('')}</div><p class="quantip">${gli(SEGNI.des, 1.5)}<b>${passiDi(P)} passi per turno</b> con gli amici. Uno in più ogni 4 punti di Destrezza</p>`;
 
   // ================= COMBATTIMENTO =================
   function difficolta(g, n) {
