@@ -6,6 +6,7 @@ import { NEMICI } from './nemici.js';
 import { MURI_C, MURI_QUI } from './campanile.js';
 import { MURI_I, MURI_QUI as MURI_INF } from './inferno.js';
 import { MURI_P, MURI_QUI as MURI_PAR } from './paradiso.js';
+import { MURI_R, MURI_QUI as MURI_RI } from './riapertura.js';
 import { STANZE_K } from './coppia_vista.js';
 import { STANZE_S } from './sarta_vista.js';
 import { STANZE_L, alone } from './lampionaio_vista.js';
@@ -34,6 +35,7 @@ AMB[21] = { muri: ['nuvole', 'nuvole', 'nuvole2', 'nuvole2', 'nuvole', 'nuvole2'
 AMB[MURI_QUI] = MURI_C; // il Campanile
 AMB[MURI_INF] = MURI_I; // l'Inferno
 AMB[MURI_PAR] = MURI_P; // il Paradiso
+MURI_RI.forEach((k, i) => { AMB[k] = MURI_R[i]; }); // la Riapertura, un piano per volta
 AMB[21].chiaro = AMB[MURI_PAR].chiaro = 1; // posti bianchi: niente scintille scure
 Object.assign(AMB, STANZE_K, STANZE_S);
 Object.assign(AMB, STANZE_L);
@@ -137,13 +139,15 @@ export class Vista {
     Object.defineProperty(m, '_luce', { value: V, enumerable: false, configurable: true, writable: true });
     return V;
   }
-  muroDi(m, x, y, f) {
-    const z = AMB[this.zona]; if (m.c[y * m.w + x] === 2) return G.muri[z.crepa];
-    const h = hash(x, y, f + 7), k = m.muriFissi?.[x + ',' + y + ',' + f]; if (k) return G.muri[k];
-    const q = z.muri[h < 0.68 ? 0 : h < 0.8 ? 3 : h < 0.9 ? 4 : 5]; return G.muri[Array.isArray(q) ? q[Math.floor(hash(y, x, f + 3) * q.length)] : q]; // un posto può averne due che si danno il cambio
+  muroDi(m, x, y, f) { return G.muri[this.nomeMuro(m, x, y, f)]; }
+  nomeMuro(m, x, y, f) {
+    const z = AMB[this.zona]; if (m.c[y * m.w + x] === 2) return z.crepa;
+    const h = hash(x, y, f + 7), k = m.muriFissi?.[x + ',' + y + ',' + f]; if (k) return k;
+    const q = z.muri[h < 0.68 ? 0 : h < 0.8 ? 3 : h < 0.9 ? 4 : 5]; return Array.isArray(q) ? q[Math.floor(hash(y, x, f + 3) * q.length)] : q; // un posto può averne due che si danno il cambio
   }
   // disegna il mondo visto da (px,py) guardando verso l'angolo ang (0 = nord, in senso orario)
   mondo(m, px, py, ang, o = {}) {
+    if (this.passeggia && AMB[this.zona].stile > 1 && !o.piatto && this.passeggia.disegna(m, px, py, ang, o)) { this.tre = true; return; } this.tre = false; // gli ultimi due piani della Riapertura si girano in 3D
     const { BW: W, BH: H, b, z, R } = this, zona = AMB[this.zona], cm = colori[this.zona], V = this.luci(m), w1 = m.w + 1, T = G.T, ML = LIV - 1, KL = ML / 15, BY = this.punti, OM = OMBRE - 1;
     const dx = Math.sin(ang), dy = -Math.cos(ang), fov = 0.78 * Math.min(1.25, Math.max(0.85, W / H * 1.02)), rx = -dy * fov, ry = dx * fov;
     const proj = W / 2 / fov, hor = Math.round(H * (o.oriz ?? 0.47) + (o.salto || 0) * R), buio = o.buio || 0;
@@ -362,15 +366,18 @@ export class Vista {
   }
   mostraLato(dt) { // sotto la scena in 3D, sopra gli effetti di sempre
     const { cx, BW: W, BH: H, b, R } = this; b.fill(0); this.scia(dt); this.effetti(dt); const s = this.strato ||= document.createElement('canvas'); if (s.width !== W || s.height !== H) { s.width = W; s.height = H; } s.getContext('2d').putImageData(this.im, 0, 0);
-    cx.imageSmoothingEnabled = false; cx.drawImage(this.lato.cv, 0, 0, W, H); if (this.pieni) { cx.globalCompositeOperation = 'lighter'; for (const [x, y, r, f] of this.aloni) { cx.globalAlpha = f; cx.drawImage(ALONE, (x - r) * R, (y - r) * R, r * 2 * R, r * 2 * R); } cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; }
+    const lc = this.lato.cv, fine = this.lato.stile > 0, cw = fine ? lc.width : W, ch = fine ? lc.height : H; if (this.cv.width !== cw || this.cv.height !== ch) { this.cv.width = cw; this.cv.height = ch; } cx.setTransform(cw / W, 0, 0, ch / H, 0, 0);
+    cx.imageSmoothingEnabled = false; cx.drawImage(lc, 0, 0, W, H); if (this.pieni) { cx.globalCompositeOperation = 'lighter'; for (const [x, y, r, f] of this.aloni) { cx.globalAlpha = f; cx.drawImage(ALONE, (x - r) * R, (y - r) * R, r * 2 * R, r * 2 * R); } cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; }
+    if (this.tre && !this.diLato) for (const [n, x, y, q, f] of this.passeggia.icone) { cx.globalAlpha = f; cx.drawImage(tesseraDi(n), (x - q / 2) * R, (y - q / 2) * R, q * R, q * R); cx.globalAlpha = 1; }
     cx.drawImage(s, 0, 0); const v = this.velo; if (v) { v.t += dt; if (v.t >= v.d) this.velo = null; else { cx.globalAlpha = Math.max(0, Math.min(1, v.su ? v.t / v.su : 1 - v.t / v.d)) * v.f; cx.fillStyle = `rgb(${v.c})`; cx.fillRect(0, 0, W, H); cx.globalAlpha = 1; } }
     if (this.guasto > 0) { this.guasto -= dt; if (!this.quieto) { const q = this.t / 55 | 0; for (let y = 0; y < H;) { const h = Math.min(H - y, R * (2 + (hash(y, q, 1) * 13 | 0))); if (hash(y, q, 2) < 0.5) cx.drawImage(this.cv, 0, y, W, h, ((hash(y, q, 3) - 0.5) * 46 | 0) * R, y, W, h); y += h; } } }
   }
   mostra(dt) {
-    if (this.diLato) this.mostraLato(dt); else this.mostraOcchi(dt);
+    if (this.diLato || this.tre) this.mostraLato(dt); else this.mostraOcchi(dt); const liscia = (this.diLato || this.tre) && AMB[this.zona].stile > 2 ? 'auto' : ''; if (this.cv.style.imageRendering !== liscia) this.cv.style.imageRendering = liscia;
     if (this.scossa > 0 && !this.quieto) { this.scossa = Math.max(0, this.scossa - dt); const q = this.scossa / 220 * this.px * 2.2; this.cv.style.transform = `translate(${(Math.random() - 0.5) * 2 * q}px,${(Math.random() - 0.5) * 2 * q}px)`; } else if (this.cv.style.transform) this.cv.style.transform = '';
   }
   mostraOcchi(dt) {
+    if (this.cv.width !== this.BW || this.cv.height !== this.BH) { this.cv.width = this.BW; this.cv.height = this.BH; }
     this.scia(dt);
     if (this.inLotta) this.compagna(dt); this.gattina(dt); this.effetti(dt); if (this.velo) { this.velo.t += dt; this.vela(); }
     if (this.guasto > 0) { this.guasto -= dt; if (!this.quieto) this.sfarfalla(); }
@@ -382,4 +389,7 @@ export function disegnaSu(cv, f, nome, fr, tinta) { // un ritratto dentro i menu
   const A = ATL[f][nome], F = G?.f[f]; if (!A || !F || !cv.isConnected) return; const R = G.R, w = A[2] * R, h = A[3] * R, sx = A[0] * R + fr * w, sy = A[1] * R; if (cv.width !== w) { cv.width = w; cv.height = h; }
   const x = cv.getContext('2d'), im = x.createImageData(w, h), b = new Uint32Array(im.data.buffer);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = F.a[(sy + j) * F.w + sx + i]; b[j * w + i] = c ? crudi[tinta ? tinta[c] : c] : 0; } x.putImageData(im, 0, 0);
+}
+const tessere = {}; function tesseraDi(n) { // un'icona su una tela sua, per metterla sopra la scena in 3D
+  if (tessere[n]) return tessere[n]; const F = G.f.icone, i = ATL.icone[n], q = 32 * G.R, c = document.createElement('canvas'); c.width = c.height = q; const x = c.getContext('2d'), im = x.createImageData(q, q), b = new Uint32Array(im.data.buffer), X = i % 10 * q, Y = (i / 10 | 0) * q; for (let j = 0; j < q; j++) for (let k = 0; k < q; k++) { const a = F.a[(Y + j) * F.w + X + k]; if (a) b[j * q + k] = crudi[a]; } x.putImageData(im, 0, 0); return tessere[n] = c;
 }

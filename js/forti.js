@@ -2,6 +2,7 @@
 import { FORTI_C } from './campanile.js';
 import { FORTI_I } from './inferno.js';
 import { FORTI_P } from './paradiso.js';
+import { FORTI_R } from './riapertura.js';
 import { FORTI_K } from './coppia_testi.js';
 import { FORTI_S } from './sarta_testi.js';
 import { FORTI_L } from './lampionaio_testi.js';
@@ -28,3 +29,4 @@ Object.assign(FORTI, FORTI_P); // il Paradiso
 Object.assign(FORTI, FORTI_K, FORTI_S);
 Object.assign(FORTI, FORTI_L);
 Object.assign(FORTI, FORTI_Q);
+Object.assign(FORTI, FORTI_R); // la Riapertura

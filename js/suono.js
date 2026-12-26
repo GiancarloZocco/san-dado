@@ -2,6 +2,7 @@
 import { BRANI_C } from './campanile.js';
 import { BRANI_I } from './inferno.js';
 import { BRANI_P } from './paradiso.js';
+import { BRANI_R } from './riapertura.js';
 import { BRANI_K, suoniK } from './coppia_vista.js';
 import { BRANI_S, suoniS } from './sarta_vista.js';
 import { suoniB } from './bivio_vista.js';
@@ -79,6 +80,7 @@ Object.assign(B, BRANI_P); // il Paradiso
 Object.assign(B, BRANI_K, BRANI_S);
 Object.assign(B, BRANI_L);
 Object.assign(B, BRANI_Q);
+Object.assign(B, BRANI_R); // la Riapertura
 for (const k in B) { B[k].id = k; B[k].t = B[k].tema.split('|').map(b => b.trim().split(/\s+/)); }
 B.boss1 = { ...B.cantine, id: 'boss1', bpm: 132, boss: 1 }; B.boss2 = { ...B.grotte, id: 'boss2', bpm: 126, boss: 1, acqua: 0 }; B.boss3 = { ...B.fosse, id: 'boss3', bpm: 128, boss: 1 }; B.boss4 = { ...B.fornace, id: 'boss4', bpm: 138, boss: 1 }; B.boss5 = { ...B.festa, id: 'boss5', bpm: 152, boss: 1 };
 B.attesa = { id: 'attesa', bpm: 60, attesa: 1 };
@@ -116,6 +118,10 @@ function suonaPasso(b, p, t) {
     if (q === 0 && bar % 4 === 0) fruscio({ f: 5200, tipo: 'highpass', q: 0.4, d: 0.7, v: 0.07, t, bus: busM, eco: 0.4 });
   }
   if (b.campane && (q === 0 || (q === 8 && bar % 2) || (bar % 4 === 3 && q === 12))) { const f = hz(grado(a, q === 8 ? '5' : q === 12 ? '3' : '1', 4)); for (const [k, v] of [[0.5, 0.05], [1, 0.1], [1.19, 0.035], [2.01, 0.045], [2.74, 0.022]]) nota({ w: 'sine', f: f * k, d: 2.6 / Math.sqrt(k), v: v * (q ? 0.7 : 1), t, bus: busM, eco: 0.5 }); } // la campana lontana
+  if (b.club) { // cassa dritta, accordi in levare e un tappeto che respira: la stessa canzone, vent'anni dopo
+    const C = b.club; if (q % 4 === 0) nota({ w: 'sine', f: 120, f1: 44, df: 0.07, d: 0.19, v: 0.2 + 0.22 * C, t, bus: busM }); if (q % 4 === 2) fruscio({ f: 9000, tipo: 'highpass', q: 0.4, d: 0.05, v: 0.05 + 0.05 * C, t, bus: busM }); if (C > 0.7 && q % 8 === 4) fruscio({ f: 1700, q: 0.7, d: 0.11, v: 0.13, t, bus: busM, eco: 0.25 });
+    if ([3, 6, 11, 14].includes(q)) for (const i of ACC[a][1]) nota({ w: C > 0.9 ? 'triangle' : 0.5, f: hz(fond(a, 4) + i), d: s * 1.3, v: C > 0.9 ? 0.075 : 0.035, a: 0.005, t, bus: busM, lp: 2600, eco: 0.35 }); if (C > 0.9 && q % 4 === 2) nota({ w: 'sine', f: hz(grado(a, '1', 1)), d: s * 1.7, v: 0.3, t, bus: busM });
+  }
   if (!lotta && !b.boss) return;
   // strato di combattimento: percussioni, arpeggio, tema
   const u = busL, P = b.perc[bar % 4 === 3 ? 1 : 0][q];
@@ -148,6 +154,8 @@ export function scriviBrano(nome, sec, lot) { const b = B[nome]; lotta = lot; bu
 const ora = () => cx.currentTime;
 const arp = (l, w, d, v, st = 0.06, o = {}) => l.forEach((m, i) => nota({ w, f: hz(m), d, v, t: ora() + i * st, eco: 0.35, ...o }));
 const FX = {
+  errore: () => { for (const [m, d] of [[69, 0], [62, 0.11]]) nota({ w: 'triangle', f: hz(m), d: 0.16, v: 0.2, t: ora() + d, eco: 0.2 }); },
+  versione: () => { [67, 74, 79].forEach((m, i) => nota({ w: 'sine', f: hz(m), d: 0.14, v: 0.12, t: ora() + i * 0.045, eco: 0.35 })); },
   ...suoniQ({ nota, fruscio, hz, ora }),
   ...suoniL({ nota, fruscio, hz, ora }),
   ...suoniK({ nota, fruscio, hz, ora }), ...suoniS({ nota, fruscio, hz, ora }), ...suoniB({ nota, fruscio, hz, ora }), ...suoniM({ nota, fruscio, hz, ora }), ...suoniC({ nota, fruscio, hz, ora }),

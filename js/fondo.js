@@ -5,6 +5,7 @@ import { REGOLE } from './regole.js';
 import { mescola } from './caso.js';
 import { RICORDI_C } from './campanile.js';
 import { RICORDI_P } from './paradiso.js';
+import { RICORDI_R } from './riapertura.js';
 
 // Le mosse che si ricorda, divise per dove le ha viste: nemico.mossa
 const RICORDI = [
@@ -13,6 +14,7 @@ const RICORDI = [
   'armatura.affondo monaco.litania ossario.ossa ombra.trafigge ombra.avvolge occhi.fissa occhi.lacrime occhi.sbatte boia.mannaia boia.ceppo boia.affila cera.giro re.scettro re.decreto re.marea re.versa bara.inghiotte verme.morde becchino.terra becchino.doppia giudice.arringa giudice.sentenza giudice.martello pozzo.secchio pozzo.monete impresario.pomodori impresario.clausola bug.crash bug.perdita',
 ].map(s => s.split(' '));
 RICORDI[2].push(...RICORDI_P.split(' ')); // il Paradiso
+RICORDI[2].push(...RICORDI_R.split(' ')); // la Riapertura
 RICORDI[2].push(...RICORDI_C.split(' ')); // il Campanile
 const TUE = ['tua.colpo', 'tua.tecnica', 'tua.mano', 'tua.incanto'], FERMO = new Set(['dif', 'pot', 'cur', 'sot', 'evo', 'car']);
 const nomeTua = (b, a) => { const n = b.def(a)?.n; return typeof n === 'string' ? n : { colpo: 'il tuo Colpo', tecnica: 'la tua Tecnica', mano: 'la tua Mancina', incanto: 'il tuo Incanto' }[a]; };

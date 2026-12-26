@@ -130,7 +130,7 @@ export function iniziaScontro(P, g, sorpresa) {
   const L = g.scena || g.teatro ? {} : LUOGHI[luogo(P)]; // la regola del posto. Nelle stanze segrete non vale
   const T = REGOLE.posti[L.id]?.[g.tipo]; if (T) { k *= T[0]; f *= T[1]; }
   const N = REGOLE.due.nemici[g.tipo]?.[zona(P)] || [1, 1], due = !!radice(P).due; if (due) { k *= g.tipo === 'boss' && g.ids.length < 2 ? N[0] * 1.7 : N[0]; f *= N[1]; const q = REGOLE.due.duri[[...g.ids].sort().join('+')]; if (q) { k *= q; f *= (1 + q) / 2; } }
-  const opz = { tipo: g.tipo, scala: scala * k, morso: morso * f, sorpresa, furia: durezza(P).furia, mente: durezza(P).mente, calore: L.caldo ? 1 : null, banda: L.banda, stal: L.stal, campana: L.campana, vento: L.vento, rata: L.rata, bilancia: L.bilancia };
+  const opz = { tipo: g.tipo, scala: scala * k, morso: morso * f, sorpresa, furia: durezza(P).furia, mente: durezza(P).mente, calore: L.caldo ? 1 : null, banda: L.banda, stal: L.stal, campana: L.campana, vento: L.vento, rata: L.rata, bilancia: L.bilancia, nuovo: L.nuovo };
   if (due) return Lotta.nuova(squadra(P), g.ids, opz).bs[radice(P).davanti]; return Scontro.nuovo(P, g.ids, opz);
 }
 export function monete(P, n) { // con i bonus

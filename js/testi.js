@@ -10,6 +10,7 @@ import { FORME, servono, famiglie, conteggio, chiusa, famDi, CHIAVI } from './fo
 import { GLOSSARIO_C } from './campanile.js';
 import { GLOSSARIO_I } from './inferno.js';
 import { GLOSSARIO_P } from './paradiso.js';
+import { GLOSSARIO_R } from './riapertura.js';
 import { GLOSSARIO_K } from './coppia_testi.js';
 import { GLOSSARIO_S } from './sarta_testi.js';
 import { GLOSSARIO_L } from './lampionaio_testi.js';
@@ -72,6 +73,7 @@ Object.assign(GLOSSARIO, GLOSSARIO_P); // il Paradiso
 Object.assign(GLOSSARIO, GLOSSARIO_K, GLOSSARIO_S);
 Object.assign(GLOSSARIO, GLOSSARIO_L, GLOSSARIO_M);
 Object.assign(GLOSSARIO, GLOSSARIO_Q);
+Object.assign(GLOSSARIO, GLOSSARIO_R); // la Riapertura
 export const INTENTI = { att: ['att', 'Attacca'], buca: ['sangue', 'Attacca, e la Guardia non lo ferma'], forte: ['forte', 'Tira la mossa forte'], dif: ['dif', 'Si difende'], pot: ['pot', 'Si rinforza'], mal: ['mal', 'Ti dà un malanno'], evo: ['evo', 'Chiama aiuto'], car: ['car', 'Prepara un colpo grosso'], cur: ['cur', 'Si cura'], sot: ['sot', 'Si nasconde'], dono: ['fortuna', 'Ti fa un regalo'] };
 // Le parole che contano: colore, simbolo e numero restano attaccati, così si leggono in un'occhiata.
 const REG = [

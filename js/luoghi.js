@@ -2,6 +2,7 @@
 import { LUOGO as CAMPANILE, QUI as SU } from './campanile.js';
 import { LUOGO as INFERNO, QUI as GIU } from './inferno.js';
 import { LUOGO as PARADISO, QUI as CIELO } from './paradiso.js';
+import { LUOGO as RIAPERTURA, QUI as OGGI, nomeP } from './riapertura.js';
 export const LUOGHI = [
   { id: 'cantine', n: 'Le Cantine', d: 'Puzza di vino vecchio e di qualcosa che si muove.', amb: 0, musica: 'cantine', boss: 'boss1', chi: ['botte'] },
   { id: 'grotte', n: 'Le Grotte', giu: 'nelle Grotte', d: 'Le cantine finiscono. Il buio no.', amb: 1, musica: 'grotte', boss: 'boss2', chi: ['talpa'], stal: 1, breve: ['stalattite', 'C\'è sempre una stalattite che sta per cadere. Ogni tua mossa la sposta su qualcun altro.'],
@@ -15,13 +16,14 @@ export const LUOGHI = [
 ];
 LUOGHI[SU] = CAMPANILE; LUOGHI[GIU] = INFERNO;
 LUOGHI[CIELO] = PARADISO;
+LUOGHI[OGGI] = RIAPERTURA;
 export const VECCHIA = [0, 1, 2]; // la strada di chi era già sceso prima che ci fosse il bivio
 export const BIVIO = [3, 4]; // cosa si può scegliere finite le Cantine
 export const SEGUITO = { 3: 1, 4: 2, 1: 2 }; // e dove si finisce dopo
 SEGUITO[4] = SU;
 export const PASSO_BIVIO = 3; // dopo questo piano si sceglie
 export const luogo = P => { const z = Math.floor((P.piano - 1) / 3); return (P.strada || VECCHIA)[z] ?? VECCHIA[z] ?? 0; };
-export const posto = P => LUOGHI[luogo(P)];
+export const posto = P => { const L = LUOGHI[luogo(P)]; return L.piani ? { ...L, ...L.piani[(P.piano - 1) % 3] } : L; }; // un posto può cambiare a ogni piano
 // Due bivi: finite le Cantine (Fornace o Festa), e finita la Fornace (Grotte o Fosse)
 export const scelte = P => P.piano === 3 && !P.strada ? BIVIO : P.piano === 6 && P.strada?.[1] === 3 && P.strada[2] == null ? [1, 2] : null;
 export const alBivio = P => !!scelte(P);
@@ -29,8 +31,9 @@ export const FINE = 9; // qui la cantina è svuotata: si torna su, oppure...
 export function oltre(P) { // ...si va avanti: sotto con un patto in tasca, sopra con un dono. {l: dove, si: si può}
   const su = P.strada?.[2] === SU, l = su ? 7 : GIU, q = P.patti || {}; return { l, su, c: !!LUOGHI[l], si: !!LUOGHI[l] && (su ? q.a : q.d) >= 1 };
 }
-export function vaiOltre(P) { P.strada = [...Array.from({ length: 3 }, (_, z) => (P.strada || VECCHIA)[z] ?? VECCHIA[z]), oltre(P).l]; }
+export const ASCENSORE = OGGI; // dopo il nono piano c'è anche questo: lo prende chiunque
+export function vaiOltre(P, l = oltre(P).l) { P.strada = [...Array.from({ length: 3 }, (_, z) => (P.strada || VECCHIA)[z] ?? VECCHIA[z]), l]; }
 export function prendiStrada(P, l) { if (P.piano === 6) { P.strada = [0, P.strada[1], l]; return; } P.strada = [0, l, l === 3 ? null : SEGUITO[l]]; }
 
 export const inSu = l => l === 6 || l === 7; // sul Campanile e più su si sale
-export const nomePiano = (P, n = P.piano) => { const l = luogo(n === P.piano ? P : { strada: P.strada, piano: n }); return inSu(l) ? `Piano +${n - 6}` : `Piano −${n}`; };
+export const nomePiano = (P, n = P.piano) => { const l = luogo(n === P.piano ? P : { strada: P.strada, piano: n }); return l === OGGI ? nomeP({ piano: n }) : inSu(l) ? `Piano +${n - 6}` : `Piano −${n}`; };

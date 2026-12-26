@@ -8,6 +8,7 @@ import { REGOLE } from './regole.js';
 import { caso, uno } from './caso.js';
 import { spazza } from './campanile.js';
 import { pesa, luceTua, TRABOCCA } from './paradiso.js';
+import { aggiornaMosse, aggiornaLoro } from './riapertura.js';
 import { LEGAMI_K, SUOI_K } from './coppia.js';
 import { LEGAMI_S, SUOI_S } from './sarta.js';
 import { LEGAMI_L, SUOI_L } from './lampionaio.js';
@@ -80,7 +81,7 @@ Object.assign(LEGAMI, LEGAMI_Q); for (const k of SUOI_Q) SUOI.add(k); // la Cust
 const PASSA = {
   madre: 'schiaffo onda', sommelier: 'sciabolata sputa rotea', torchio: 'vinacce mosto', cecita: 'crollo artigli', cristallo: 'raggio schegge', colonia: 'picchiata morso nugolo',
   re: 'marea scettro', giudice: 'condanna martello arringa', pozzo: 'risucchio sputa', servizio: 'zuppiera cocci', pumone: 'morde radici', forno: 'fumo', maestro: 'fortissimo bacchetta ottoni', giostra: 'catene cavalli', fuochi: 'razzo petardi',
-  ostesotto: 'vassoio giro', pressa: 'denti spreme', senzafondo: 'rotola risucchio lingua', campanona: 'rintocco batacchio martello', orologio: 'pendolata lunga corta', temporale: 'tromba grandine', buttafuori: 'spinta sgombera manate', coro: 'petto acuto canone', lampadina: 'ronza',
+  ostesotto: 'vassoio giro', pressa: 'denti spreme', senzafondo: 'rotola risucchio lingua', campanona: 'rintocco batacchio martello', orologio: 'pendolata lunga corta', temporale: 'tromba grandine', buttafuori: 'spinta sgombera manate', coro: 'petto acuto canone', lampadina: 'ronza', aggiorna: 'serve quattro termini', recensore: 'forchetta stronca foto',
 };
 const nomeDi = id => NEMICI[id].n, basso = n => n.replace(/^(Il|Lo|La|I|Gli|Le|L'|Quello)(?=[ A-ZÀ-Ù])/, x => x.toLowerCase()), delDi = id => { const n = basso(nomeDi(id)); for (const [a, b] of [['il ', 'del '], ['lo ', 'dello '], ['la ', 'della '], ['i ', 'dei '], ['gli ', 'degli '], ['le ', 'delle '], ["l'", "dell'"]]) if (n.startsWith(a)) return b + n.slice(a.length); return 'di ' + n; }, mossaDi = (id, k) => { const m = NEMICI[id].mosse[k]; return typeof m.n === 'function' ? m.n(null, null) : m.n; };
 const mosse = { passa: { n: (b, e) => `Prepara «${mossaDi(e.id, e.m.passa)}», ma la dà all'altro`, t: 'car', g: 8 } };
@@ -122,7 +123,7 @@ export class Lotta {
   constructor(o = {}) { Object.assign(this, { foes: [], bs: {}, uid: 0, turno: 1, tipo: 'normale', scala: 1, morso: 1, _tg: 0 }, o); zitta(this, 'ev', []); }
   static nuova(eroi, ids, o = {}) {
     const D = new Lotta({ tipo: o.tipo || 'normale', scala: o.scala || 1, morso: o.morso || 1 });
-    if (o.furia) D._furia = o.furia + 2; if (o.calore != null) D._calore = o.calore; if (o.banda) D._banda = { k: null, fr: [], p: 0, f: 0 }; if (o.stal) D._stal = { i: -1 }; if (o.campana) D._campana = { n: 0 }; if (o.vento) D._vento = { n: 0 }; if (o.rata) D._rata = { a: '', f: 1 }; if (o.bilancia) D._bilancia = { p: 0 };
+    if (o.furia) D._furia = o.furia + 2; if (o.calore != null) D._calore = o.calore; if (o.banda) D._banda = { k: null, fr: [], p: 0, f: 0 }; if (o.stal) D._stal = { i: -1 }; if (o.campana) D._campana = { n: 0 }; if (o.vento) D._vento = { n: 0 }; if (o.rata) D._rata = { a: '', f: 1 }; if (o.bilancia) D._bilancia = { p: 0 }; if (o.nuovo) D.nuovo = 1;
     if (o.tipo === 'boss' && ids.length > 1 && ids.every(id => NEMICI[id].boss)) D.doppio = 1; eroi.forEach((P, k) => D.siede(k, P)); const l = D.vivi(); for (const id of ids) l[0].aggiungi(id, true);
     for (const b of l) { ARMI[b.P.arma.id].ini?.(b); b.chiama('inizioScontro'); if (o.sorpresa === 'mia') b.g.fiatoExtra = 1; }
     D.pianificaTutti(); D.apre(true); if (o.sorpresa === 'loro') { l[0].dici('Vi hanno preso alle spalle!'); for (const b of l) b.fiato = Math.max(1, b.fiato - 1); } return D;
@@ -130,7 +131,7 @@ export class Lotta {
   static riprendi(d, eroi) { const D = new Lotta({ ...d, bs: {} }); for (const k in d.bs) D.siede(+k, eroi[k], d.bs[k]); return D; }
   siede(k, P, dati) {
     if (!dati) P.presta = null; aggancia(P); lega(P); const b = new ScontroD(P); zitta(b, 'L', this); zitta(b, 'muto', 0); b.ev = this.ev; b.k = k; b.foes = this.foes; b.tipo = this.tipo; b.scala = this.scala; b.morso = this.morso;
-    if (dati) { const { foes, ...q } = dati; Object.assign(b, q); } else b.g = { azioni: 0, colpi: 0, topi: 0, eco: [], canna: 0, carica: 0, occhio: 0, corrente: 0, colpiti: 0, mano: 0 };
+    if (dati) { const { foes, ...q } = dati; Object.assign(b, q); } else { b.g = { azioni: 0, colpi: 0, topi: 0, eco: [], canna: 0, carica: 0, occhio: 0, corrente: 0, colpiti: 0, mano: 0 }; if (this.nuovo) b.ver = { colpo: 1, tecnica: 1, mano: 1 }; }
     this.bs[k] = b; return b;
   }
   toJSON() { return { ...this, bs: Object.fromEntries(Object.entries(this.bs).map(([k, b]) => { const { foes, ...q } = b; return [k, q]; })) }; } // i nemici si salvano una volta sola
@@ -174,6 +175,7 @@ export class Lotta {
     for (const b of l) { if (this._vento) spazza(b); b.chiama('fineTurno'); if (!b.fine) b.morsi(); if (this.fine) return; }
     (l.find(b => b.P._h.restaBrucia || b.P._h.bruciato) || a).scatta(); if (this.fine) return;
     if (this._bilancia) { const p = Math.abs(this._bilancia.p), chi = l.find(b => b.f.azioni > 0) || a; pesa(chi); if (chi.f.pari) for (const b of l) b.f.pari = 1; if (p >= TRABOCCA && chi.f.azioni > 0) for (const b of l) if (b !== chi) b.subisci(luceTua(b), null); if (this.fine) return; }
+    if (this.nuovo) { for (const b of l) aggiornaMosse(b); aggiornaLoro(l.find(b => b.k === this.ora) || a); }
     l = this.vivi(); if (this._stal && l.length) { (l.find(b => b.k === this.ora) || l[0]).crolla(); if (this.fine) return; }
     l = this.vivi(); if (this._campana?.n === 3 && l.length) { l.sort((x, y) => x.P.hp / x.P.hpMax - y.P.hp / y.P.hpMax)[0].rintocca(); if (this.fine) return; }
     l = this.vivi(); if (this._calore != null && l.length) { l[0].scalda(1); if (this._calore >= 6 && !this.foes.some(e => e.hp > 0 && NEMICI[e.id].mangia)) { l[0].apreForno(); if (!this.fine) for (const b of l.slice(1)) b.subisci(Math.round(5 * b.morso), null); } if (this.fine) return; }

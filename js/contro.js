@@ -9,6 +9,7 @@ import { conteggio } from './forme.js';
 import { GUSTI_C } from './campanile.js';
 import { GUSTI_I } from './inferno.js';
 import { GUSTI_P } from './paradiso.js';
+import { GUSTI_R } from './riapertura.js';
 import { CONTRO_K } from './coppia.js';
 import { GUSTI_K } from './coppia_testi.js';
 import { CONTRO_S } from './sarta.js';
@@ -66,6 +67,7 @@ for (const k in GUSTI_P) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + GUSTI_P[k
 for (const G of [GUSTI_K, GUSTI_S]) for (const k in G) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + G[k];
 for (const k in GUSTI_L) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + GUSTI_L[k];
 for (const k in GUSTI_Q) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + GUSTI_Q[k];
+for (const k in GUSTI_R) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + GUSTI_R[k]; // la Riapertura
 const GUSTO = {}; for (const id in GUSTI) for (const n of GUSTI[id].split(' ')) (GUSTO[n] ||= {})[id] = 1;
 export const carte = e => { const l = []; for (const k in e.m) if (k.startsWith('c_') && CONTRO[k.slice(2)]) l.push([k.slice(2), e.m[k]]); return l; }; // [quale, quante volte può ancora usarla]
 export const restano = e => carte(e).reduce((s, x) => s + x[1], 0);

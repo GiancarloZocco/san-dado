@@ -10,6 +10,7 @@ import { FORTI } from './forti.js';
 import { SCELTE_C, FERMI_C } from './campanile.js';
 import { SCELTE_I, FERMI_I } from './inferno.js';
 import { SCELTE_P, FERMI_P } from './paradiso.js';
+import { SCELTE_R, FERMI_R } from './riapertura.js';
 import { SCELTE_K } from './coppia_testi.js';
 import { SCELTE_S } from './sarta_testi.js';
 import { SCELTE_L } from './lampionaio_testi.js';
@@ -41,6 +42,7 @@ Object.assign(SCELTE, SCELTE_P); // il Paradiso
 Object.assign(SCELTE, SCELTE_K, SCELTE_S);
 Object.assign(SCELTE, SCELTE_L);
 Object.assign(SCELTE, SCELTE_Q);
+Object.assign(SCELTE, SCELTE_R); // la Riapertura
 for (const k in SCELTE) if (typeof SCELTE[k] === 'string') SCELTE[k] = SCELTE[k].split(' ');
 conosci(NEMICI, SCELTE); // la Custode deve sapere chi può fare cosa
 const SUE = {}; for (const k in SCELTE) SUE[k] = SCELTE[k].map(x => typeof x === 'string' ? x : x[0]);
@@ -63,6 +65,7 @@ const IMPARA = ['x_buca', 'x_varco', 'x_scarta', 'x_copre', 'x_finta'];
 const NON_IMPARA = new Set(['larva', 'pepita', 'aceto', 'lapide', 'pumo', 'giostra', 'capasone', 'riffa', 'pignata', 'trappola', 'palloncino', 'ghiro', 'fondo']); // questi vivono della loro regola
 for (const k of [...FERMI_C, ...FERMI_I]) NON_IMPARA.add(k);
 for (const k of FERMI_P) NON_IMPARA.add(k);
+for (const k of FERMI_R) NON_IMPARA.add(k);
 const imparate = (b, e) => NON_IMPARA.has(e.id) || !SCELTE[e.id] ? [] : ['x_buca', 'x_varco', 'x_scarta', ...(soli(b, e) ? [] : ['x_copre']), ...(b.st.debole > 0 ? [] : ['x_finta'])];
 const LENTE = new Set(['sot', 'car', 'evo', 'cur', 'dif', 'pot']); // due di queste di fila no
 

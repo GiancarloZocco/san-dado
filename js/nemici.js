@@ -3,6 +3,7 @@ import { malanni } from './vie.js';
 import { NEMICI_C, GRUPPI_C, ELITE_C, BOSS_C, QUI as CAMPANILE } from './campanile.js';
 import { NEMICI_I, GRUPPI_I, ELITE_I, BOSS_I, QUI as INFERNO } from './inferno.js';
 import { NEMICI_P, GRUPPI_P, ELITE_P, BOSS_P, QUI as PARADISO } from './paradiso.js';
+import { NEMICI_R, GRUPPI_R, ELITE_R, BOSS_R, QUI as RIAPERTURA } from './riapertura.js';
 import { NEMICI_K } from './coppia_testi.js';
 import { NEMICI_S } from './sarta_testi.js';
 import { NEMICI_L } from './lampionaio_testi.js';
@@ -653,6 +654,7 @@ Object.assign(NEMICI, NEMICI_P);
 Object.assign(NEMICI, NEMICI_K, NEMICI_S);
 Object.assign(NEMICI, NEMICI_L);
 Object.assign(NEMICI, NEMICI_Q);
+Object.assign(NEMICI, NEMICI_R);
 for (const k in NEMICI) NEMICI[k].id = k;
 
 // Gruppi per ambiente: [nemici, peso, piano minimo dentro l'ambiente (0 o 1)]
@@ -687,3 +689,4 @@ export const BOSS = [['madre', 'sommelier', 'torchio'], ['cecita', 'cristallo', 
 GRUPPI[INFERNO] = GRUPPI_I; ELITE[INFERNO] = ELITE_I; BOSS[INFERNO] = BOSS_I;
 GRUPPI[CAMPANILE] = GRUPPI_C; ELITE[CAMPANILE] = ELITE_C; BOSS[CAMPANILE] = BOSS_C;
 GRUPPI[PARADISO] = GRUPPI_P; ELITE[PARADISO] = ELITE_P; BOSS[PARADISO] = BOSS_P;
+GRUPPI[RIAPERTURA] = GRUPPI_R; ELITE[RIAPERTURA] = ELITE_R; BOSS[RIAPERTURA] = BOSS_R;

@@ -5,6 +5,7 @@ import { ARMI } from './armi.js';
 import { INDOLI_C } from './campanile.js';
 import { INDOLI_I } from './inferno.js';
 import { INDOLI_P } from './paradiso.js';
+import { INDOLI_R } from './riapertura.js';
 import { INDOLI_K } from './coppia_testi.js';
 import { INDOLI_S } from './sarta_testi.js';
 import { INDOLI_L } from './lampionaio_testi.js';
@@ -26,6 +27,7 @@ for (const k in INDOLI_P) CHI[k] = (CHI[k] ? CHI[k] + ' ' : '') + INDOLI_P[k]; /
 for (const I of [INDOLI_K, INDOLI_S]) for (const k in I) CHI[k] = (CHI[k] ? CHI[k] + ' ' : '') + I[k];
 for (const k in INDOLI_L) CHI[k] = (CHI[k] ? CHI[k] + ' ' : '') + INDOLI_L[k];
 for (const k in INDOLI_Q) CHI[k] = (CHI[k] ? CHI[k] + ' ' : '') + INDOLI_Q[k];
+for (const k in INDOLI_R) CHI[k] = (CHI[k] ? CHI[k] + ' ' : '') + INDOLI_R[k]; // la Riapertura
 const DI = {}; for (const k in CHI) for (const id of CHI[k].split(' ')) DI[id] = k;
 export const indole = id => DI[id] || 'morde';
 const L = b => 1 + 0.25 * (b.P.arma.lv || 0); // cresce con l'arma, senza arrotondare a ogni pennellata

@@ -14,6 +14,7 @@ import { REGOLE } from './regole.js';
 import { incontri as delCampanile } from './campanile.js';
 import { incontriI } from './inferno.js';
 import { incontriP } from './paradiso.js';
+import { incontriR } from './riapertura.js';
 import { EVENTI_K } from './coppia_testi.js';
 import { EVENTI_S } from './sarta_testi.js';
 import { EVENTI_L } from './lampionaio_testi.js';
@@ -241,6 +242,7 @@ Object.assign(EVENTI, incontriP({ caso, intero, male, quale }));
 Object.assign(EVENTI, EVENTI_K, EVENTI_S);
 Object.assign(EVENTI, EVENTI_L);
 Object.assign(EVENTI, EVENTI_Q);
+Object.assign(EVENTI, incontriR({ caso, intero, male, quale }));
 export function scegliEvento(P) {
   P.evFatti = P.evFatti || [];
   const z = zona(P), l = luogo(P), chi = P.chi || 'garzone', tutti = Object.keys(EVENTI).filter(e => !EVENTI[e].mai && (EVENTI[e].dove == null || EVENTI[e].dove === l) && (!EVENTI[e].solo || EVENTI[e].solo === chi) && !EVENTI[e].stanza);

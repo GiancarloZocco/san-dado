@@ -1,6 +1,6 @@
 // TUTTI I NUMERI DEL BILANCIAMENTO, in un posto solo. Per ritoccare la difficoltà o i premi si cambia questo file e basta.
 // Prova una variante senza toccarlo:  cd prova/scena && node curva.mjs 60 - garzone,zolfo "exp.normale=12 livello.vita=3"
-export const VERSIONE = '26 dicembre, 15:03'; // si legge in fondo alle Impostazioni e nella stanza di prova
+export const VERSIONE = '26 dicembre, 15:49'; // si legge in fondo alle Impostazioni e nella stanza di prova
 export const REGOLE = {
   // i piani: quanti scontri ci sono per forza fino alle scale e quanti in tutto (primo e secondo piano di ogni posto), quanti prima del boss, quanto è lunga la strada (passaggi)
   piano: { minimo: [3, 4], tutto: [5, 6], primaDelBoss: 2, lung: [8, 11] },
@@ -94,7 +94,7 @@ export const REGOLE = {
   // monete: da, a, in più per ogni giro di tre piani
   oro: { normale: [9, 14, 3], elite: [26, 34, 5], boss: [60, 60, 15] },
   // ritocchi per posto, sopra a quelli per piano: [vita, danni] di normali, duri e boss
-  posti: { paradiso: { normale: [2.2, 1.25], elite: [2.2, 1.25], boss: [2.1, 1.02] }, campanile: { normale: [1.12, 1.12], elite: [1.24, 1.2], boss: [1.08, 1.06] }, inferno: { normale: [2.2, 1.25], elite: [2.2, 1.25], boss: [2.1, 1.02] } },
+  posti: { riapertura: { normale: [2.35, 1.38], elite: [2.35, 1.38], boss: [2.35, 1.14] }, paradiso: { normale: [2.2, 1.25], elite: [2.2, 1.25], boss: [2.1, 1.02] }, campanile: { normale: [1.12, 1.12], elite: [1.24, 1.2], boss: [1.08, 1.06] }, inferno: { normale: [2.2, 1.25], elite: [2.2, 1.25], boss: [2.1, 1.02] } },
   // vita (hp) e danni (mo) dei nemici, piano per piano
   tara: {
     normale: { hp: [1.87, 2.46, 0, 4.2, 5.25, 0, 9, 10.8, 0, 12.6, 14.2, 0], mo: [1.2, 1.47, 0, 1.83, 2.09, 0, 3.03, 3.55, 0, 3.8, 4.2, 0] },

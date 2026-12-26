@@ -3,6 +3,7 @@ import { NEMICI } from './nemici.js';
 import { PEZZI_C } from './campanile.js';
 import { PEZZI_I } from './inferno.js';
 import { PEZZI_P } from './paradiso.js';
+import { PEZZI_R } from './riapertura.js';
 import { PEZZI_K } from './coppia_testi.js';
 import { PEZZI_S } from './sarta_testi.js';
 import { PEZZI_L } from './lampionaio_testi.js';
@@ -115,3 +116,4 @@ export function monta(P, id, via) {
 }
 Object.assign(PEZZI, PEZZI_C, PEZZI_I); // il Campanile e l'Inferno
 Object.assign(PEZZI, PEZZI_P); // il Paradiso
+Object.assign(PEZZI, PEZZI_R); // la Riapertura

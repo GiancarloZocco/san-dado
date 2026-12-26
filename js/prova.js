@@ -23,6 +23,7 @@ import { patti } from './patti.js';
 import { QUI as CAMPANILE } from './campanile.js';
 import { QUI as INFERNO } from './inferno.js';
 import { QUI as PARADISO } from './paradiso.js';
+import { QUI as RIAPERTURA } from './riapertura.js';
 
 // Attrezza qualcuno come chi arriva davvero a quel piano, con le cose che stanno bene insieme. A parità di personaggio, piano e nemico è sempre uguale: così le prove si confrontano.
 const PUNTA = { garzone: 'brace', diva: 'sete', dottore: 'bottaio', zolfo: 'brina', ctrlz: 'lampo', tempera: 'muffa', lampionaio: 'brace', custode: 'bottaio', cartomante: 'topo', astrologo: 'lampo', sarta: 'bottaio' };
@@ -65,6 +66,8 @@ export function apri(gioco, salva) {
     traguardo: ['La fine del piano 9', 'Con il personaggio che hai scelto: il boss è battuto. Si torna su, o si scende all\'Inferno', () => { S.P = attrezza(G.nuovaPartita(S.M, { seme: fisso(S.M.chi, 'traguardo') }), 9, [0, 3, 1]); S.P.giaVinta = 1; S.P.battuto = 'cecita'; patti(S.P).d = 1; for (const g of S.P.mappa.guardie) g.fatta = 1; davanti('scale'); }],
     campanile: ['Sali sul Campanile', 'Piano 7, già attrezzato, con il personaggio che hai scelto: il vento, i nemici e gli incontri di lassù', () => { S.P = attrezza(G.nuovaPartita(S.M, { seme: fisso(S.M.chi, 'campanile') }), 7, [0, 4, CAMPANILE]); entra(true); }],
     paradiso: ['Sali in Paradiso', 'Piano 10, già attrezzato e con due doni degli angeli: la bilancia, i nemici e gli incontri di lassù', () => { S.P = attrezza(G.nuovaPartita(S.M, { seme: fisso(S.M.chi, 'paradiso') }), 10, [0, 4, CAMPANILE, PARADISO]); S.P.giaVinta = 1; S.P.battuto = 'orologio'; patti(S.P).a = 2; entra(true); }],
+    ascensore: ['Prendi l\'ascensore', 'Piano 1994 della Riapertura, già attrezzato, con il personaggio che hai scelto. La grafica migliora a ogni piano', () => { S.P = attrezza(G.nuovaPartita(S.M, { seme: fisso(S.M.chi, 'riapertura') }), 10, [0, 3, 1, RIAPERTURA]); S.P.giaVinta = 1; S.P.battuto = 'cecita'; entra(true); }],
+    oggi: ['L\'ultimo piano dell\'ascensore', 'Piano Oggi, già attrezzato: la grafica nuova, e in fondo il boss', () => { S.P = attrezza(G.nuovaPartita(S.M, { seme: fisso(S.M.chi, 'oggi') }), 12, [0, 3, 1, RIAPERTURA]); S.P.giaVinta = 1; S.P.battuto = 'cecita'; entra(true); }],
     forma: ['A un passo dalla mutazione', 'Piano 2, con il garzone: hai già tre cose di Fuoco. Batti il primo nemico, prendi la quarta e scegli la strada: Tizzone o Forno a legna', () => {
       const P = garzone(2); P.doni = []; P.cimeli = []; P.forme = []; P.appena = []; P.incanto = null; P.punta = null; P.spiriti = ['brace', ...P.spiriti.filter(s => s !== 'brace')].slice(0, 5);
       for (const o of [{ k: 'dono', id: 'brace_colpo', r: 1 }, { k: 'dono', id: 'brace_1', r: 1 }, { k: 'cimelio', id: 'polvere' }]) G.applica(P, o);
@@ -105,7 +108,7 @@ export function apri(gioco, salva) {
   azioni.spoglia = () => { const P = S.P; P.doni = []; P.cimeli = []; P.forme = []; P.appena = []; aggancia(P); ripassa(); veste(); };
   azioni.cosi = () => { const P = S.P; P.sospeso = P.scontro = null; P.hp = P.hpMax; G.entraPiano(P); aggancia(P); entra(true); };
   azioni.provaNemici = () => { // tutti in fila, un tocco e sei lì davanti
-    const T = [0, 3, 1, 4, 2].concat(CAMPANILE, INFERNO, PARADISO).map(l => [LUOGHI[l].n, l]), bot = id => `<button data-a="provaNemico:${id}" aria-label="${NEMICI[id].n}"><canvas width="${ATL.nemici[id][2]}" height="${ATL.nemici[id][3]}" data-n="${id}" style="max-width:56px;max-height:56px"></canvas></button>`;
+    const T = [0, 3, 1, 4, 2].concat(CAMPANILE, INFERNO, PARADISO, RIAPERTURA).map(l => [LUOGHI[l].n, l]), bot = id => `<button data-a="provaNemico:${id}" aria-label="${NEMICI[id].n}"><canvas width="${ATL.nemici[id][2]}" height="${ATL.nemici[id][3]}" data-n="${id}" style="max-width:56px;max-height:56px"></canvas></button>`;
     foglio(`<h2>Chi affronti?</h2><p class="nota">La difficoltà è quella che hai scelto. A Feccia i nemici ragionano.</p><h3>In fondo a tutto</h3><div class="griglia">${bot('fondo')}</div>${T.map(([n, z]) => `<h3>${n}</h3><p class="nota">Boss e nemici duri</p><div class="griglia">${[...BOSS[z], ...new Set(ELITE[z].flat())].map(bot).join('')}</div><p class="nota">Gli altri</p><div class="griglia">${[...new Set(GRUPPI[z].flatMap(g => g[0]))].map(bot).join('')}</div>`).join('')}<div class="piede"><button class="tasto piano" data-a="prova">Indietro</button></div>`);
     document.querySelectorAll('#foglio canvas[data-n]').forEach(c => disegnaSu(c, 'nemici', c.dataset.n, 0));
   };
@@ -113,7 +116,7 @@ export function apri(gioco, salva) {
     if (id === 'fondo') { S.M.diff = REGOLE.difficolta.length - 1; S.P = attrezza(G.nuovaPartita(S.M, { seme: fisso(S.M.chi, id) }), 9, [0, 3, 1]); entra(false); return combatti({ ids: ['fondo'], tipo: 'boss', premio: { t: 'boss' }, x: -9, y: -9 }); }
     const z = LUOGHI.findIndex((L, z) => [...BOSS[z], ...ELITE[z].flat(), ...GRUPPI[z].flatMap(g => g[0])].includes(id)), tipo = BOSS[z].includes(id) ? 'boss' : ELITE[z].flat().includes(id) ? 'elite' : 'normale';
     const ids = tipo === 'boss' ? [id] : tipo === 'elite' ? ELITE[z].find(l => l.includes(id)) : GRUPPI[z].map(g => g[0]).filter(l => l.includes(id)).sort((a, b) => new Set(a).size - new Set(b).size || b.length - a.length)[0];
-    S.P = attrezza(G.nuovaPartita(S.M, { seme: fisso(S.M.chi, id) }), (z === 0 ? 0 : z === INFERNO || z === PARADISO ? 9 : z >= 3 && z < 5 ? 3 : 6) + (tipo === 'boss' ? 3 : 2), z === CAMPANILE ? [0, 4, z] : z === INFERNO ? [0, 3, 1, z] : z === PARADISO ? [0, 4, CAMPANILE, z] : z ? [0, z >= 3 ? z : z === 1 ? 3 : 4, z >= 3 ? SEGUITO[z] : z] : null); entra(false); combatti({ ids: [...ids], tipo, premio: { t: { boss: 'boss', elite: 'modifica' }[tipo] || 'exp' }, x: -9, y: -9 });
+    S.P = attrezza(G.nuovaPartita(S.M, { seme: fisso(S.M.chi, id) }), (z === 0 ? 0 : z === INFERNO || z === PARADISO || z === RIAPERTURA ? 9 : z >= 3 && z < 5 ? 3 : 6) + (tipo === 'boss' ? 3 : 2), z === CAMPANILE ? [0, 4, z] : z === INFERNO ? [0, 3, 1, z] : z === PARADISO ? [0, 4, CAMPANILE, z] : z === RIAPERTURA ? [0, 3, 1, z] : z ? [0, z >= 3 ? z : z === 1 ? 3 : 4, z >= 3 ? SEGUITO[z] : z] : null); entra(false); combatti({ ids: [...ids], tipo, premio: { t: { boss: 'boss', elite: 'modifica' }[tipo] || 'exp' }, x: -9, y: -9 });
   };
   azioni.esciProva = () => { const d = salva.esciProva(); S.M = d.M; prendiPartita(d.P); S.frase = null; S.foglio = null; vai(); };
   azioni.prova();

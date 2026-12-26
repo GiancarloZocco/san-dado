@@ -2,6 +2,7 @@
 import { TITOLI_C, FINI_C, DOPO_C } from './campanile.js';
 import { TITOLI_I, FINI_I, DOPO_I } from './inferno.js';
 import { TITOLI_P, FINI_P, DOPO_P } from './paradiso.js';
+import { TITOLI_R, FINI_R, DOPO_R } from './riapertura.js';
 import { VOCI_K } from './coppia_testi.js';
 import { VOCI_S } from './sarta_testi.js';
 import { VOCI_L } from './lampionaio_testi.js';
@@ -142,3 +143,5 @@ Object.assign(VOCI, VOCI_K, VOCI_S); // la Cartomante e l'Astrologo
 Object.assign(VOCI, VOCI_L); // il Lampionaio
 for (const k in VOCI_M) if (VOCI[k]) Object.assign(VOCI[k].spiriti ||= {}, VOCI_M[k]); // la Pioggia e il Vento
 Object.assign(VOCI, VOCI_Q); // la Custode delle Chiavi
+for (const k in FINI_R) if (VOCI[k]) Object.assign(VOCI[k].fini, FINI_R[k]); // la Riapertura
+Object.assign(OSTE.titoli, TITOLI_R); Object.assign(OSTE.fini, FINI_R.oste); Object.assign(OSTE.dopo, DOPO_R);
