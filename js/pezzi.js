@@ -6,6 +6,7 @@ import { PEZZI_P } from './paradiso.js';
 import { PEZZI_K } from './coppia_testi.js';
 import { PEZZI_S } from './sarta_testi.js';
 import { PEZZI_L } from './lampionaio_testi.js';
+import { PEZZI_Q } from './custode_testi.js';
 const D = { f: 'dono' }, z = P => Math.floor(((P?.piano || 1) - 1) / 3);
 export const PEZZI = {
   serie: { n: 'Braccio di serie', d: 'Quello con cui è nato. Più o meno.', t: 'I tuoi Colpi fanno +1 danno a ogni pugno.', h: { danno: (b, v, n, i, o) => o.f === 'colpo' ? n + 1 : n } },
@@ -95,6 +96,7 @@ export const PEZZI = {
 };
 Object.assign(PEZZI, PEZZI_K, PEZZI_S);
 Object.assign(PEZZI, PEZZI_L);
+Object.assign(PEZZI, PEZZI_Q);
 for (const k in PEZZI) PEZZI[k].id = k;
 export const posti = P => 2 + z(P) + (P.cimeli.includes('gancio') ? 1 : 0) + (P.ruolo === 'meccanico' ? 1 : 0); // quanti se ne possono montare
 export const accesi = b => [...(b.P.innesti || []), ...(b.P.presta || [])].filter(id => !(b.g.spenti || []).includes(id));

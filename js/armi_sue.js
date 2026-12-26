@@ -9,6 +9,7 @@ import { PIENA, INDOLI, indole, forza as forzaCrea, futura, dipingi, anima, agis
 import { ARMI_K } from './coppia.js';
 import { ARMI_S } from './sarta.js';
 import { ARMI_L } from './lampionaio.js';
+import { ARMI_Q } from './custode.js';
 const C = { f: 'colpo' }, T = { f: 'tecnica' }, D = { f: 'dono' }, A = (b, n) => b ? b.a(n) : Math.round(n), al = v => (/^(8|11$)/.test(v) ? 'all\'' : 'al ') + v;
 
 // Le due mosse che i pittori hanno in comune
@@ -358,3 +359,4 @@ export const SUE = {
 };
 Object.assign(SUE, ARMI_K, ARMI_S); // la Cartomante e l'Astrologo
 Object.assign(SUE, ARMI_L); // il Lampionaio
+Object.assign(SUE, ARMI_Q); // la Custode delle Chiavi

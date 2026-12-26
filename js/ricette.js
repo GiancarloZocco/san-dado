@@ -71,7 +71,7 @@ export function lancia(b, i, o = {}) { // parte la ricetta di quello che c'è de
   const dentro = b.inEco && !o.k ? b.g.ultimaR || '' : o.k || b.g.bec || ''; if (!dentro) return; const k = chiave(dentro.slice(0, 3)), extra = dentro.slice(3), R = RICETTE[k];
   if (!o.k && !b.inEco) { b.g.ultimaR = dentro; b.g.bec = o.resta ? dentro.slice(-1) : ''; }
   const f0 = b.g.forte || 1, prima = maiLanciata(b, k), nuova = !conosce(b, k); if (nuova) b.P.note = [...(b.P.note || []), k]; const L = b.P.lanciate || []; if (!L.includes(k)) b.P.lanciate = [...L, k];
-  b.evento({ t: 'ricetta', k, nuova: nuova ? 1 : 0, n: R.n, prima: prima ? 1 : 0 }); if (!o.k) { b.g.forte = f0 * (prima ? PRIMA : 1) * (1 + (b.g.polvere || 0)); b.g.polvere = 0; } b.evento(nota(b)); R.fa(b, b.ok(i)); if (extra && !b.fine) RICETTE[extra].fa(b, b.ok(i)); if (!o.k) b.g.forte = f0;
+  b.evento({ t: 'ricetta', k, nuova: nuova ? 1 : 0, n: R.n, prima: prima ? 1 : 0 }); if (!o.k) { b.g.forte = f0 * (prima ? PRIMA : 1) * (1 + (b.g.polvere || 0)); b.g.polvere = 0; } b.evento(nota(b)); b.f.ricetta = (b.f.ricetta || 0) + 1; R.fa(b, b.ok(i)); if (extra && !b.fine) RICETTE[extra].fa(b, b.ok(i)); b.f.ricetta--; if (!o.k) b.g.forte = f0;
   if (!o.k || o.vera) { b.chiama('lanciata', k, dentro.length); if (!b.inEco) b.g.forte = 1; }
 }
 export function mostra(b, i, dentro) { // i numeri per la carta: solo se la ricetta è già scritta nel ricettario

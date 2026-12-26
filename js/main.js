@@ -41,6 +41,8 @@ import * as suono from './suono.js';
 import { PESI, TRABOCCA, luceLoro, luceTua } from './paradiso.js';
 import { portaVento } from './meteo.js';
 import { maestriaVista } from './maestria_vista.js';
+import { conLei } from './custode.js';
+import { chiuseHtml, portePiu } from './custode_vista.js';
 
 const $ = s => document.querySelector(s), el = { gioco: $('#gioco'), alto: $('#alto'), scena: $('#scena'), cv: $('#cv'), sopra: $('#sopra'), mini: $('#mini'), miniCv: $('#miniCv'), riga: $('#riga'), sotto: $('#sotto'), foglio: $('#foglio') };
 const S = { stato: 'carica', M: null, P: null, b: null, g: null, vis: null, cam: { x: 0, y: 0, a: 0 }, mov: null, occupato: false, fretta: false, tg: 0, ritratti: [], passi: null };
@@ -160,6 +162,7 @@ const SCENE = {
   stoffe: { m: stanzone(['stoffe', 'sipario', 'stoffe', 'sipario', 'stoffe'], [{ x: 1.95, y: 1.9, t: 'altare', ev: 'macchina' }], [{ x: 2, y: 2, d: 0 }, { x: 4, y: 2, d: 0 }, { x: 1, y: 4, d: 3 }, { x: 5, y: 4, d: 1 }]), zona: 17, musica: 'stoffe', fx: 'cucito' },
   pozzofondo: { m: stanzone(['roccia', 'roccia2', 'roccia', 'roccia2', 'roccia'], [{ x: 1.95, y: 1.9, t: 'altare', ev: 'fondopozzo' }], [{ x: 1, y: 4, d: 3 }, { x: 5, y: 4, d: 1 }]), zona: 16, musica: 'pozzofondo', fx: 'cadente' },
   viabuia: { m: stanzone(['mattoni', 'mattoni3', 'mattoni', 'mattoni2', 'mattoni4'], [{ x: 1.95, y: 1.9, t: 'altare', ev: 'viaspenta' }], [{ x: 2, y: 2, d: 0 }]), zona: 31, musica: 'viabuia', fx: 'lume' },
+  corridoione: { m: stanzone(['porta', 'porta', 'porta', 'porta', 'porta'], [{ x: 1.95, y: 1.9, t: 'altare', ev: 'portachiusa' }], [{ x: 2, y: 2, d: 0 }, { x: 4, y: 2, d: 0 }, { x: 1, y: 4, d: 3 }, { x: 5, y: 4, d: 1 }]), zona: 32, musica: 'corridoione', fx: 'mandata' },
   sala: { m: stanzone(['barattoli', 'piastrelle', 'piastrelle', 'piastrelle', 'barattoli'], [{ x: 1.95, y: 1.85, t: 'lettino' }], [{ x: 2, y: 2, d: 0 }, { x: 4, y: 2, d: 0 }, { x: 1, y: 4, d: 3 }, { x: 5, y: 4, d: 1 }]), zona: 5, musica: 'sala', fx: 'sega' },
 };
 const scenaDi = g => g && SCENE[g.scena || (g.teatro ? 'teatro' : '')];
@@ -305,7 +308,7 @@ azioni.porte = () => {
   const P = S.P, q = patti(P), [r, b] = ago(P), f = P.fioretto, giri = q.log.slice(-7).reverse();
   foglio(`<h2>Le porte</h2><p>Batti chi sorveglia le scale, e può aprirsi una porta. Una sola: quale, lo decide quello che fai.</p><div class="due"><div class="r">${ritratto('mondo', 'ev_portarossa', 1.5)}<b>${r}%</b><small>Rossa</small></div><div class="b">${ritratto('mondo', 'ev_portabianca', 1.5)}<b>${b}%</b><small>${q.d ? 'Chiusa' : 'Bianca'}</small></div></div>
   ${f ? `<p class="fiore">${ico(f.id, 32)}<span><b>Fioretto${f.piano > P.piano ? ' per il prossimo piano' : ''}.</b> ${esc(FIORETTI[f.k].n)}. Se lo rompi si riprendono ${esc(CIMELI[f.id].n)}.</span></p>` : ''}
-  ${giri.length ? `<h3>Cosa le ha mosse</h3><div class="giri">${giri.map(([a, c, t]) => `<div><span>${esc(t)}</span>${chipAgo(P, [a, c])}</div>`).join('')}</div>` : ''}
+  ${portePiu(P)}${giri.length ? `<h3>Cosa le ha mosse</h3><div class="giri">${giri.map(([a, c, t]) => `<div><span>${esc(t)}</span>${chipAgo(P, [a, c])}</div>`).join('')}</div>` : ''}
   <h3 class="r">Dietro la rossa</h3><p>C'è il Ragioniere: tre cose molto forti, da pagare in vita massima. Sale se vinci uno scontro senza un graffio, se rubi, se finisci chi si arrende.</p>
   <h3 class="b">Dietro la bianca</h3><p>${q.d ? 'Hai firmato con il diavolo: per questa discesa gli angeli non aprono più.' : 'C\'è il Turnista: una cosa forte, gratis. In cambio fai un fioretto, cioè una regola che vale per un piano. Sale se aiuti, liberi, risparmi, fai l\'elemosina, e se dici di no al diavolo. Dopo un patto col diavolo non si apre più.'}</p>
   <p class="nota">Con tre patti del diavolo, o due regali degli angeli, ti trasformi. E battuto il boss del nono piano, chi ha firmato almeno un patto può scendere ancora.</p><div class="piede"><button class="tasto piano" data-a="chiudi">Chiudi</button></div>`);
@@ -418,7 +421,7 @@ const COLM = { forziere: '#fbc447', fontana: '#7df9ff', mercante: '#9db650', arr
 function disegnaMappa(cv, k, F) { // F: solo una finestra intorno a te, larga e alta così (sul telefono i piani grandi non ci stanno)
   const P = S.P, m = P.mappa, W = F ? Math.min(F[0], m.w) : m.w, H = F ? Math.min(F[1], m.h) : m.h; cv.width = W * k; cv.height = H * k; const x = cv.getContext('2d'); x.fillStyle = '#0a060e'; x.fillRect(0, 0, cv.width, cv.height);
   if (F) x.translate(-k * Math.max(0, Math.min(m.w - W, P.pos.x - (W >> 1))), -k * Math.max(0, Math.min(m.h - H, P.pos.y - (H >> 1))));
-  for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { if (!m.visto[j * m.w + i]) continue; const c = m.c[j * m.w + i]; x.fillStyle = c === 0 ? '#6b4a50' : c === 2 && P.cimeli.includes('talpa') ? '#8a6a3a' : '#241830'; x.fillRect(i * k, j * k, k, k); }
+  for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { if (!m.visto[j * m.w + i]) continue; const c = m.c[j * m.w + i]; x.fillStyle = c === 0 ? '#6b4a50' : c === 2 && (conLei(P) || P.cimeli.includes('talpa')) ? '#8a6a3a' : '#241830'; x.fillRect(i * k, j * k, k, k); }
   const v = o => m.visto[o.y * m.w + o.x], q = Math.max(2, Math.round(k * 0.66)), of = (k - q) / 2 | 0;
   for (const c of m.cose) if (!c.via && v(c) && COLM[c.t]) { x.fillStyle = c.t === 'porta' && c.v === 'a' ? '#fff' : COLM[c.t]; x.fillRect(c.x * k + of, c.y * k + of, q, q); }
   for (const g of m.guardie) if (!g.fatta && v(g)) { x.fillStyle = g.tipo === 'boss' ? '#ff4a3d' : g.tipo === 'elite' ? '#ff9a2e' : '#de6350'; const s = g.tipo === 'boss' ? k + 2 : q; x.fillRect(g.x * k + (k - s) / 2 | 0, g.y * k + (k - s) / 2 | 0, s, s); }
@@ -678,7 +681,7 @@ function hud() {
 function davanti() { // solo su schermi larghi: chi hai scelto, che regola ha e cosa sta per fare
   const v = S.vis, b = S.b, i = v.foes[v.tg]?.hp > 0 ? v.tg : v.foes.findIndex(e => e.hp > 0), e = v.foes[i], r = b.foes[i]; if (!e || !r) return ''; const D = NEMICI[e.id], m = !(v.st.buio > 0) && mossaDi(e), p = m && r.hp > 0 ? b.previsto({ ...r, int: e.int, imp: e.imp, st: e.st }) : null, t = m && INTENTI[m.t];
   const st = Object.entries(e.st).filter(([k, q]) => q > 0 && GLOSSARIO[k] && ATL.glifi[k] != null).slice(0, 4);
-  return `<h2>${esc(e.nome || D.n)}</h2><p class="d">${esc(D.d)}</p>${D.regola ? `<p class="r">${colora(D.regola)}</p>` : ''}${immuni(D)}${m ? `<div class="v">${gli(t[0], 2.5)}<p><b>${esc(nomeMossa(m, b, r))}</b>${t[1]}${p && p[0] ? `: ${p[0]} danni${p[1] > 1 ? `, ${p[1]} volte` : ''}` : ''}.${m.dice ? ' ' + colora(m.dice) : ''}</p></div>` : `<div class="v">${gli(v.st.buio > 0 ? 'ign' : 'ore', 2.5)}<p><b>…</b>${v.st.buio > 0 ? 'Sei al buio: non vedi cosa sta per fare.' : 'Si sta muovendo.'}</p></div>`}${st.map(([k, q]) => `<div class="v">${gli(k, 2.5)}<p><b>${GLOSSARIO[k][0]}${['acceso', 'congelato', 'stordito', 'tesa'].includes(k) ? '' : ' ' + q}</b>${GLOSSARIO[k][1]}</p></div>`).join('')}`;
+  return `<h2>${esc(e.nome || D.n)}</h2><p class="d">${esc(D.d)}</p>${D.regola ? `<p class="r">${colora(D.regola)}</p>` : ''}${immuni(D)}${chiuseHtml(b, r)}${m ? `<div class="v">${gli(t[0], 2.5)}<p><b>${esc(nomeMossa(m, b, r))}</b>${t[1]}${p && p[0] ? `: ${p[0]} danni${p[1] > 1 ? `, ${p[1]} volte` : ''}` : ''}.${m.dice ? ' ' + colora(m.dice) : ''}</p></div>` : `<div class="v">${gli(v.st.buio > 0 ? 'ign' : 'ore', 2.5)}<p><b>…</b>${v.st.buio > 0 ? 'Sei al buio: non vedi cosa sta per fare.' : 'Si sta muovendo.'}</p></div>`}${st.map(([k, q]) => `<div class="v">${gli(k, 2.5)}<p><b>${GLOSSARIO[k][0]}${['acceso', 'congelato', 'stordito', 'tesa'].includes(k) ? '' : ' ' + q}</b>${GLOSSARIO[k][1]}</p></div>`).join('')}`;
 }
 azioni.spiega = () => { const b = S.b; if (tenuto || (S.stato === 'scontro' && (S.occupato || !b))) return; COMP.suo(S.P)?.spiega(b); };
 function punta(i) { // sceglie chi colpire
@@ -840,7 +843,7 @@ azioni.finito = () => { S.P = null; S.foglio = null; registra(true); chiudi(); o
 const immuni = D => D.immune ? `<p class="r">${colora(D.immune.map(k => GLOSSARIO[k][0]).join(' e '))} non gli fa niente: è immune.</p>` : '';
 function infoNemico(i) {
   const b = S.b, e = b.foes[i]; if (!e || e.hp <= 0) return; const D = NEMICI[e.id], m = mossaDi(e), p = b.previsto(e), st = Object.entries(e.st).filter(([k, v]) => v > 0 && GLOSSARIO[k]);
-  foglio(`<div class="spazio"></div><div class="testa">${inPosa(figura(e))}<div><h2>${esc(e.nome || D.n)}</h2><p>${esc(D.d)}</p></div></div>${D.regola ? `<p>${colora(D.regola)}</p>` : ''}${immuni(D)}<p>Vita ${e.hp} su ${e.max}${e.guardia ? `, Guardia ${e.guardia}` : ''}.</p>${m && !(b.st.buio > 0) ? `<div class="voce">${gli(INTENTI[m.t][0], 2.5)}<div><b>${b.mente ? 'Adesso: ' : ''}${esc(nomeMossa(m, b, e))}</b><p>${INTENTI[m.t][1]}${p && p[0] ? `: ${p[0]} danni${p[1] > 1 ? `, ${p[1]} volte` : ''}` : ''}.${DUE.suChi(e)}${m.dice ? ' ' + colora(m.dice) : ''}</p></div></div>` : ''}${st.map(([k, v]) => `<div class="voce">${gli(k, 2.5)}<div><b>${GLOSSARIO[k][0]} ${['congelato', 'stordito', 'tesa'].includes(k) ? '' : v}</b><p>${GLOSSARIO[k][1]}</p></div></div>`).join('')}${TAC.mosse(b, e)}<button class="tasto piano" data-a="chiudi" autofocus>Chiudi</button><div class="spazio"></div>`);
+  foglio(`<div class="spazio"></div><div class="testa">${inPosa(figura(e))}<div><h2>${esc(e.nome || D.n)}</h2><p>${esc(D.d)}</p></div></div>${D.regola ? `<p>${colora(D.regola)}</p>` : ''}${immuni(D)}${chiuseHtml(b, e)}<p>Vita ${e.hp} su ${e.max}${e.guardia ? `, Guardia ${e.guardia}` : ''}.</p>${m && !(b.st.buio > 0) ? `<div class="voce">${gli(INTENTI[m.t][0], 2.5)}<div><b>${b.mente ? 'Adesso: ' : ''}${esc(nomeMossa(m, b, e))}</b><p>${INTENTI[m.t][1]}${p && p[0] ? `: ${p[0]} danni${p[1] > 1 ? `, ${p[1]} volte` : ''}` : ''}.${DUE.suChi(e)}${m.dice ? ' ' + colora(m.dice) : ''}</p></div></div>` : ''}${st.map(([k, v]) => `<div class="voce">${gli(k, 2.5)}<div><b>${GLOSSARIO[k][0]} ${['congelato', 'stordito', 'tesa'].includes(k) ? '' : v}</b><p>${GLOSSARIO[k][1]}</p></div></div>`).join('')}${TAC.mosse(b, e)}<button class="tasto piano" data-a="chiudi" autofocus>Chiudi</button><div class="spazio"></div>`);
 }
 function adesso(a) { // cosa succede se la usi in questo momento, un nemico alla volta e con i numeri veri
   const b = S.b, i = b.verso(a), puo = i >= 0 && b.puo(a, i), b1 = puo ? b : b.copia(); if (!puo) b1.fiato = 12; const q = i >= 0 ? anteprima(b1, a, i) : null, suo = a === 'tecnica' ? COMP.suo(S.P)?.dettaglio?.(b) || '' : ''; if (!q) return suo;

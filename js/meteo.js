@@ -70,8 +70,7 @@ export const CIMELI_M = {
   scacciapensieri: { r: 2, n: 'Scacciapensieri', t: 'La prima Mancina di ogni turno dà Folata al nemico scelto.', h: { mano(b, v, i) { if (b.f.scaccia || b.inEco) return; b.f.scaccia = 1; b.stato(b.ok(i), 'folata', 1); } } },
 };
 export const GLOSSARIO_M = {
-  malora: ['Malora', 'Prende più danni da tutto, per 2 turni.'],
-  vuoto: ['Vuoto', 'Non si difende più: prende l\'80% di danni in più, e la sua Guardia quasi non conta. Dura 2 turni.'],
+  vuoto: ['Vuoto', 'Non si difende più: prende l\'80% di danni in più, e la sua Guardia quasi non conta.'],
   bagnato: ['Bagnato', 'I fulmini gli fanno la metà di danni in più, e ogni volta che prende Gelo ne prende 1 in più. Cala di 1 a turno.'],
   folata: ['Folata', 'I malanni di quel nemico volano anche su tutti gli altri, a metà: a lui restano, e chi ne ha già di più resta com\'è. Se è da solo, crescono i suoi. Per ogni malanno che vola prendi Guardia. Da ogni nemico si può fare una volta a turno.'],
 };

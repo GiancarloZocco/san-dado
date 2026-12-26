@@ -13,6 +13,8 @@ import { SCELTE_P, FERMI_P } from './paradiso.js';
 import { SCELTE_K } from './coppia_testi.js';
 import { SCELTE_S } from './sarta_testi.js';
 import { SCELTE_L } from './lampionaio_testi.js';
+import { conosci, chiusa } from './custode.js';
+import { SCELTE_Q } from './custode_testi.js';
 
 let A = null; // gli appunti di chi sta giocando
 export const impara = a => { A = a || null; }, sa = () => A;
@@ -38,7 +40,9 @@ Object.assign(SCELTE, SCELTE_C, SCELTE_I); // il Campanile e l'Inferno
 Object.assign(SCELTE, SCELTE_P); // il Paradiso
 Object.assign(SCELTE, SCELTE_K, SCELTE_S);
 Object.assign(SCELTE, SCELTE_L);
+Object.assign(SCELTE, SCELTE_Q);
 for (const k in SCELTE) if (typeof SCELTE[k] === 'string') SCELTE[k] = SCELTE[k].split(' ');
+conosci(NEMICI, SCELTE); // la Custode deve sapere chi può fare cosa
 const SUE = {}; for (const k in SCELTE) SUE[k] = SCELTE[k].map(x => typeof x === 'string' ? x : x[0]);
 const DOPO = { garzone: { alza: 'mazzata' }, capomastro: { miccia: 'dinamite' }, mascherone: { inspira: 'soffio' } }; // chi carica in ordine: dopo questa viene quella
 // Le mosse imparate guardando te: a questa difficoltà le sanno fare tutti, anche il ratto. Sono le risposte a come giochi: se ti copri sempre cercano il punto scoperto, se meni e basta ti aspettano al varco.
@@ -53,6 +57,7 @@ export const IMPARATE = {
   x_forte: { n: (b, e) => FORTI[e?.id]?.[0] || 'Quella che teneva da parte', t: 'forte', dice: 'Se hai malanni addosso fa un quarto di danni in più per ognuno, e te li porta via.', d: (b, e) => (FORTI[e.id]?.[1] || 14) * (1 + 0.25 * tuoi(b).length), fx(b, e) { for (const k of tuoi(b)) b.st[k] = 0; const f = FORTI[e.id]; e.m.pronta = b.turno + REGOLE.feccia.riposo; if (f?.[2]) b.prendi(f[2], f[3]); } }, // una sola, e la tiene da parte
   x_finta: { n: 'Fa una finta', t: 'mal', dice: 'Picchia piano, ma resti Debole.', d: (b, e) => forzaDi(e.id) * 0.45, fx(b) { b.prendi('debole', 1); } },
 };
+IMPARATE.x_maniglia = { n: 'Scuote la maniglia', t: 'att', dice: 'Gli hai chiuso tutto: fa quello che può.', d: (b, e) => forzaDi(e.id) * 0.5 };
 for (const k in NEMICI) Object.setPrototypeOf(NEMICI[k].mosse, IMPARATE);
 const IMPARA = ['x_buca', 'x_varco', 'x_scarta', 'x_copre', 'x_finta'];
 const NON_IMPARA = new Set(['larva', 'pepita', 'aceto', 'lapide', 'pumo', 'giostra', 'capasone', 'riffa', 'pignata', 'trappola', 'palloncino', 'ghiro', 'fondo']); // questi vivono della loro regola
@@ -106,7 +111,7 @@ function libere(b, e) { // le mosse che ha in mano e che adesso si possono fare
   const h = mano(e), q = l.filter(k => h.includes(k)); if (h.includes('x_forte') && b.turno >= (e.m.pronta || 0) && !b.foes.some(x => x !== e && x.hp > 0 && x.int === 'x_forte')) q.push('x_forte'); /* uno alla volta */ return q.length ? q : l.slice(0, 1);
 }
 function possibili(b, e) { // le mosse fra cui può scegliere adesso
-  const M = NEMICI[e.id].mosse, l = libere(b, e), q = l.filter(k => !(k === e.m.ult2 && (k === e.m.ult3 || LENTE.has(M[k].t)))); return q.length ? q : l;
+  const M = NEMICI[e.id].mosse, l = libere(b, e).filter(k => !chiusa(e, k)), q = l.filter(k => !(k === e.m.ult2 && (k === e.m.ult3 || LENTE.has(M[k].t)))); return q.length ? q : l;
 }
 // La mossa forte si tira al momento giusto: quando la maggior parte del colpo andrebbe a segno. Se aspetta da tanto, o sta per cadere, si accontenta
 const botta = (b, e, k) => { const m = NEMICI[e.id].mosse[k]; if (m.d == null || m.t === 'car') return 0; const x = typeof m.x === 'function' ? m.x(b, e) : m.x || 1, d = typeof m.d === 'function' ? m.d(b, e) : m.d; return b.dannoDi(e, d) * x / b.P.hpMax * 100; };
@@ -129,7 +134,7 @@ export function giudica(b, a) {
   const q = b.attesa; if (!b.f.azioni) b.g.prime = ((b.g.prime || '') + 'ctmi'[AZ.indexOf(a)]).slice(-6); if (!q || q.f) return; const ok = q.a === a; b.attesa = { ...q, f: !q.a ? 3 : ok ? 1 : 2 }; b.evento({ t: 'attesa', q: b.attesa }); if (!q.a) return; if (!ok && !b.f.azioni) b.respira(1); // sorpresi: ne approfitti
   const F = REGOLE.feccia; for (const e of b.foes) { if (e.hp <= 0) continue; const D = NEMICI[e.id]; const i = b.foes.indexOf(e); if (ok) scudo(b, e, D.legge ? F.scudo[3] : D.boss ? F.scudo[2] : D.elite ? F.scudo[1] : F.scudo[0]); else if (!D.legge) b.stato(i, 'debole', 1); D.sorpresa?.(b, e, i, ok); }
 }
-function decidi(b, e, k) { if (e.int === k) return; e.int = k; e.m.ult = k; b.evento({ t: 'intento', i: b.foes.indexOf(e), k }); }
+function decidi(b, e, k) { if (e.int === k || chiusa(e, k)) return; e.int = k; e.m.ult = k; b.evento({ t: 'intento', i: b.foes.indexOf(e), k }); }
 // Mentre giochi: dopo ogni tua mossa, uno di loro può ripensarci. Una volta a turno per ciascuno, e solo se gli conviene parecchio
 export function ripensa(b) {
   if (b.fine || b.f.ripensato >= (zona(b) ? 2 : 1)) return; const inizio = { hp: b.P.hp }; let m = null;

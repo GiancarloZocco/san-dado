@@ -11,6 +11,7 @@ import { FORME_S } from './sarta.js';
 import { FORME_B, CHIAVI, PRIME, rami, famDi, chiaveDi } from './bivio.js';
 import { FORME_L } from './lampionaio.js';
 import { FORME_M } from './meteo.js';
+import { FORME_Q } from './custode.js';
 
 const SCALINI = [4, 5, 5, 7, 9]; export const servono = P => SCALINI[Math.min(4, (P?.forme || []).filter(f => !FORME[f].di).length)]; // quante cose della stessa famiglia: 4 la prima volta, poi 5 e 5. Dalla quarta in poi è una pazzia, e costa di più
 const P2 = P => 2 + 2 * (P?.piano || 1);
@@ -49,6 +50,7 @@ Object.assign(FORME, FORME_V); // il colpo unico, il minestrone, la bottega
 Object.assign(FORME, FORME_K, FORME_S, FORME_M, FORME_B);
 for (const f in FORME_B) FORME[FORME_B[f].ramo].conta.push(FORME_B[f].chiave); // le chiavi contano per la famiglia
 Object.assign(FORME, FORME_L);
+Object.assign(FORME, FORME_Q);
 for (const k in FORME) FORME[k].id = k;
 const perTutti = f => ['patto', 'via'].includes(FORME[f].di); // queste le può fare chiunque
 const DI = {}; for (const f in FORME) for (const id of FORME[f].conta || []) (DI[id] ||= []).push(f);

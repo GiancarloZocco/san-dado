@@ -15,6 +15,7 @@ import { SUE, VITA, TRATTO } from './armi_sue.js';
 import { MANI_K } from './coppia.js';
 import { MANI_S } from './sarta.js';
 import { MANI_L } from './lampionaio.js';
+import { MANI_Q } from './custode.js';
 const C = { f: 'colpo' }, T = { f: 'tecnica' }, M = { f: 'mano' }, I = { f: 'incanto' };
 const MALANNI = ['brucia', 'muffa', 'debole', 'crepa', 'appiccico', 'buio'];
 
@@ -878,6 +879,7 @@ export const MANI = {
 };
 Object.assign(MANI, MANI_K, MANI_S);
 Object.assign(MANI, MANI_L);
+Object.assign(MANI, MANI_Q);
 for (const k in MANI) MANI[k].id = k;
 
 export const INCANTI = {

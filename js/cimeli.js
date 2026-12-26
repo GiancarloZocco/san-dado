@@ -8,6 +8,7 @@ import { CIMELI_K } from './coppia.js';
 import { CIMELI_S } from './sarta.js';
 import { CIMELI_B } from './bivio.js';
 import { CIMELI_L } from './lampionaio.js';
+import { CIMELI_Q } from './custode.js';
 export const CIMELI = {
   ...VIE, // i tre modi di giocare
   // ---------- dietro la porta rossa: si pagano in vita massima (c: quanta parte) ----------
@@ -120,5 +121,6 @@ export const CIMELI = {
 };
 Object.assign(CIMELI, CIMELI_K, CIMELI_S, CIMELI_B);
 Object.assign(CIMELI, CIMELI_L);
+Object.assign(CIMELI, CIMELI_Q);
 for (const k in CIMELI) CIMELI[k].id = k;
 export const spiega = (id, P) => typeof CIMELI[id].t === 'function' ? CIMELI[id].t(P) : CIMELI[id].t; // certe cose crescono con il piano

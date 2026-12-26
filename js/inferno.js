@@ -1,4 +1,5 @@
 // L'Inferno (posto 5, piani 10-12): la rata, i nemici, L'Oste di Sotto, incontri, pezzi, finali e brani. Come campanile.js: non importa niente, gli altri file vengono a prendere qui la loro parte.
+import { chiusa, riprova } from './custode.js';
 // La regola del posto è la rata: a ogni turno una mossa è in rosso. Non costa Fiato, costa vita, e vale la metà in più.
 export const QUI = 5, MURI_QUI = 11, PIU = 1.5;
 const male = (P, n) => { const v = Math.min(n, P.hp - 1); P.hp -= v; return v; }, curati = (P, n) => { const v = Math.min(P.hpMax - P.hp, Math.ceil(n)); P.hp += v; return v; }, cresci = (P, n) => { P.hpMax += n; P.hp += n; };
@@ -21,7 +22,7 @@ export const LUOGO = {
 // ---------- i nemici ----------
 const alt = (e, ...m) => m[(e.m.n = (e.m.n ?? -1) + 1) % m.length];
 const scegliNuovo = (b, e, voci) => { let v = voci.filter(x => !(x[0] === e.m.ult && x[0] === e.m.ult2)); if (!v.length) v = voci; let tot = 0; for (const x of v) tot += x[1]; let r = b.caso() * tot; for (const x of v) if ((r -= x[1]) < 0) return x[0]; return v[0][0]; };
-const cambiaIdea = (b, e, k, s, fx) => { if (e.int === k) return; e.int = k; e.m.ult = k; b.evento({ t: 'intento', i: b.foes.indexOf(e), k, s, fx }); };
+const cambiaIdea = (b, e, k, s, fx) => { if (chiusa(e, k)) { k = riprova(b, e, k); s = fx = ''; } if (e.int === k) return; e.int = k; e.m.ult = k; b.evento({ t: 'intento', i: b.foes.indexOf(e), k, s, fx }); };
 const DETTE = { colpo: 'Colpo', tecnica: 'Tecnica', mano: 'Mancina', incanto: 'Incanto' };
 const fase = (b, e, s, d) => { b.evento({ t: 'fase', s, d }); e.m.n = -1; };
 const terzi = e => { const q = e.hp / e.max; return q > 0.66 ? 1 : q > 0.33 ? 2 : 3; };

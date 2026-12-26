@@ -15,6 +15,7 @@ import { bivioVista } from './bivio_vista.js';
 import { meteoVista } from './meteo_vista.js';
 import { lampionaioVista } from './lampionaio_vista.js';
 import { comboStoria } from './maestria_vista.js';
+import { custodeVista } from './custode_vista.js';
 
 export function compagni(T) { // T: gli attrezzi della pagina (foglio, ritratto, suoni, numeri che volano...)
   const { S, vista, foglio, ritratto, suono, numero, attendi, hud, cen, vibra, scossa, el, azioni, dici } = T;
@@ -164,5 +165,6 @@ export function compagni(T) { // T: gli attrezzi della pagina (foglio, ritratto,
   azioni.tavolo = () => tavolo(S.tavolo.ids, S.tavolo.poi);
   coppiaVista(A, E, T, voce); sartaVista(A, E, T, voce); bivioVista(E, T); meteoVista(E, T); comboStoria(E, T);
   lampionaioVista(A, E, T, voce);
+  custodeVista(A, E, T, voce);
   return { di: A, storie: E, tavolo, togli, micia, suo: P => A[P?.chi] };
 }

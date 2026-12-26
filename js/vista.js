@@ -9,6 +9,7 @@ import { MURI_P, MURI_QUI as MURI_PAR } from './paradiso.js';
 import { STANZE_K } from './coppia_vista.js';
 import { STANZE_S } from './sarta_vista.js';
 import { STANZE_L, alone } from './lampionaio_vista.js';
+import { STANZE_Q } from './custode_vista.js';
 
 const PAL = ATL.pal.map(h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]);
 export const IDX = {}; ATL.pal.forEach((h, i) => { IDX[h] = i; });
@@ -36,6 +37,7 @@ AMB[MURI_PAR] = MURI_P; // il Paradiso
 AMB[21].chiaro = AMB[MURI_PAR].chiaro = 1; // posti bianchi: niente scintille scure
 Object.assign(AMB, STANZE_K, STANZE_S);
 Object.assign(AMB, STANZE_L);
+Object.assign(AMB, STANZE_Q);
 const figuraDi = e => e.fig || e.id; // chi si apre, si cuoce o si trasforma cambia disegno
 // Due serie di disegni: la 1 a pixel grossi, la 2 al doppio della definizione (stesse posizioni, raddoppiate).
 const serie = {}; let G = null, colori = [], LIV = 16;

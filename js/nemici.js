@@ -6,6 +6,8 @@ import { NEMICI_P, GRUPPI_P, ELITE_P, BOSS_P, QUI as PARADISO } from './paradiso
 import { NEMICI_K } from './coppia_testi.js';
 import { NEMICI_S } from './sarta_testi.js';
 import { NEMICI_L } from './lampionaio_testi.js';
+import { chiusa, riprova } from './custode.js';
+import { NEMICI_Q } from './custode_testi.js';
 // Tipi: att attacco, dif difesa, pot si rinforza, mal malanno, evo chiama aiuto, car prepara un colpo grosso, cur cura, sot si nasconde.
 const alt = (e, ...m) => m[(e.m.n = (e.m.n ?? -1) + 1) % m.length];           // in ordine
 const scegliNuovo = (b, e, voci) => {                                          // a caso, mai tre volte di fila la stessa
@@ -22,7 +24,7 @@ const strappo = b => Math.round(7.5 * b.scala); // quanti danni in un turno fann
 const cresci = (b, n) => Math.round(n * b.scala); // cure e simili, a misura di piano
 const cambiaFigura = (b, e, fig, o = {}) => { if ((e.fig || null) === fig) return; e.fig = fig; b.evento({ t: 'figura', i: b.foes.indexOf(e), fig, ...o }); };
 const cuoci = (b, e) => { if (e.m.cotto || e.hp <= 0) return; e.m.cotto = 1; cambiaFigura(b, e, 'cotto', { s: 'Cotto!', fx: 'cotto' }); b.potenzia(e, 'forza', 3); };
-const cambiaIdea = (b, e, k, s, fx) => { if (e.int === k) return; e.int = k; e.m.ult = k; b.evento({ t: 'intento', i: b.foes.indexOf(e), k, s, fx }); };
+const cambiaIdea = (b, e, k, s, fx) => { if (chiusa(e, k)) { k = riprova(b, e, k); s = fx = ''; } if (e.int === k) return; e.int = k; e.m.ult = k; b.evento({ t: 'intento', i: b.foes.indexOf(e), k, s, fx }); };
 const sparisce = (b, e) => { b.evento({ t: 'fonde', i: b.foes.indexOf(e) }); e.hp = 0; e.morto = true; if (!b.nVivi() && !b.fine) { b.fine = 'vinto'; b.evento({ t: 'vinto' }); } };
 const balla = (b, o) => { const B = b.banda; return !!B && B.f !== 2 && (B.p > 0 || (!!o?.finto && o.f === B.k)); }; // stai andando a tempo con la banda?
 const PULISCE = ['brucia', 'muffa', 'gelo', 'crepa', 'debole', 'bagnato', 'forza', 'schiva'], COLORI = ['colpo', 'tecnica', 'mano'], DETTE = { colpo: 'Colpo', tecnica: 'Tecnica', mano: 'Mancina' };
@@ -650,6 +652,7 @@ Object.assign(NEMICI, NEMICI_C, NEMICI_I);
 Object.assign(NEMICI, NEMICI_P);
 Object.assign(NEMICI, NEMICI_K, NEMICI_S);
 Object.assign(NEMICI, NEMICI_L);
+Object.assign(NEMICI, NEMICI_Q);
 for (const k in NEMICI) NEMICI[k].id = k;
 
 // Gruppi per ambiente: [nemici, peso, piano minimo dentro l'ambiente (0 o 1)]

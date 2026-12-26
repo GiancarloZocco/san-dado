@@ -5,6 +5,7 @@ import { FORTI_P } from './paradiso.js';
 import { FORTI_K } from './coppia_testi.js';
 import { FORTI_S } from './sarta_testi.js';
 import { FORTI_L } from './lampionaio_testi.js';
+import { FORTI_Q } from './custode_testi.js';
 export const FORTI = {
   // le Cantine
   ratto: ['Punta alla caviglia', 10], nottola: ['Scende in picchiata', 11], botte: ['Rotola giù dalle scale', 15], lumacone: ['Ti si siede sopra', 13, 'appiccico', 1], candelotto: ['Incendio doloso', 9, 'brucia', 3], avventore: ['Sedia in testa', 13], spumante: ['Tappo in fronte', 13], cacio: ['Cade dal gancio', 14],
@@ -26,3 +27,4 @@ Object.assign(FORTI, FORTI_C, FORTI_I); // il Campanile e l'Inferno
 Object.assign(FORTI, FORTI_P); // il Paradiso
 Object.assign(FORTI, FORTI_K, FORTI_S);
 Object.assign(FORTI, FORTI_L);
+Object.assign(FORTI, FORTI_Q);

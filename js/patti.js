@@ -6,6 +6,7 @@ import { CIMELI } from './cimeli.js';
 import { DIR, cella, cosaA, guardiaA } from './mappa.js';
 import { applica } from './partita.js';
 import { aggancia } from './motore.js';
+import { spinta } from './custode.js';
 
 const X = REGOLE.patti, tra = (n, a, b) => Math.max(a, Math.min(b, n));
 export const LATO = { d: { n: 'Porta rossa', col: '#ff5a3d', cosa: 'cose del diavolo' }, a: { n: 'Porta bianca', col: '#ffe9a8', cosa: 'cose degli angeli' } };
@@ -14,7 +15,7 @@ export function sposta(P, [r = 0, b = 0], perche) { // qualcosa che hai fatto sp
   const q = patti(P); if (q.d) b = 0; if (!r && !b) return; q.r = tra(q.r + r, 0, X.tetto); q.b = tra(q.b + b, 0, X.tetto); q.log.push([r, b, perche]); if (q.log.length > 14) q.log.shift();
 }
 export function ago(P) { // quante probabilità ha ognuna di aprirsi, adesso. Insieme non passano mai il tetto: se una sale troppo, l'altra si stringe
-  const q = patti(P), r = q.r, b = q.d ? 0 : q.b, t = r + b; if (t <= X.tetto) return [Math.round(r), Math.round(b)]; const k = Math.round(r * X.tetto / t); return [k, X.tetto - k];
+  const q = patti(P), su = spinta(P), r = q.r + su, b = q.d ? 0 : q.b + su, t = r + b; if (t <= X.tetto) return [Math.round(r), Math.round(b)]; const k = Math.round(r * X.tetto / t); return [k, X.tetto - k];
 }
 
 // ---------- durante il piano ----------

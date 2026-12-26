@@ -5,6 +5,7 @@ import { accesi } from './pezzi.js';
 import { IMPRESE_K } from './coppia.js';
 import { IMPRESE_S } from './sarta.js';
 import { IMPRESE_L } from './lampionaio.js';
+import { IMPRESE_Q } from './custode.js';
 export const SCALE = { n: 1, scale: 1, t: 'Arriva alle scale di un piano con questo addosso.' };
 export const IMPRESE = {
   // armi
@@ -98,4 +99,5 @@ export const IMPRESE = {
 };
 Object.assign(IMPRESE, IMPRESE_K, IMPRESE_S);
 Object.assign(IMPRESE, IMPRESE_L);
+Object.assign(IMPRESE, IMPRESE_Q);
 export const impresaDi = id => IMPRESE[id] || SCALE;

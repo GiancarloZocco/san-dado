@@ -1,4 +1,5 @@
 // Il Campanile (posto 6): nemici, gruppi, incontri, pezzi, voci e brani. Non importa niente dal resto del gioco: sono gli altri file che vengono a prendere qui la loro parte (vedi monta.py).
+import { chiusa, riprova } from './custode.js';
 // La regola del posto è il vento: a ogni turno una folata prende la tua prima, seconda o terza mossa.
 export const QUI = 6, MURI_QUI = 12; // il numero del posto in LUOGHI, GRUPPI, ELITE, BOSS, e quello dei muri in AMB
 
@@ -27,7 +28,7 @@ export const LUOGO = {
 // ---------- i nemici ----------
 const alt = (e, ...m) => m[(e.m.n = (e.m.n ?? -1) + 1) % m.length];
 const scegliNuovo = (b, e, voci) => { let v = voci.filter(x => !(x[0] === e.m.ult && x[0] === e.m.ult2)); if (!v.length) v = voci; let tot = 0; for (const x of v) tot += x[1]; let r = b.caso() * tot; for (const x of v) if ((r -= x[1]) < 0) return x[0]; return v[0][0]; };
-const cambiaIdea = (b, e, k, s, fx) => { if (e.int === k) return; e.int = k; e.m.ult = k; b.evento({ t: 'intento', i: b.foes.indexOf(e), k, s, fx }); };
+const cambiaIdea = (b, e, k, s, fx) => { if (chiusa(e, k)) { k = riprova(b, e, k); s = fx = ''; } if (e.int === k) return; e.int = k; e.m.ult = k; b.evento({ t: 'intento', i: b.foes.indexOf(e), k, s, fx }); };
 const DETTE = { colpo: 'Colpo', tecnica: 'Tecnica', mano: 'Mancina' };
 const fase = (b, e, s, d) => { b.evento({ t: 'fase', s, d }); e.m.n = -1; };
 const terzi = e => { const q = e.hp / e.max; return q > 0.66 ? 1 : q > 0.33 ? 2 : 3; };

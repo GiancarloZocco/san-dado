@@ -1,4 +1,5 @@
 // Il Paradiso (posto 7, piani 10-12 della strada che sale): la bilancia, i nemici, Il Buttafuori, incontri, pezzi, finali e brani. Come campanile.js: non importa niente, gli altri file vengono a prendere qui la loro parte (vedi monta.py).
+import { chiusa, riprova } from './custode.js';
 // La regola del posto è la bilancia: le botte pendono da una parte, il riparo dall'altra. In pari la luce scotta loro, se trabocca scotta te.
 export const QUI = 7, MURI_QUI = 13; // il numero del posto in LUOGHI, GRUPPI, ELITE, BOSS, e quello dei muri in AMB
 
@@ -24,7 +25,7 @@ export const LUOGO = {
 // ---------- i nemici ----------
 const alt = (e, ...m) => m[(e.m.n = (e.m.n ?? -1) + 1) % m.length];
 const scegliNuovo = (b, e, voci) => { let v = voci.filter(x => !(x[0] === e.m.ult && x[0] === e.m.ult2)); if (!v.length) v = voci; let tot = 0; for (const x of v) tot += x[1]; let r = b.caso() * tot; for (const x of v) if ((r -= x[1]) < 0) return x[0]; return v[0][0]; };
-const cambiaIdea = (b, e, k, s, fx) => { if (e.int === k) return; e.int = k; e.m.ult = k; b.evento({ t: 'intento', i: b.foes.indexOf(e), k, s, fx }); };
+const cambiaIdea = (b, e, k, s, fx) => { if (chiusa(e, k)) { k = riprova(b, e, k); s = fx = ''; } if (e.int === k) return; e.int = k; e.m.ult = k; b.evento({ t: 'intento', i: b.foes.indexOf(e), k, s, fx }); };
 const cambiaFigura = (b, e, fig, o = {}) => { if ((e.fig || null) === fig) return; e.fig = fig; b.evento({ t: 'figura', i: b.foes.indexOf(e), fig, ...o }); };
 const DETTE = { colpo: 'Colpo', tecnica: 'Tecnica', mano: 'Mancina' }, TRE = Object.keys(DETTE), altri = (b, e) => b.foes.filter(x => x !== e && x.hp > 0);
 const fase = (b, e, s, d) => { b.evento({ t: 'fase', s, d }); e.m.n = -1; };

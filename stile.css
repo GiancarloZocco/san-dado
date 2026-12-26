@@ -454,15 +454,16 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pix
 .mossa .val .soff{display:inline-flex;align-items:center;gap:2px;color:#cfeee0;flex-wrap:wrap}
 .stati .arriva{display:inline-flex;align-items:center;gap:1px;padding:0 3px;background:#16302c;box-shadow:inset 0 0 0 1px #5f9c8b;color:#cfeee0;opacity:.95}
 /* la maestria e le mosse combo */
-.combo{display:flex;gap:6px;margin:0 0 7px;min-width:0}
-.combo button{flex:1 1 0;min-width:0;min-height:40px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 6px;font-size:15px;line-height:1;font-weight:600;font-family:inherit;color:#b9aebd;background:#1a1426;border:0;box-shadow:inset 0 0 0 2px #3a2f4a;text-align:left}
-.combo .nm{display:flex;flex-direction:column;gap:3px;min-width:0}.combo button b{font-weight:600}.combo .tac i{width:6px;height:6px}
+.combo{margin:0 0 7px}
+.combo button{width:100%;min-height:38px;display:flex;align-items:center;gap:8px;padding:4px 10px;font-size:16px;line-height:1.05;font-weight:600;font-family:inherit;color:#c4b9c8;background:#1a1426;border:0;box-shadow:inset 0 0 0 2px #3a2f4a;text-align:left}
+.combo b{font-weight:600}.combo .tac,.combo .segni,.combo em{margin-left:auto}.combo em{font-style:normal;padding:2px 8px;background:#140a1c;color:var(--c)}
+.segni{display:inline-flex;gap:6px;align-items:center}.segni>i{opacity:.3;filter:grayscale(1)}.segni>i.si{opacity:1;filter:none}
 .combo button.ora{color:#140a1c;background:var(--c);box-shadow:inset 0 0 0 2px #fffbe6,0 0 14px -2px var(--c);animation:comb 1s steps(6) infinite alternate}
 @keyframes comb{to{box-shadow:inset 0 0 0 2px #fffbe6,0 0 22px 2px var(--c)}}
 .tac{display:inline-flex;gap:2px}.tac i{width:7px;height:9px;background:#3a2f4a;box-shadow:inset 0 0 0 1px #5b4d6e}.tac i.si{background:var(--c,var(--oro));box-shadow:none}
-.combo button.ora .tac i{background:#0003}.combo button.ora .tac i.si{background:#140a1c}
 .mae{margin:12px 0;padding:11px 13px;background:#1d1730;box-shadow:inset 0 0 0 2px #4a3a63;--c:var(--oro)}
 .mae .capo{display:flex;align-items:center;gap:9px}.mae .capo span:last-child{margin-left:auto;font-size:15px;opacity:.8}.mae .tac i{width:14px;height:12px}
 .mae p{margin:6px 0 0}.mae ol{list-style:none;margin:8px 0 0;padding:0}.mae li{display:flex;gap:7px;align-items:flex-start;opacity:.62;font-size:16px;line-height:1.2;padding:3px 0}.mae li.si{opacity:1}.mae li i{flex:none;width:18px}
-.tempi{display:flex;flex-wrap:wrap;gap:4px 10px}.tempi span{opacity:.45;display:inline-flex;gap:3px;align-items:center}.tempi .si{opacity:1;color:var(--oro)}
-.k-malora{color:#d6b4ea}.k-vuoto{color:#c9adff}
+.k-vuoto{color:#c9adff}
+/* la Custode delle Chiavi: la prossima chiave */
+.chiavi{display:inline-flex;align-items:center;gap:5px;margin-left:auto;margin-top:1px;margin-bottom:3px;padding:3px 8px 4px 6px!important;box-shadow:inset 0 0 0 1px #4d6b58;background:#17241d}.chiavi .ora{display:inline-flex;align-items:center;gap:5px;color:#ffe7a8;font-size:17px;line-height:1.05}.chiavi>.gli{opacity:.5}

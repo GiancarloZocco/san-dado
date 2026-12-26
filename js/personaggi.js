@@ -8,6 +8,7 @@ import { prepara as stendi, dipingi, anima, agisce, incassa, conserva } from './
 import { PERSONAGGI_K, FAMIGLIE_K } from './coppia.js';
 import { PERSONAGGI_S, FAMIGLIE_S } from './sarta.js';
 import { PERSONAGGI_L, FAMIGLIE_L } from './lampionaio.js';
+import { PERSONAGGI_Q, FAMIGLIE_Q } from './custode.js';
 
 // Quello che sa fare Nana. A ogni turno ne sceglie una, e si vede prima.
 const TUTTO = ['graffia', 'ruba', 'fusa'];
@@ -19,7 +20,7 @@ export const NANA = {
 };
 export function nanaFa(b, k, su) {
   const i = su ?? b.ok(b.tg); if (b.fine || i < 0) return;
-  b.evento({ t: 'nana', k, i });
+  b.evento({ t: 'nana', k, i }); b.chiama('nanaHa', k);
   if (k === 'graffia') { b.colpisci(i, graffio(b, i), { f: 'gatta' }); b.chiama('graffiato', i); if (b.mod('stoffa')) { const s = b.f.stoffa || (b.f.stoffa = {}); if (!s[i]) { s[i] = 1; b.stato(i, 'crepa', 1); } } }
   else if (k === 'ruba') { const n = b.mod('gazza') ? 5 : 2; b.P.oro += n; b.evento({ t: 'oro', n }); b.stato(i, 'debole', 1); if (b.mod('gazza')) b.g.fiatoExtra = (b.g.fiatoExtra || 0) + 1; }
   else b.dai(b.m(6));
@@ -115,9 +116,11 @@ export const PERSONAGGI = {
 };
 Object.assign(PERSONAGGI, PERSONAGGI_K, PERSONAGGI_S); // la Cartomante e l'Astrologo
 Object.assign(PERSONAGGI, PERSONAGGI_L); // il Lampionaio
+Object.assign(PERSONAGGI, PERSONAGGI_Q); // la Custode delle Chiavi
 for (const k in PERSONAGGI) PERSONAGGI[k].id = k;
 // Le famiglie di attrezzi: ogni personaggio ha le sue, che trova più spesso e con cui può cominciare.
 export const FAMIGLIE = { servizio: 'Servizio', mischia: 'Mischia', guardia: 'Armatura', tiro: 'Tiro', magia: 'Magia', sangue: 'Sangue', bestie: 'Bestie', fortuna: 'Fortuna', scena: 'Scena', gatta: 'Gatta', chirurgia: 'Chirurgia', farmaco: 'Farmaci', chimica: 'Chimica', reagente: 'Reagenti', codice: 'Codice', scorciatoia: 'Scorciatoie', pittura: 'Pittura', colore: 'Colori' };
 Object.assign(FAMIGLIE, FAMIGLIE_K, FAMIGLIE_S);
 Object.assign(FAMIGLIE, FAMIGLIE_L);
+Object.assign(FAMIGLIE, FAMIGLIE_Q);
 export const diClasse = (chi, d) => { const C = PERSONAGGI[chi] || PERSONAGGI.garzone; return (!d.di || d.di === chi) && (!C.classe || C.classe.includes(d.tipo)); };

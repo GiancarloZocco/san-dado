@@ -15,6 +15,8 @@ import { CONTRO_S } from './sarta.js';
 import { GUSTI_S } from './sarta_testi.js';
 import { CONTRO_L } from './lampionaio.js';
 import { GUSTI_L } from './lampionaio_testi.js';
+import { CONTRO_Q } from './custode.js';
+import { GUSTI_Q } from './custode_testi.js';
 
 const Q = REGOLE.contro, mia = (b, q) => b ? Math.max(1, Math.ceil(b.P.hpMax * q)) : Math.ceil(q * 100); // una parte della tua vita massima
 const altri = (b, e) => b.foes.some(x => x !== e && x.hp > 0), COSA = { tecnica: 'La Tecnica', mano: 'La Mancina', incanto: 'L\'Incanto' }, NOME = { tecnica: 'Tecnica', mano: 'Mancina', incanto: 'Incanto' };
@@ -46,6 +48,7 @@ export const CONTRO = {
 };
 Object.assign(CONTRO, CONTRO_K, CONTRO_S);
 Object.assign(CONTRO, CONTRO_L);
+Object.assign(CONTRO, CONTRO_Q);
 // che cosa hai addosso: famiglie, e tutto quello che lascia malanni
 function ha(b, fam) { return (conteggio(b.P)[fam] || 0) > 0; }
 function malanni(b) { return b.P.chi === 'zolfo' || ['brace', 'muffa', 'brina', 'bottaio', 'pioggia', 'vento'].some(f => ha(b, f)) || b.foes.some(e => e.hp > 0 && ['brucia', 'muffa', 'gelo', 'crepa'].some(k => e.st[k] > 0)); }
@@ -62,6 +65,7 @@ for (const G of [GUSTI_C, GUSTI_I]) for (const k in G) GUSTI[k] = (GUSTI[k] ? GU
 for (const k in GUSTI_P) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + GUSTI_P[k]; // il Paradiso
 for (const G of [GUSTI_K, GUSTI_S]) for (const k in G) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + G[k];
 for (const k in GUSTI_L) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + GUSTI_L[k];
+for (const k in GUSTI_Q) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + GUSTI_Q[k];
 const GUSTO = {}; for (const id in GUSTI) for (const n of GUSTI[id].split(' ')) (GUSTO[n] ||= {})[id] = 1;
 export const carte = e => { const l = []; for (const k in e.m) if (k.startsWith('c_') && CONTRO[k.slice(2)]) l.push([k.slice(2), e.m[k]]); return l; }; // [quale, quante volte può ancora usarla]
 export const restano = e => carte(e).reduce((s, x) => s + x[1], 0);

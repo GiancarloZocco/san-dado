@@ -14,6 +14,7 @@ import { GLOSSARIO_K } from './coppia_testi.js';
 import { GLOSSARIO_S } from './sarta_testi.js';
 import { GLOSSARIO_L } from './lampionaio_testi.js';
 import { GLOSSARIO_M } from './meteo.js';
+import { GLOSSARIO_Q } from './custode_testi.js';
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const ico = (n, s = 32) => { const i = ATL.icone[n] ?? 0; return `<i class="ico" style="--c:${i % 10};--r:${i / 10 | 0};--s:${s}px"></i>`; };
@@ -68,6 +69,7 @@ Object.assign(GLOSSARIO, GLOSSARIO_C, GLOSSARIO_I); // il Campanile e l'Inferno
 Object.assign(GLOSSARIO, GLOSSARIO_P); // il Paradiso
 Object.assign(GLOSSARIO, GLOSSARIO_K, GLOSSARIO_S);
 Object.assign(GLOSSARIO, GLOSSARIO_L, GLOSSARIO_M);
+Object.assign(GLOSSARIO, GLOSSARIO_Q);
 export const INTENTI = { att: ['att', 'Attacca'], buca: ['sangue', 'Attacca, e la Guardia non lo ferma'], forte: ['forte', 'Tira la mossa forte'], dif: ['dif', 'Si difende'], pot: ['pot', 'Si rinforza'], mal: ['mal', 'Ti dà un malanno'], evo: ['evo', 'Chiama aiuto'], car: ['car', 'Prepara un colpo grosso'], cur: ['cur', 'Si cura'], sot: ['sot', 'Si nasconde'], dono: ['fortuna', 'Ti fa un regalo'] };
 // Le parole che contano: colore, simbolo e numero restano attaccati, così si leggono in un'occhiata.
 const REG = [

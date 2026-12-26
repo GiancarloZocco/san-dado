@@ -19,7 +19,8 @@ import { apreRata, rossa, costoRata, PIU } from './inferno.js';
 import { pende, pesa } from './paradiso.js';
 import { VOLANO } from './meteo.js';
 import { quantaLuce, inOmbra, abituato, CANDELE } from './lampionaio.js';
-import { TIENE, IMPARA, usaCombo } from './maestria.js';
+import { TIENE, IMPARA, usaCombo, elemento } from './maestria.js';
+import { riprova, rimedia } from './custode.js';
 
 const MULT_RARO = [0, 1, 2];
 export function valore(dono) {
@@ -44,7 +45,7 @@ export function aggancia(P) {
   for (const f of P.forme || []) metti(FORME[f], 0, 'forma_' + f);
   for (const id in P.suoi || {}) metti(SCAFFALI[P.chi]?.[id], P.suoi[id], 'scaffale_' + id); // quello che ha comprato per sé in dispensa
   if (P.ruolo) metti(RUOLI[P.ruolo], grado(P), 'ruolo');
-  for (const id of [...(P.innesti || []), ...(P.presta || [])]) { const D = PEZZI[id]; if (D?.h) for (const k in D.h) (h[k] ||= []).push({ id: 'pz_' + id, v: 0, fn: (b, v, n, ...a) => { if (b.g?.spenti?.includes(id)) return n; const q = b.ev?.length, r = D.h[k](b, v, n, ...a); if (b.f && (b.ev && b.ev.length > q || b.f.att && r !== undefined && r !== n) && (b.f['in_' + id] || 0) < 2) { b.f['in_' + id] = (b.f['in_' + id] || 0) + 1; b.f.scatti = (b.f.scatti || 0) + 1; } return r; } }); } // un innesto che fa qualcosa conta come usato, due volte a turno al massimo
+  for (const id of [...(P.innesti || []), ...(P.presta || [])]) { const D = PEZZI[id]; if (D?.h) for (const k in D.h) (h[k] ||= []).push({ id: 'pz_' + id, v: 0, fn: (b, v, n, ...a) => { if (b.g?.spenti?.includes(id)) return n; const q = b.ev?.length, r = D.h[k](b, v, n, ...a); if (b.f && (b.ev && b.ev.length > q || b.f.att && r !== undefined && r !== n) && !b.f['in_' + id]) { b.f['in_' + id] = 1; b.f.scatti = (b.f.scatti || 0) + 1; } return r; } }); } // un innesto che fa qualcosa, in questo turno ha lavorato
   Object.defineProperty(P, '_h', { value: h, writable: true, enumerable: false, configurable: true });
   return h;
 }
@@ -159,7 +160,7 @@ export class Scontro {
         if (p > 0 && this.caso() < p) { crit = true; d *= this.modifica('critDanno', 2); }
       }
     }
-    if (e.st.vuoto > 0) d *= 1 + REGOLE.maestria.vuoto[1] / 100; else if (e.st.malora > 0) d *= 1 + REGOLE.maestria.malora[1] / 100;
+    if (e.st.vuoto > 0) d *= 1 + REGOLE.maestria.vuoto[1] / 100;
     const grezzo = d; // prima delle regole di chi lo prende
     if (o.f !== 'stato' && e.st.crepa) d += e.st.crepa; if (o.f !== 'stato' && e.st.acceso > 0) d *= quantaLuce(this);
     if (e.st.congelato && dir) d = this.modifica('suCongelato', d, i);
@@ -185,7 +186,7 @@ export class Scontro {
     const e = this.foes[i]; if (!e) return n;
     let d = n;
     if (DIRETTI[f]) { d += this.st.forza || 0; d = this.modifica('danno', d, i, { f, ...o }); if (this.f.rossa) d *= PIU; if (this.st.debole > 0) d *= 0.75; }
-    if (e.st.vuoto > 0) d *= 1 + REGOLE.maestria.vuoto[1] / 100; else if (e.st.malora > 0) d *= 1 + REGOLE.maestria.malora[1] / 100;
+    if (e.st.vuoto > 0) d *= 1 + REGOLE.maestria.vuoto[1] / 100;
     if (e.st.crepa && !o.senzaCrepa) d += e.st.crepa; if (f !== 'stato' && e.st.acceso > 0) d *= quantaLuce(this);
     if (e.st.congelato && DIRETTI[f]) d = this.modifica('suCongelato', d, i);
     const r = NEMICI[e.id].riceve; if (r && !o.grezzo) d = r(this, e, d, { f, finto: true, ...o });
@@ -213,7 +214,7 @@ export class Scontro {
     if (NEMICI[e.id].immune?.includes(k)) { this.evento({ t: 'immune', i, k }); return; }
     n = this.modifica('dai_' + k, n, i);
     if (k === 'gelo' && n > 0 && e.st.bagnato > 0) n++; // chi è Bagnato si gela meglio
-    if (k === 'brucia' || k === 'gelo' || k === 'folata') this.g['me_' + k] = this.turno; // il tempo che fa, per Temporale e Tempesta
+    elemento(this, i, k); // il Vuoto di Zolfo tiene il conto
     e.st[k] = (e.st[k] || 0) + n; if (k === 'folata') e.st.folata = 1; if (k === 'bagnato') e.st.bagnato = Math.min(10, e.st.bagnato);
     if (k === 'crepa') e.st.crepa = Math.min(12, e.st.crepa);
     this.evento({ t: 'stato', i, k, n, tot: e.st[k], come }); NEMICI[e.id].infetto?.(this, e, k, n); if (come !== 'passa') this.chiama('ammalato', i, k, n, e.st[k] === n);
@@ -242,7 +243,7 @@ export class Scontro {
     for (const j of s.a) for (const [k, n] of s.per[j]) this.stato(j, k, n, 'passa');
     this.dai(s.g); if (!this.fine) this.chiama('volati', i, s.a, s.l);
   }
-  asciuga() { for (const e of this.foes) if (e.hp > 0) { if (e.st.bagnato > 0 && !this.modifica('restaBagnato', 0)) e.st.bagnato--; if (e.st.folata > 0) e.st.folata = 0; if (e.st.malora > 0) e.st.malora--; if (e.st.vuoto > 0) e.st.vuoto--; } } // a fine giro
+  asciuga() { for (const e of this.foes) if (e.hp > 0) { if (e.st.bagnato > 0 && !this.modifica('restaBagnato', 0)) e.st.bagnato--; if (e.st.folata > 0) e.st.folata = 0; if (e.st.vuoto > 0) e.st.vuoto--; } } // a fine giro
   statoTutti(k, n) { for (const i of this.vivi()) this.stato(i, k, n); }
   stordisci(i) {
     const e = this.foes[i]; if (!e || e.hp <= 0) return;
@@ -254,7 +255,7 @@ export class Scontro {
     if (j < 0) return 0;
     if (this.contro && this.contra('parafulmine')) { this.evento({ t: 'fulmine', i: j }); if (!this.f.asta) { this.f.asta = 1; this.scattaC('parafulmine', 0, j); } return 0; }
     n = this.modifica('fulmine', n, j); if (this.foes[j].st.bagnato > 0) n = Math.round(n * REGOLE.meteo.fulmine);
-    this.evento({ t: 'fulmine', i: j }); this.g.me_lampo = this.turno;
+    this.evento({ t: 'fulmine', i: j }); elemento(this, j, 'lampo');
     const r = this.colpisci(j, n, { f: 'fulmine' });
     this.chiama('dopoFulmine', j);
     return r;
@@ -556,7 +557,7 @@ export class Scontro {
   // ---------- nemici ----------
   pianifica(e) {
     const d = NEMICI[e.id]; if (e.m.tastoni) e.m.tastoni = 0;
-    let k = d.scegli(this, e);
+    let k = d.scegli(this, e); if (e.m.chiuse) k = riprova(this, e, k); // era chiusa a chiave: ne fa un'altra
     e.int = k; e.m.ult3 = e.m.ult2; e.m.ult2 = e.m.ult; e.m.ult = k;
     this.evento({ t: 'intento', i: this.foes.indexOf(e), k }); if (!this.mente) d.scelta?.(this, e);
   }
@@ -567,7 +568,7 @@ export class Scontro {
     return [this.dannoDi(e, n), typeof m.x === 'function' ? m.x(this, e) : (m.x || 1)];
   }
   agisci(e, i, prima) { // prima: gioca d'anticipo, nel mezzo del tuo turno
-    if (!prima) NEMICI[e.id].turno?.(this, e, i); // chi ha una regola sua guarda prima com'è andato il tuo turno
+    if (!prima) NEMICI[e.id].turno?.(this, e, i); if (e.m.chiuse) rimedia(this, e); // chi ha una regola sua guarda prima com'è andato il tuo turno
     const m = this.mossa(e);
     if (!m || this.fine || e.hp <= 0) return; e.m.fatto = e.int;
     this.evento({ t: 'nemico', i, k: e.int, n: nomeMossa(m, this, e), tipo: m.t });

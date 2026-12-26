@@ -21,6 +21,7 @@ import { SCAFFALI, ruoliDi, delRuolo, trovabile } from './ruoli.js';
 import { patti, primaDelloScontro, dopoLoScontro, tiraPorta, finePiano, rompi } from './patti.js';
 import { FONTI_M, PESI_M } from './meteo.js';
 import { TETTO, avanzaMae, stato as statoMae } from './maestria.js';
+import { forzierePieno, svela } from './custode.js';
 export { serveExp, grande, aLivelli, livelloTipico } from './livelli.js';
 
 export const PIANI = 12; // gli ultimi tre solo per chi se li è guadagnati (vedi oltre in luoghi.js)
@@ -37,7 +38,7 @@ export const DISPENSA = {
   naso: { n: 'Naso fino', t: n => `I doni Rari ed Epici escono più spesso (livello ${n}).`, c: REGOLE.prezzi.naso },
   borsa: { n: 'Mancia anticipata', t: n => `Parti con ${n * 30} monete.`, c: REGOLE.prezzi.borsa },
 };
-export const DI_BASE = ['falcetto', 'mazzuolo', 'cavatappi', 'coperchio', 'maschere', 'carezza', 'pistoni', 'siero', 'becher', 'annusa', 'terminale', 'annulla', 'pennello', 'cornice', 'pertica', 'fiammiferi', 'mazzo', 'mescola', 'astrolabio', 'oroscopo', 'forbici', 'rammendo']; // quello che si ha dal primo giorno
+export const DI_BASE = ['falcetto', 'mazzuolo', 'cavatappi', 'coperchio', 'maschere', 'carezza', 'pistoni', 'siero', 'becher', 'annusa', 'terminale', 'annulla', 'pennello', 'cornice', 'portachiavi', 'forcina', 'pertica', 'fiammiferi', 'mazzo', 'mescola', 'astrolabio', 'oroscopo', 'forbici', 'rammendo']; // quello che si ha dal primo giorno
 export const APRE_SPIRITI = { sete: 3, pioggia: 4, topo: 5, vento: 6, eco: 7 }; // piano da raggiungere
 export const IMPOSTAZIONI = { musica: 3, suoni: 3, veloce: 0, vibra: 0, testo: 'chiaro', grande: 0, disegni: 2, luci: 1, lume: 1, effetti: 1, crt: 0, fps: 60, v: 2 };
 export function nuovoMeta() {
@@ -103,7 +104,7 @@ function scegliSpiriti(R, lista, C) { // cinque per discesa; ogni personaggio ha
   while (out.length < 5 && v.length) { const s = pesato(R, v); out.push(s); v.splice(v.findIndex(x => x[0] === s), 1); } return out;
 }
 export function entraPiano(P) {
-  patti(P); finePiano(P, P.mappa); P.fuori = null; P.banco = null; P.mappa = generaPiano(P);
+  patti(P); finePiano(P, P.mappa); P.fuori = null; P.banco = null; P.mappa = generaPiano(P); svela(P);
   P.pos = { ...P.mappa.ini };
   P.sospeso = null; P.scontro = null; for (const p of squadra(P)) p.bottega = null; P.scavo = 0;
   for (const c of P.mappa.cose) if (c.t === 'altare') c.ev = scegliEvento(P); // così da lontano si vede già che incontro è
@@ -299,7 +300,7 @@ export function apriBottega(P) {
 }
 // Un forziere: sempre monete. A volte un cimelio, se no un po' di EXP. Quello nascosto il cimelio ce l'ha sempre
 export function apriForziere(P, segreto) {
-  const R = REGOLE.roba, n = monete(P, 10 + zona(P) * 4 + (segreto ? 15 : 0)); if (segreto || caso(P.Rb) < R.forziere) return { n, opz: offriCimeli(P, P.cimeli.includes('chiavi') ? 2 : 1) };
+  const R = REGOLE.roba, n = monete(P, 10 + zona(P) * 4 + (segreto ? 15 : 0)); P.aperti = (P.aperti || 0) + 1; if (segreto || caso(P.Rb) < (forzierePieno(P) ?? R.forziere)) return { n, opz: offriCimeli(P, P.cimeli.includes('chiavi') ? 2 : 1) };
   return { n, ...aggiungiExp(P, R.expForziere + Math.round(REGOLE.exp.piano * (P.piano - 1))) };
 }
 export const prezzo = (P, v) => Math.round(v.c * (P.cimeli.includes('bilancia') ? 0.7 : 1) * (1 + REGOLE.patti.ladro * (P.ladro || 0)));
