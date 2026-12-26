@@ -10,12 +10,12 @@ import { PERSONAGGI, diClasse } from './personaggi.js';
 import { Lotta, compagno, squadra, radice, SUOI } from './due.js';
 import { IMPRESE, SCALE, impresaDi } from './imprese.js';
 import { scegliEvento } from './eventi.js';
-import { trasforma, famiglie, conteggio, tira, mira, quale, spinta } from './forme.js';
+import { FORME, trasforma, famiglie, conteggio, tira, mira, quale, spinta } from './forme.js';
 import { nascondi } from './sblocchi.js';
 import { PEZZI } from './pezzi.js';
 import { luogo, LUOGHI, FINE } from './luoghi.js';
 import { REGOLE } from './regole.js';
-import { guadagna, aggiungiExp, offriLivello, tocca } from './livelli.js';
+import { guadagna, aggiungiExp, offriLivello, tocca, laSua } from './livelli.js';
 import { chiudiAppunti } from './appunti.js';
 import { SCAFFALI, ruoliDi, delRuolo, trovabile } from './ruoli.js';
 import { patti, primaDelloScontro, dopoLoScontro, tiraPorta, finePiano, rompi } from './patti.js';
@@ -237,7 +237,7 @@ export function offriEquip(P, n) {
 export const cimeliDi = (P, va, boss) => mescola(P.Rb, Object.keys(CIMELI).filter(id => !P.cimeli.includes(id) && !CIMELI[id].di && !!CIMELI[id].boss === !!boss && (boss || (CIMELI[id].r || 0) <= TETTO(P)) && va(id))).map(id => [{ k: 'cimelio', id }, raro(P, CIMELI[id].r) * (mira(P, famiglie('cimelio', id)) ? 1.8 : 1) * spinta(P, id) * (delRuolo(P, id) ? REGOLE.ascesa.peso : 1)]);
 export function offriCimeli(P, n, boss) {
   let v = cimeliDi(P, () => 1, boss); if (!v.length) v = cimeliDi(P, () => 1);
-  const o = [], prendi = l => { const x = pesato(P.Rb, l); o.push(x); v.splice(v.findIndex(q => q[0] === x), 1); }; const suoi = P.punta ? v.filter(([x]) => mira(P, famiglie('cimelio', x.id))) : []; if (suoi.length) prendi(suoi); // uno che serve alla mutazione che insegui c'è sempre
+  const o = [], prendi = l => { const x = pesato(P.Rb, l); o.push(x); v.splice(v.findIndex(q => q[0] === x), 1); }; const piu = !P.punta && n > 1 && !boss ? laSua(P) : null, suoi = P.punta || piu ? v.filter(([x]) => { const l = famiglie('cimelio', x.id); return P.punta ? mira(P, l) : l.includes(piu); }) : []; if (suoi.length) prendi(suoi); // uno che serve alla mutazione che insegui c'è sempre
   while (o.length < n && v.length) prendi(v); if (suoi.length) o.push(o.shift());
   while (o.length < n) o.push({ k: 'oro', n: 40 });
   return o;
@@ -278,6 +278,7 @@ export function applica(P, o) {
   else if (o.k === 'oro') P.oro += o.n;
   else if (o.k === 'cura') P.hp = Math.min(P.hpMax, P.hp + Math.ceil(P.hpMax * o.n));
   else if (o.k === 'sorso') P.fiasca.n = Math.min(P.fiasca.max, P.fiasca.n + 1);
+  const fam = ['dono', 'livello', 'cimelio', 'mano', 'incanto'].includes(o.k) ? famiglie(o.k, o.id).filter(f => FORME[f] && !FORME[f].di) : []; if (fam.length) P.ultimaFam = fam; // su cosa stai insistendo
   trasforma(P); aggancia(P);
 }
 export const VAL_SALTO = 12; // monete se rinunci a un premio
@@ -299,7 +300,7 @@ export function apriBottega(P) {
 }
 // Un forziere: sempre monete. A volte un cimelio, se no un po' di EXP. Quello nascosto il cimelio ce l'ha sempre
 export function apriForziere(P, segreto) {
-  const R = REGOLE.roba, n = monete(P, 10 + zona(P) * 4 + (segreto ? 15 : 0)); P.aperti = (P.aperti || 0) + 1; if (segreto || caso(P.Rb) < (forzierePieno(P) ?? R.forziere)) return { n, opz: offriCimeli(P, P.cimeli.includes('chiavi') ? 3 : 2) };
+  const R = REGOLE.roba, n = monete(P, 10 + zona(P) * 4 + (segreto ? 15 : 0)); P.aperti = (P.aperti || 0) + 1; if (segreto || P.aperti === 1 || caso(P.Rb) < (forzierePieno(P) ?? R.forziere)) return { n, opz: offriCimeli(P, P.cimeli.includes('chiavi') ? 3 : 2) };
   return { n, ...aggiungiExp(P, R.expForziere + Math.round(REGOLE.exp.piano * (P.piano - 1))) };
 }
 export const prezzo = (P, v) => Math.round(v.c * (P.cimeli.includes('bilancia') ? 0.7 : 1) * (1 + REGOLE.patti.ladro * (P.ladro || 0)));

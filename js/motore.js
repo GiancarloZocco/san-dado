@@ -158,9 +158,9 @@ export class Scontro {
       d = this.modifica('danno', d, i, o); if (this.f.rossa) d *= PIU; if (this.f.ver) d *= this.f.ver;
       if (this.st.debole > 0) d *= 0.75;
       if (this.inEco && this.g.forzaEco) d *= this.g.forzaEco;
-      if (!o.finto && !this.senzaCrit) {
+      if (!o.finto) { // senzaCrit: è l'anteprima di una mossa. Lì contano solo i danni doppi sicuri
         const p = this.modifica('critico', 0, i, o);
-        if (p > 0 && this.caso() < p) { crit = true; d *= this.modifica('critDanno', 2); }
+        if (this.senzaCrit ? p >= 1 : p > 0 && this.caso() < p) { crit = true; d *= this.modifica('critDanno', 2); }
       }
     } else if (this.f.ver && o.f !== 'stato') d *= this.f.ver;
     if (e.st.vuoto > 0) d *= 1 + REGOLE.maestria.vuoto[1] / 100;
@@ -225,7 +225,7 @@ export class Scontro {
     if (k === 'gelo') {
       const s = Math.max(3, this.modifica('sogliaGelo', e.soglia, i));
       if (e.st.gelo >= s) {
-        e.st.gelo = 0; e.st.congelato = 1; e.soglia += NEMICI[e.id].boss ? 4 : 2;
+        e.st.gelo = 0; e.st.congelato = 1; e.soglia += NEMICI[e.id].boss ? 4 : 3;
         this.evento({ t: 'congelato', i });
         this.chiama('congela', i);
       }
@@ -350,7 +350,7 @@ export class Scontro {
   }
   dannoDi(e, n) { // quanto farà davvero un colpo di questo nemico
     let d = n * this.morso + (e.st.forza || 0);
-    d -= Math.ceil((e.st.gelo || 0) / 2);
+    d -= Math.floor((e.st.gelo || 0) / 2);
     d = this.modifica('dannoNemico', d, e);
     if (e.st.debole > 0) d *= 0.7; if (e.st.ombra > 0 || e.m.tastoni) d *= inOmbra(this);
     d += this.st.crepa || 0;

@@ -34,7 +34,8 @@ export const grande = liv => liv % REGOLE.livello.grande === 0; // ogni tanti li
 // ---------- le tre scelte ----------
 const pregio = (P, r, extra) => raro(P, r) * (1 + extra * REGOLE.rarita.presto[Math.min(3, zona(P))] * 0.4 * (r || 0)); // più "extra" è alto, più le cose rare pesano
 const chiaveDi = o => o.k + ':' + (o.id || '');
-const avanti = P => { const c = conteggio(P); return Object.keys(c).filter(f => FORME[f] && !FORME[f].di).sort((a, b) => c[b] - c[a])[0]; }; // la famiglia di cui hai più cose
+export const avanti = P => { const c = conteggio(P); return Object.keys(c).filter(f => FORME[f] && !FORME[f].di).sort((a, b) => c[b] - c[a])[0]; }; // la famiglia di cui hai più cose
+export const laSua = P => { const f = avanti(P); return f && caso(P.Rb) < REGOLE.famiglia[P.ultimaFam?.includes(f) ? 'insiste' : 'avanti'] ? f : null; }; // chi insiste la ritrova quasi sempre, chi prende un po' di tutto no
 const scegliTipo = (P, v, tranne) => { const l = v.filter(x => x[1] > 0 && x[2].length); if (!l.length) return null; const t = pesato(P.Rb, l.map(x => [x, x[1] * (x[0] === tranne ? 0.2 : 1)])); return [t[0], pesato(P.Rb, t[2])]; };
 const attrezziDi = (P, slot, va, extra) => { const T = { mano: MANI, incanto: INCANTI }[slot], ora = P[slot], z = zona(P), lv = Math.min(z + REGOLE.livello.tetto, Math.max(z, (ora?.lv ?? -1) + (extra > 1 ? 1 : 0))); return Object.keys(T).filter(id => id !== ora?.id && id !== 'coperchio' && (T[id].r || 0) <= TETTO(P) && trovabile(P, T[id], id) && va(T[id], id)).map(id => [{ k: slot, id, lv }, pregio(P, T[id].r, extra) * (delRuolo(P, id) ? REGOLE.ascesa.peso : 1) * (mira(P, famiglie(slot, id)) ? 2 : 1)]); };
 const rari = (P, l, extra) => l.map(([o, w]) => [o, w * (1 + extra * REGOLE.rarita.presto[Math.min(3, zona(P))] * 0.4 * (CIMELI[o.id].r || 0))]);
@@ -59,7 +60,7 @@ export function diClasseTua(P, extra, liv = P.liv) {
 }
 // 2. Della famiglia che insegui: quella su cui punti, se no quella più avanti (e ogni tanto un'altra)
 export function diFamiglia(P, extra) {
-  const f = P.punta ? famDi(P.punta) : caso(P.Rb) < 0.5 && avanti(P) || quale(P, P.Rb), W = REGOLE.famiglia, sua = l => l.includes(f), sa = !P.noti || P.noti.includes(f);
+  const f = P.punta ? famDi(P.punta) : laSua(P) || quale(P, P.Rb), W = REGOLE.famiglia, sua = l => l.includes(f), sa = !P.noti || P.noti.includes(f);
   const t = scegliTipo(P, [['dono', W.dono, sa ? candidati(P, f, extra) : []], ['cimelio', W.cimelio, rari(P, cimeliDi(P, id => sua(famiglie('cimelio', id))), extra)], ['attrezzo', W.attrezzo, ['mano', 'incanto'].flatMap(s => attrezziDi(P, s, (d, id) => sua(famiglie(s, id)), extra))]]);
   return t && { ...t[1] };
 }

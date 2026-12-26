@@ -12,7 +12,7 @@ export const pieno = (P, f) => quante(P, famDi(f)) >= K().piena; // la mutazione
 // ---------- i poteri ----------
 const forza = (n, fam) => { const c = K().cresce; return Math.max(c[0], c[Math.max(1, Math.min(c.length, n)) - 1] * (K().peso[fam] ?? 1)); }; // con una cosa sola della famiglia, con due, con tre... Le famiglie che bloccano o proteggono salgono più piano
 const FERMI = new Set(['brace_1', 'brina_2']); // questi cambiano una regola, non una quantità
-const TETTI = { bott_2: 90, bott_5: 150, sete_tecnica: 70, sete_5: 28, eco_colpo: 130, eco_tecnica: 130, eco_mano: 130, eco_5: 150, topo_colpo: 55, topo_1: 100, topo_2: 150, topo_3: 4, topo_6: 5, topo_incanto: 4, lampo_4: 5, lampo_5: 9, piog_4: 9, brina_1: 150, brina_colpo: 4, brina_tecnica: 4, brina_mano: 5, brina_3: 5, eco_incanto: 3 };
+const TETTI = { bott_2: 90, bott_5: 150, sete_tecnica: 70, sete_5: 28, eco_colpo: 130, eco_tecnica: 130, eco_mano: 130, eco_5: 150, topo_colpo: 55, topo_1: 100, topo_2: 150, topo_3: 4, topo_6: 5, topo_incanto: 4, lampo_4: 5, lampo_5: 9, piog_4: 9, brina_1: 120, brina_colpo: 3, brina_tecnica: 2, brina_mano: 3, brina_3: 3, brina_4: 4, eco_incanto: 3 };
 export function vale(d, v, n) { // quanto vale un potere quando hai n cose della sua famiglia, lui compreso
   if (!d.v || !d.sp || FERMI.has(d.id)) return v;
   if (d.l < 0) return Math.max(d.id === 'sete_mano' ? 1 : 0, Math.round(v / forza(n, d.sp))); // un prezzo, o un tetto: più ne hai, più scende

@@ -1,6 +1,6 @@
 // TUTTI I NUMERI DEL BILANCIAMENTO, in un posto solo. Per ritoccare la difficoltà o i premi si cambia questo file e basta.
 // Prova una variante senza toccarlo:  cd prova/scena && node curva.mjs 60 - garzone,zolfo "exp.normale=12 livello.vita=3"
-export const VERSIONE = '26 dicembre, 17:26'; // si legge in fondo alle Impostazioni e nella stanza di prova
+export const VERSIONE = '26 dicembre, 17:39'; // si legge in fondo alle Impostazioni e nella stanza di prova
 export const REGOLE = {
   // i piani: quanti scontri ci sono per forza fino alle scale e quanti in tutto (primo e secondo piano di ogni posto), quanti prima del boss, quanto è lunga la strada (passaggi)
   piano: { minimo: [3, 4], tutto: [5, 6], primaDelBoss: 2, lung: [8, 11] },
@@ -12,8 +12,8 @@ export const REGOLE = {
   livello: { vita: 2, cura: 0.06, grande: 5, extra: 1, extraGrande: 3, tetto: 1 },
   // le tre scelte: la prima è della classe ("generica": quanto pesano le armi di tutti rispetto a quelle personali, per il garzone e per gli altri; "daLivello": da che livello escono le armi comuni, rare, epiche e leggendarie), la seconda della famiglia che insegui, la terza è libera. Pesi per tipo di cosa
   classe: { arma: 22, affila: 18, modifica: 18, mancina: 12, suo: 20, sinergia: 12, incanto: 10, generica: [0.4, 0.14], daLivello: [1, 1, 3, 5], garzone: { arma: 14, affila: 28, modifica: 22, sinergia: 20 } }, // il garzone ha le armi di tutti: senza una spinta gli esce sempre un'arma nuova e la sua non cresce mai
-  // quando: quanto spesso la seconda scelta è della famiglia che insegui (piani 1-3, 4-6, 7-9, 10-12), se no è libera; tira: quanto una famiglia cominciata chiama altre cose sue
-  famiglia: { dono: 64, cimelio: 26, attrezzo: 10, quando: [0.6, 0.85, 1, 1], tira: 0.3, mira: 2.5 },
+  // quando: quanto spesso la seconda scelta è della famiglia che insegui (piani 1-3, 4-6, 7-9, 10-12), se no è libera; tira: quanto una famiglia cominciata chiama altre cose sue; avanti: senza una mutazione su cui punti, quante volte la seconda scelta e una delle cose nel forziere sono della famiglia di cui hai più roba; insiste: lo stesso, quando anche l'ultima cosa di famiglia che hai preso era di quella
+  famiglia: { dono: 64, cimelio: 26, attrezzo: 10, quando: [0.9, 0.95, 1, 1], tira: 0.3, mira: 2.5, avanti: 0.35, insiste: 0.9 },
   // quanto pesano comuni, rari, epici e leggendari, zona per zona. presto: quanto contano Naso fino e livelli speciali nei primi piani
   rarita: { pesi: [[1, 0.5, 0.12, 0.02], [1, 0.75, 0.32, 0.1], [1, 0.85, 0.5, 0.26], [1, 0.9, 0.6, 0.4]], presto: [0.35, 0.7, 1, 1] },
   libera: { dono: 34, cimelio: 30, primoIncanto: 34, incanto: 9, mancina: 9, arma: 6, potenzia: 12 },
@@ -27,13 +27,13 @@ export const REGOLE = {
   // la maestria: quanta esperienza serve in tutto per ogni livello, e quanta se ne prende a fine discesa (per essere scesi, per ogni piano superato, in più a ogni piano, per la vittoria, per difficoltà); quanto diventa più forte la combo al terzo livello; e i numeri delle mosse combo
   maestria: { livelli: [250, 1000, 4000], xp: { scendi: 10, piano: 10, sale: 4, vittoria: 60, diff: [0.8, 1, 1.2, 1.4, 1.6] }, forte: 1.5, straord: [3, 50], vuoto: [24, 80] },
   // il tempo che fa: quanto fanno in più i fulmini su chi è Bagnato, quanta Guardia dà ogni malanno che vola [base, in più ogni tre piani]. Poi le mutazioni e gli oggetti, in meteo.js
-  meteo: { fulmine: 1.5, soffio: [1, 0.34], solo: [1, 0.1], impermeabile: 5, zavorra: 5 },
+  meteo: { fulmine: 1.5, soffio: [1, 0.22], solo: [1, 0.1], impermeabile: 5, zavorra: 5 },
   // da sole valgono poco, insieme tanto (insieme.js). cresce: quanto vale un potere con 1, 2, 3... cose della sua famiglia (con 4 vale quello che c'è scritto in spiriti.js). piena: con quante cose una mutazione impara la seconda cosa. gradi: fino a quante cose oltre la quarta cresce.
   // forme: [di base, in più a ogni piano, in più a ogni piano per ogni cosa oltre la quarta]. passi: [di base, in più per ogni cosa oltre la quarta], senza guardare il piano. peso: quanto conta la crescita per ogni famiglia: meno per quelle che bloccano o proteggono, di più per quelle che fanno solo danni. soffio: quanta parte dei malanni vola con la Folata, con meno di 4 cose di Vento, con 4 e con 7. Misurati con prova/scena/insieme.mjs e famiglie.mjs
   insieme: { cresce: [0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.9, 2.1, 2.3], piena: 7, gradi: 6, soffio: [0.34, 0.5, 0.67],
-    peso: { brace: 1.2, muffa: 0.8, brina: 0.65, bottaio: 0.72, sete: 0.95, lampo: 1.1, eco: 0.8, topo: 0.85, pioggia: 1.05, vento: 0.75 },
-    forme: { brace: [2, 1.3, 0.8], forno: [1, 0.7, 0.45], fornoMax: [3, 1.2, 0.8], muffa: [1, 0.25, 0.16], brina: [1, 0.4, 0.2], bottaio: [2, 0.7, 0.35], sete: [3, 0.2, 0.25], lampo: [0, 2, 1.2], presa: [5, 4, 2.2], topo: [1, 0.4, 0.35], nubifragio: [1, 1.1, 0.8], grondaia: [1, 0.4, 0.2], tramontana: [2, 0, 0.1] },
-    passi: { penicillina: [1, 0.6], guarisce: [2, 0.7], granita: [10, 5], ghiaccio: [25, 12], barile: [30, 10], spinta: [2, 0.7], sanguisuga: [1, 0.5], eco: [50, 9], ritornello: [50, 9], baffi: [6, 2.5], biblioteca: [2, 0.8], mongolfiera: [1, 0.5] } },
+    peso: { brace: 1.4, muffa: 0.85, brina: 0.48, bottaio: 0.68, sete: 0.85, lampo: 1.35, eco: 0.7, topo: 0.83, pioggia: 1.25, vento: 0.58 },
+    forme: { brace: [3, 2, 1.2], forno: [1, 0.7, 0.45], fornoMax: [3, 1.2, 0.8], muffa: [1, 0.25, 0.16], brina: [1, 0.4, 0.2], bottaio: [2, 0.7, 0.35], sete: [3, 0.2, 0.25], lampo: [1, 2.7, 1.3], presa: [6, 5, 2.6], topo: [1, 0.4, 0.35], nubifragio: [2, 1.4, 0.9], grondaia: [1, 0.4, 0.2], tramontana: [2, 0, 0.1] },
+    passi: { penicillina: [1, 0.6], guarisce: [2, 0.7], granita: [6, 3], ghiaccio: [15, 7], barile: [30, 10], spinta: [2, 0.7], sanguisuga: [1, 0.5], eco: [50, 7], ritornello: [50, 7], baffi: [6, 2.5], biblioteca: [2, 0.8], mongolfiera: [1, 0.5] } },
   // le chiavi delle mutazioni, in bivio.js. segue: quanto pesa di più la chiave della strada su cui punti
   bivio: { segue: 3, mattone: 2, canovaccio: 3, punteruolo: 35, cuneo: [10, 3], sacca: 8, metronomo: 40, segnalibro: 30 },
   // la Sarta: quante toppe ci stanno (con il vestito del Primo Ballo), quanta parte dei danni ferma ognuna (con la fodera), quanto fa ogni toppa strappata: [base, in più per ogni toppa]. rossa, verde e oro: danni, Guardia e vita in più di quel colore. lascia e legami: per la discesa in due
@@ -41,7 +41,7 @@ export const REGOLE = {
   // il Lampionaio. luce e vetro: quanti danni in più prende chi è alla luce (normale, e con il vetro pulito). ombra: quanti ne fa in meno l'attacco di chi è in ombra. Il secondo numero vale in due. legami: i suoi con gli altri, in lampionaio.js
   lampionaio: { luce: [0.3, 0.25], vetro: [0.45, 0.35], ombra: [0.5, 0.45], legami: { locale: [6, 3], sala: 1, gas: 2, tema: 30, chiaro: 20 } },
   // la Custode delle Chiavi. giri: quanti giri di chiave per chiudere una mossa (nemici normali, duri, boss). testa: quanto fa male sbattere contro una mossa chiusa (da sola, in due). forziere: la probabilità che nei suoi forzieri ci sia un cimelio. porte: quanto si aprono più spesso la rossa e la bianca, in punti percentuali. legami: i suoi con gli altri, in custode.js
-  custode: { giri: [2, 3, 3], testa: [6, 5], forziere: 0.5, porte: 8, legami: { fermo: 25, visita: 1, gas: [2, 1] } },
+  custode: { giri: [2, 2, 3], testa: [7, 14], forziere: 0.5, porte: 8, legami: { fermo: 40, visita: 3, gas: [4, 2] } },
   // l'ascensione: a che livello si sceglie il ruolo, e quanto pesa di più la roba del ruolo quando si trova qualcosa
   ascesa: { livello: 5, peso: 2.5 }, // 99: spenta
   // i numeri di ogni ruolo: [base, in più per ogni grado]. Il grado è 1 all'ascensione e cresce di 1 ogni 4 livelli
@@ -97,8 +97,8 @@ export const REGOLE = {
   posti: { riapertura: { normale: [2.35, 1.38], elite: [2.35, 1.38], boss: [2.35, 1.14] }, paradiso: { normale: [2.2, 1.25], elite: [2.2, 1.25], boss: [2.1, 1.02] }, campanile: { normale: [1.12, 1.12], elite: [1.24, 1.2], boss: [1.08, 1.06] }, inferno: { normale: [2.2, 1.25], elite: [2.2, 1.25], boss: [2.1, 1.02] } },
   // vita (hp) e danni (mo) dei nemici, piano per piano
   tara: {
-    normale: { hp: [1.87, 2.46, 0, 4.2, 5.25, 0, 9, 10.8, 0, 12.6, 14.2, 0], mo: [1.2, 1.47, 0, 1.83, 2.09, 0, 3.03, 3.55, 0, 3.8, 4.2, 0] },
-    elite: { hp: [1.99, 2.81, 2.81, 4.3, 5, 5.6, 8.8, 9.8, 10.1, 11.4, 12.4, 12.8], mo: [1.53, 1.8, 1.8, 2.29, 2.52, 2.8, 3.6, 4.1, 4.26, 4.5, 4.9, 5.1] },
-    boss: { hp: [0, 0, 2.7, 0, 0, 5.45, 0, 0, 8.6, 0, 0, 11], mo: [0, 0, 1.62, 0, 0, 3, 0, 0, 5.05, 0, 0, 5.9] },
+    normale: { hp: [1.87, 2.46, 0, 4.4, 5.5, 0, 9.5, 11.4, 0, 12.6, 14.2, 0], mo: [1.2, 1.47, 0, 1.87, 2.15, 0, 3.12, 3.66, 0, 3.8, 4.2, 0] },
+    elite: { hp: [1.99, 2.81, 2.81, 4.5, 5.3, 5.9, 9.3, 10.4, 10.7, 11.4, 12.4, 12.8], mo: [1.53, 1.8, 1.8, 2.34, 2.59, 2.88, 3.71, 4.22, 4.39, 4.5, 4.9, 5.1] },
+    boss: { hp: [0, 0, 2.7, 0, 0, 5.7, 0, 0, 9.1, 0, 0, 11], mo: [0, 0, 1.62, 0, 0, 3.08, 0, 0, 5.2, 0, 0, 5.9] },
   },
 };
