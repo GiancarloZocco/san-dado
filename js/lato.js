@@ -27,6 +27,9 @@ function apri(id, b) { // dai byte ai triangoli: ogni vertice sono 16 byte (posi
   }
   return out;
 }
+const GIRO = -0.3; // da che parte sta la camera
+// Di quanto si gira un mostro per guardare te: di profilo. Chi è piatto come un piatto si gira meno, se no sparisce
+const profilo = m => { const w = m.max[0] - m.min[0], d = m.max[2] - m.min[2], f = clamp((d / w - 0.3) / 0.4, 0, 1); return GIRO - lerp(0.72, 1.12, f); };
 const COMUNI = ['cose', 'xn'];
 export async function precarica(ids) { const g = new Set([...COMUNI, ...ids.filter(i => MAGLIE[i]).map(i => MAGLIE[i][0])]); await Promise.allSettled([...g].map(prendi)); }
 async function maglia(id) { if (maglie[id]) return maglie[id]; const q = MAGLIE[id]; if (!q) return null; const b = await prendi(q[0]); return maglie[id] ||= apri(id, b); }
@@ -139,7 +142,7 @@ export class Lato {
   }
   davanti(p) { this.ora = Math.max(0, this.eroi.findIndex(e => e.P0 === p)); } // chi gioca adesso sta davanti
   misura(W, H) { // la camera: un po' dall'alto e un po' da sinistra, larga quanto basta
-    if (this.W === W && this.H === H) return; this.W = W; this.H = H; const asp = W / H, fov = 0.52, tf = Math.tan(fov / 2), largo = asp > 1.35 ? 2.9 * asp / 1.35 : 2.5, d = Math.max(largo / (tf * asp), 2.2 / tf); this.dist = d; const gi = -0.3, su = 0.27, a = [0, 1.0, -0.15], e = [a[0] + d * Math.sin(gi) * Math.cos(su), a[1] + d * Math.sin(su), a[2] + d * Math.cos(gi) * Math.cos(su)], V = guarda(e, a), n = d * 0.4, f = d * 2.2; this.n = n; this.f = f;
+    if (this.W === W && this.H === H) return; this.W = W; this.H = H; const asp = W / H, fov = 0.52, tf = Math.tan(fov / 2), largo = asp > 1.35 ? 2.9 * asp / 1.35 : 2.5, d = Math.max(largo / (tf * asp), 2.2 / tf); this.dist = d; const gi = GIRO, su = 0.27, a = [0, 1.0, -0.15], e = [a[0] + d * Math.sin(gi) * Math.cos(su), a[1] + d * Math.sin(su), a[2] + d * Math.cos(gi) * Math.cos(su)], V = guarda(e, a), n = d * 0.4, f = d * 2.2; this.n = n; this.f = f;
     const P = new Float32Array([1 / (tf * asp), 0, 0, 0, 0, 1 / tf, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]); const q = per4(P, V), y0 = q[13] / q[15], alza = -0.5 - y0; for (let c = 0; c < 4; c++) P[c * 4 + 1] += alza * P[c * 4 + 3]; // il pavimento sta sempre alla stessa altezza dello schermo
     this.VP = per4(P, V); this.V3 = new Float32Array([V[0], V[1], V[2], V[4], V[5], V[6], V[8], V[9], V[10]]); this.kpt = H * SS / 2 / tf; const l = nor([-0.62, 0.82, 0.5]), S = guarda([l[0] * 9, l[1] * 9, l[2] * 9], [0, 0.4, -0.3]), r = 5.2; this.SVP = per4(new Float32Array([1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -2 / 17, 0, 0, 0, -18 / 17, 1]), S);
     for (const e of this.eroi) e.io.x = 0;
@@ -151,9 +154,9 @@ export class Lato {
     if (this.v.W) this.misura(this.v.W, this.v.H); const v = this.v, viv = e => e.hp > 0 || v.att.get(e.uid)?.morte >= 0 && v.att.get(e.uid).morte < 1, n = foes.length, vivi = foes.filter(viv), gr = foes.map((e, i) => NEMICI[e.id].boss && viv(e) ? i : -1).filter(i => i >= 0), capo = gr[0] ?? foes.findIndex(e => NEMICI[e.id].boss || NEMICI[e.id].centro && n > 1), due = v.coppia = gr.length > 1; let altri = 0;
     foes.forEach((e, i) => {
       const a = v.attore(e); let q, z, wM = 2.5;
-      if (due) { const j = gr.indexOf(i); if (j >= 0) [q, z, wM] = [[0.46, -1.35, 1.9], [0.81, -0.75, 1.9]][j] || [0.64, -1.6, 1.6]; else [q, z] = [[0.63, 0.55], [0.9, 0.5]][altri++] || [0.4, 0.4]; }
-      else if (capo >= 0) { if (i === capo) [q, z, wM] = [n > 1 ? 0.655 : 0.65, -1.1, n > 1 ? 2.5 : 3.3]; else { const k = i > capo ? i - 1 : i; [q, z] = k % 2 ? [0.9, -0.1] : [0.41, -0.35]; wM = 1.3; } }
-      else [q, z, wM] = n === 1 ? [0.66, -0.6, 2.6] : n === 2 ? [[0.5, -0.95, 1.75], [0.81, -0.35, 1.75]][i] : [[0.405, -1.1, 1.3], [0.64, -0.45, 1.3], [0.875, -1.05, 1.3]][i] || [0.64, -1.8, 1.2];
+      if (due) { const j = gr.indexOf(i); if (j >= 0) [q, z, wM] = [[0.5, -1.25, 1.9], [0.82, -0.2, 1.9]][j] || [0.64, -1.6, 1.6]; else [q, z] = [[0.6, 0.75], [0.93, 0.9]][altri++] || [0.42, 0.4]; }
+      else if (capo >= 0) { if (i === capo) [q, z, wM] = [n > 1 ? 0.7 : 0.67, n > 1 ? -0.75 : -0.35, n > 1 ? 2.5 : 3.3]; else { const k = i > capo ? i - 1 : i; [q, z] = k % 2 ? [0.9, 0.75] : [0.43, 0.05]; wM = 1.3; } }
+      else [q, z, wM] = n === 1 ? [0.67, 0.1, 2.6] : n === 2 ? [[0.5, -0.75, 1.75], [0.8, 0.3, 1.75]][i] : [[0.425, -1.05, 1.4], [0.64, 0.35, 1.4], [0.87, -0.6, 1.4]][i] || [0.64, -1.8, 1.2];
       const g = pronta(figuraDi(e)); a.z = z; a.px = this.xDa(q, z); let h = 1.4, w = 1; if (g) { h = g.max[1] - Math.min(0, g.min[1]); w = Math.max(g.max[0] - g.min[0], (g.max[2] - g.min[2]) * 0.7); }
       const [, yb, W0] = this.dove(a.px, 0, z), pxu = this.H / 2 * Math.abs(this.VP[5]) / W0; let k = Math.min(1.12, wM / w, (yb - this.H * 0.15) / (h * pxu)); if (NEMICI[e.id].boss) k = Math.min(1.5, wM / w, (yb - this.H * 0.15) / (h * pxu)); a.k = k; a.alto = h * k; a.alza = NEMICI[e.id].alta ? Math.max(0, 0.32 - (g ? g.min[1] * k : 0)) : g ? -g.min[1] * k : 0; a.pxu = pxu;
       const [x, y] = this.dove(a.px, 0, z); a.tx = x; a.ty = y; if (a.wx == null) { a.wx = a.px; a.wz = z; } if (!a.x) { a.x = x; a.y = y; }
@@ -161,7 +164,7 @@ export class Lato {
     return vivi;
   }
   altezza(e) { const a = this.v.attore(e); return (a.alto + (NEMICI[e.id].alta ? a.alza : 0)) * a.pxu; } // in pixel, per le barre
-  posto(i) { const n = this.eroi.length, su = i === (this.ora || 0); return n < 2 ? [0.17, 1.0] : su ? [0.235, 1.25] : [0.065, -0.75]; }
+  posto(i) { const n = this.eroi.length, su = i === (this.ora || 0); return n < 2 ? [0.165, 0.7] : su ? [0.225, 0.95] : [0.07, -0.85]; }
   mio(i = this.ora || 0) { const q = this.eroi[i]?.io; return q ? this.dove(q.wx ?? 0, 0.95, q.wz ?? 1) : [this.W / 2, this.H * 0.8]; }
   testa(i = this.ora || 0) { const q = this.eroi[i]?.io; return this.dove(q?.wx ?? 0, 1.85, q?.wz ?? 1); }
   amicaXY() { const [q, z] = [0.355, 1.35]; return this.dove(this.xDa(q, z), 0.45, z); }
@@ -216,7 +219,7 @@ export class Lato {
       const g3 = pronta(figuraDi(e)); if (!g3) return; a.larga = (g3.max[0] - g3.min[0]) * a.k * 0.5; const io = this.eroi[this.ora || 0]?.io, l = Math.min(1, s * 9); if (!(a.va > 0)) { a.wx += (a.px - a.wx) * l; a.wz += (a.z - a.wz) * l; }
       let x = a.wx, z = a.wz, y = 0, piega = 0; if (a.va > 0) { if (a.va < 1 && !a.torna) a.va = Math.min(1, a.va + s / 0.2); else if (a.tieni > 0) a.tieni -= s; else { a.torna = 1; a.va -= s / 0.24; if (a.va <= 0) { a.va = 0; a.torna = 0; } } const q = dolce(Math.max(0, a.va)), bx = (io?.wx ?? -1.5) + 0.6 + a.larga * 0.8, bz = (io?.wz ?? 1) - 0.45; x = lerp(a.px, bx, q); z = lerp(a.z, bz, q); y = Math.sin(q * PI) * (D.alta ? -0.05 : 0.42); a.scatto = Math.max(0, (a.scatto || 0) - s / 0.13); x -= 0.28 * Math.sin((a.scatto || 0) * PI); piega = 0.22 * q; }
       if (a.gonfia > 0) a.gonfia -= s; const f = a.fase || 0, gelato = e.st?.congelato, fermo = calma || gelato || a.morte >= 0, resp = fermo ? 0 : 0.022 * Math.sin(t * 3.1 + f), sx = a.scossa > 0 ? Math.sin(a.scossa * 0.075) * 0.1 * a.scossa / 220 + 0.16 * Math.min(1, a.scossa / 220) : 0; if (D.alta && !fermo) y += 0.09 * Math.sin(t * 2.3 + f); if (a.nasce < 1) y += (1 - fuori(a.nasce)) * 1.1; if (this.entra < 1) x += (1 - fuori(this.entra)) * (1.2 + i * 0.5);
-      const verso = Math.atan2((io?.wx ?? -1.5) - x, (io?.wz ?? 1) - z), ry = verso * (NEMICI[e.id].boss ? 0.5 : 0.62) + (fermo ? 0 : 0.05 * Math.sin(t * 1.3 + f)), k = a.k * (a.nasce < 1 ? 0.35 + 0.65 * a.nasce : 1) * (a.gonfia > 0 ? 1 + 0.1 * Math.sin(a.gonfia / 0.35 * PI) : 1), giu = a.morte >= 0 ? dolce(a.morte) : 0;
+      const verso = Math.atan2((io?.wx ?? -1.5) - x, (io?.wz ?? 1) - z), ry = lerp(g3.profilo ??= profilo(g3), verso, dolce(Math.max(0, a.va || 0)) * 0.5) + (fermo ? 0 : 0.05 * Math.sin(t * 1.3 + f)), k = a.k * (a.nasce < 1 ? 0.35 + 0.65 * a.nasce : 1) * (a.gonfia > 0 ? 1 + 0.1 * Math.sin(a.gonfia / 0.35 * PI) : 1), giu = a.morte >= 0 ? dolce(a.morte) : 0;
       const A = M.per(M.posa(x + sx, a.alza * (1 - giu) + y, z, { gy: ry + (D.gemella && a.tx < W / 2 ? 0 : 0), gx: -1.05 * giu, gz: 0 }), M.posa(0, 0, 0, { gx: piega, k })), p = g3.pose[a.posa > 0 && g3.pose[1] ? 1 : 0]; const c = this.dove(x + sx, 0, z); a.x = c[0]; a.y = c[1] - y * a.pxu;
       const luce = (e.st?.ombra > 0 ? -1.5 : 0) + (e.st?.acceso > 0 ? 0.9 : 0) - (tg >= 0 && i !== tg ? 0.55 : 0); lista.push({ vao: this.vaoMaglia(p), n: p.n, m: da34(A), id: 2 + i, resp, luce, sc: giu, fl: a.lampo > 0 ? [1, 1, 1, 1] : [1, 0.98, 0.9, 0], riga: this.riga(tintaDi(e)), brina: gelato ? 0.62 : e.st?.gelo > 0 ? Math.min(0.3, 0.05 * e.st.gelo) : 0 });
       if (!calma && a.morte < 0) { const st = e.st || {}, q = (n, c) => { if (Math.random() < n * s) this.granello(x + (Math.random() - 0.5) * a.larga * 1.7, (a.alza || 0) + Math.random() * a.alto, z + (Math.random() - 0.2) * a.larga, 0, 0.5 + Math.random() * 0.5, 0, c[Math.random() * c.length | 0], 0.5 + Math.random() * 0.4, 2 + Math.random() * 1.5, -0.3); }; if (st.brucia > 0) q(8 + Math.min(20, st.brucia * 1.6), [86, 85, 48]); if (st.muffa > 0) q(5 + Math.min(12, st.muffa), [23, 89, 22]); if (st.gelo > 0) q(4, [88, 90]); if (e.st?.acceso > 0) q(5, [85, 92]); }
