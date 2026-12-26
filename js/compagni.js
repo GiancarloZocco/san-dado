@@ -75,7 +75,7 @@ export function compagni(T) { // T: gli attrezzi della pagina (foglio, ritratto,
   const dipinto = (id, lato) => { const a = ATL.nemici[id] || ATL.nemici.ratto; return ritratto('nemici', ATL.nemici[id] ? id : 'ratto', lato / Math.max(a[2], a[3]), gamma(indole(id))); };
   const CARATTERI = Object.entries(INDOLI), VERNICE = { morde: [87, 86, 85], sciame: [91, 41, 90], scudo: [35, 88, 90], veleno: [89, 23, 85], scotta: [86, 85, 90], gela: [88, 35, 90] };
   const sistema = v => { const c = v.crea, a = vista.amica; if (!c) { if (a && !(a.morte >= 0)) vista.amica = null; return; } if (!a || a.morte >= 0 || a.id !== c.id) vista.amica = { id: c.id, n: c.n, g: indole(c.id), nasce: 1, morte: -1 }; else a.n = c.n; };
-  const angolo = (W, H) => [W * 0.87, H * 0.84];
+  const angolo = (W, H) => vista.diLato ? vista.lato.amicaXY() : [W * 0.87, H * 0.84];
   A.tempera = {
     stato: b => ({ crea: b.g.crea ? { ...b.g.crea } : null, crea2: b.g.crea2 ? { ...b.g.crea2 } : null, tratti: b.g.tratti || 0, sog: b.g.sog, f: b.g.crea ? forza(b, b.g.crea) : 0, su: ARMI[b.P.arma.id].pittura ? PIENA : 4 }),
     html(v) {
@@ -100,7 +100,7 @@ export function compagni(T) { // T: gli attrezzi della pagina (foglio, ritratto,
     async nanaPensa(e, v) { v.acc = e.v; hud(); await attendi(40); },
     async nana(e, v, W, H) {
       const [x, y] = cen(e.i), r = rapido(); S.beata = 0;
-      if (e.k === 'fusa') { S.beata = performance.now() + 1300; suono.fx('fusa'); numero(W * 0.8, H * 0.9, gli('fusa', 2.4), '#f3b0a0', 'picc'); await attendi(200); }
+      if (e.k === 'fusa') { S.beata = performance.now() + 1300; suono.fx('fusa'); numero(...vista.tu(0.9, 0, 0.8), gli('fusa', 2.4), '#f3b0a0', 'picc'); await attendi(200); }
       else { S.nanaVia = performance.now() + 520 * r; document.querySelector('.cesta')?.classList.add('via'); vista.salta(x, y, 520 * r); suono.fx(e.k === 'ruba' ? 'zampa' : 'miao'); await attendi(215); if (e.k === 'graffia' || e.k === 'balzo') { vista.artigli(x, y); suono.fx('graffio'); } setTimeout(() => document.querySelector('.cesta')?.classList.remove('via'), 330 * r); }
     },
     async maschera(e, v, W, H) {
@@ -109,28 +109,28 @@ export function compagni(T) { // T: gli attrezzi della pagina (foglio, ritratto,
       vista.spruzzo(W / 2, H * 0.42, 46, t ? [88, 90, 91, 45] : [85, 92, 90, 86], { v: 0.13, r: 34, vita: 900, su: 0.02 }); hud(); await attendi(330);
     },
     async innesti(e, v, W, H) { // un pezzo si spegne, si riaccende o arriva
-      v.acc = A.dottore.stato(S.b); hud(); if (e.via) { suono.fx('spegne'); numero(W * 0.72, H * 0.88, `${ico('pz_' + e.via, 40)} spento`, '#a89a99', 'picc'); await attendi(180); } else if (e.preso) { suono.fx('sega'); vista.spruzzo(W / 2, H * 0.5, 26, [15, 16, 87, 90], { v: 0.12, r: 20 }); numero(W / 2, H * 0.62, `${ico('pz_' + e.preso, 48)} asportato!`, '#fffbe6', ''); await attendi(420); } else if (e.su) { suono.fx('riaccende'); await attendi(140); }
+      v.acc = A.dottore.stato(S.b); hud(); if (e.via) { suono.fx('spegne'); numero(...vista.tu(0.88, 0, 0.72), `${ico('pz_' + e.via, 40)} spento`, '#a89a99', 'picc'); await attendi(180); } else if (e.preso) { suono.fx('sega'); vista.spruzzo(W / 2, H * 0.5, 26, [15, 16, 87, 90], { v: 0.12, r: 20 }); numero(W / 2, H * 0.62, `${ico('pz_' + e.preso, 48)} asportato!`, '#fffbe6', ''); await attendi(420); } else if (e.su) { suono.fx('riaccende'); await attendi(140); }
     },
     async reagente(e, v, W, H) {
-      v.acc = A.zolfo.stato(S.b); v.acc.bec = e.bec; v.acc.coda = e.coda; hud(); if (!e.k) return; suono.fx('versa'); vista.spruzzo(W * 0.72, H * 0.96, 10, { r: [85, 86, 48], g: [90, 85, 92], b: [88, 35, 90], v: [22, 23, 89] }[e.k], { v: 0.07, su: 0.06, r: 8 }); await attendi(120);
+      v.acc = A.zolfo.stato(S.b); v.acc.bec = e.bec; v.acc.coda = e.coda; hud(); if (!e.k) return; suono.fx('versa'); vista.spruzzo(...vista.tu(0.96, 0, 0.72), 10, { r: [85, 86, 48], g: [90, 85, 92], b: [88, 35, 90], v: [22, 23, 89] }[e.k], { v: 0.07, su: 0.06, r: 8 }); await attendi(120);
     },
     async ricetta(e, v, W, H) {
       const nota = S.M.ricette ||= []; if (!nota.includes(e.k)) { nota.push(e.k); const t = TAPPE.find(x => x[0] === nota.length); if (t) setTimeout(() => dici(t[1], 5200), 1800); } const c = { r: '#ff9a2e', g: '#ffe45c', b: '#98c3ec', v: '#a7cf55' }, x = [...e.k], d = document.createElement('div'); d.className = 'ricetta' + (e.nuova ? ' nuova' : ''); d.innerHTML = `${e.nuova ? '<small>Ricetta nuova</small>' : ''}<b style="color:${x.length > 1 && new Set(x).size > 1 ? '#fffbe6' : c[x[0]]}">${esc(e.n)}</b><span>${x.map(k => rea(k, '', 1.6)).join('')}</span>`; el.sopra.append(d); setTimeout(() => d.remove(), e.nuova ? 1700 : 1000);
       suono.fx(e.nuova ? 'raro' : 'lancio'); suono.fx('lancio'); vista.spruzzo(W / 2, H * 0.45, 30, x.flatMap(k => ({ r: [85, 86], g: [90, 85], b: [88, 35], v: [23, 89] })[k]), { v: 0.12, r: 14 }); await attendi(e.nuova ? 900 : 300);
     },
-    async scoppia(e, v, W, H) { suono.fx('scoppio'); vibra(120); scossa(420); if (!vista.quieto) vista.velo = { c: [255, 220, 120], f: 0.8, t: 0, d: 420 }; vista.spruzzo(W / 2, H * 0.8, 60, [85, 86, 48, 90, 91], { v: 0.2, r: 30, vita: 900 }); numero(W / 2, H * 0.7, 'Bum!', '#ffb25e', 'crit'); await attendi(320); },
-    async valvola(e, v, W, H) { suono.fx('vapore'); suono.fx(e.n >= 4 ? 'scoppio' : 'lancio'); scossa(120 + e.n * 60); if (!vista.quieto) vista.velo = { c: [236, 240, 245], f: Math.min(0.7, 0.15 + e.n * 0.1), t: 0, d: 380 }; vista.spruzzo(W / 2, H * 0.7, 20 + e.n * 12, [90, 91, 92, 10], { v: 0.16, r: 40, su: 0.05, vita: 900 }); await attendi(260); },
+    async scoppia(e, v, W, H) { suono.fx('scoppio'); vibra(120); scossa(420); if (!vista.quieto) vista.velo = { c: [255, 220, 120], f: 0.8, t: 0, d: 420 }; vista.spruzzo(...vista.tu(0.8), 60, [85, 86, 48, 90, 91], { v: 0.2, r: 30, vita: 900 }); numero(...vista.tu(0.7), 'Bum!', '#ffb25e', 'crit'); await attendi(320); },
+    async valvola(e, v, W, H) { suono.fx('vapore'); suono.fx(e.n >= 4 ? 'scoppio' : 'lancio'); scossa(120 + e.n * 60); if (!vista.quieto) vista.velo = { c: [236, 240, 245], f: Math.min(0.7, 0.15 + e.n * 0.1), t: 0, d: 380 }; vista.spruzzo(...vista.tu(0.7), 20 + e.n * 12, [90, 91, 92, 10], { v: 0.16, r: 40, su: 0.05, vita: 900 }); await attendi(260); },
     async scatolaAperta(e, v, W, H) { suono.fx(e.si ? 'miao' : 'no'); numero(W / 2, H * 0.62, e.si ? 'Miao!' : 'Vuota', e.si ? '#fbc447' : '#a89a99', e.si ? 'crit' : ''); await attendi(380); },
     async scritta(e, v, W, H) {
-      v.acc = A.ctrlz.stato(S.b); v.acc.prog = e.prog; v.acc.poi = e.poi; hud(); if (!e.k) return; suono.fx('tasti'); document.querySelector(`.crighe .rg:nth-child(${e.prog.length})`)?.classList.add('nuova'); el.sopra.querySelectorAll('.cod').forEach(x => x.parentElement.remove()); numero(W * 0.5, H * 0.93, `<span class="cod">${esc(testo(e.k))}</span>`, '#a6e06a', 'picc'); await attendi(130);
+      v.acc = A.ctrlz.stato(S.b); v.acc.prog = e.prog; v.acc.poi = e.poi; hud(); if (!e.k) return; suono.fx('tasti'); document.querySelector(`.crighe .rg:nth-child(${e.prog.length})`)?.classList.add('nuova'); el.sopra.querySelectorAll('.cod').forEach(x => x.parentElement.remove()); numero(...vista.tu(0.93, 0, 0.5), `<span class="cod">${esc(testo(e.k))}</span>`, '#a6e06a', 'picc'); await attendi(130);
     },
     async avvia() { S.term?.remove(); const d = document.createElement('div'); d.className = 'term'; el.sopra.append(d); S.term = d; suono.fx('avvio'); await attendi(60); },
     async riga(e) { const c = document.querySelectorAll('.crighe .rg'); c.forEach((x, j) => x.classList.toggle('corre', j === e.j)); terminale(`${e.rip ? '&nbsp;&nbsp;' : ''}&gt; ${esc(testo(e.k))}`); suono.fx('tic'); await attendi(e.rip ? 60 : 105); },
     async bug(e, v, W, H) { terminale(`<u>! ${esc(e.n)}</u>`); suono.fx('bug'); vista.guasto = 420; vibra(30); numero(W / 2, H * 0.62, `${gli('bug', 2.4)} ${esc(e.n)}`, '#ff8f7a', ''); await attendi(430); },
     async finito() { const d = S.term; S.term = null; document.querySelectorAll('.crighe .corre').forEach(x => x.classList.remove('corre')); if (d) { d.classList.add('via'); setTimeout(() => d.remove(), 420); } await attendi(50); },
-    async annulla(e, v, W, H) { suono.fx('riavvolgi'); vista.guasto = 260; if (!vista.quieto) vista.velo = { c: [120, 170, 255], f: 0.4, t: 0, d: 420 }; v.hp = e.hp; v.st = { ...e.st }; hud(); if (e.n) numero(W / 2 - 20, H * 0.8, '+' + e.n, '#a7cf55'); numero(W / 2, H * 0.6, 'Annullato', '#98c3ec', ''); await attendi(420); },
-    async pulito(e, v, W, H) { v.st = { ...e.st }; hud(); suono.fx('cura'); numero(W / 2, H * 0.72, 'Tutto pulito', '#a7cf55', 'picc'); await attendi(200); },
-    async salvato(e, v, W, H) { suono.fx('salva'); numero(W / 2, H * 0.7, `${ico('floppy', 32)} Salvato`, '#98c3ec', 'picc'); await attendi(320); },
+    async annulla(e, v, W, H) { suono.fx('riavvolgi'); vista.guasto = 260; if (!vista.quieto) vista.velo = { c: [120, 170, 255], f: 0.4, t: 0, d: 420 }; v.hp = e.hp; v.st = { ...e.st }; hud(); if (e.n) numero(...vista.tu(0.8, -20), '+' + e.n, '#a7cf55'); numero(W / 2, H * 0.6, 'Annullato', '#98c3ec', ''); await attendi(420); },
+    async pulito(e, v, W, H) { v.st = { ...e.st }; hud(); suono.fx('cura'); numero(...vista.tu(0.72), 'Tutto pulito', '#a7cf55', 'picc'); await attendi(200); },
+    async salvato(e, v, W, H) { suono.fx('salva'); numero(...vista.tu(0.7), `${ico('floppy', 32)} Salvato`, '#98c3ec', 'picc'); await attendi(320); },
     async entrata(e, v, W, H) { suono.fx('usb'); numero(W / 2, H * 0.6, `Entrata! Copia ${e.v}`, '#fbc447', ''); await attendi(360); },
     async cestino(e, v, W, H) { const [x, y] = cen(e.i); suono.fx('cestino'); numero(x, y - 20, 'Nel cestino', '#98c3ec', ''); await attendi(300); },
     async pennellata(e, v, W, H) {
@@ -148,7 +148,7 @@ export function compagni(T) { // T: gli attrezzi della pagina (foglio, ritratto,
     async rammendo(e, v, W, H) { const [x, y] = angolo(W, H); v.acc = { ...v.acc, crea: e.c }; hud(); if (e.n) numero(x - 8, y - 20, '+' + e.n, '#a7cf55', 'picc'); await attendi(110); },
     async fissata(e, v, W, H) { const [x, y] = angolo(W, H); suono.fx('vapore'); vista.spruzzo(x, y, 40, [90, 45, 46], { v: 0.06, r: 34, su: 0.03, vita: 900 }); numero(x - 18, y - 26, 'Fissata', '#c3e6f5', ''); await attendi(300); },
     async cancella(e) { const [x, y] = cen(e.i); suono.fx('gomma'); numero(x, y - 16, 'a metà', '#f3b0a0', ''); hud(); await attendi(220); },
-    async rigetto(e, v, W, H) { suono.fx('rigetto'); vibra(20); if (!vista.quieto) vista.velo = { c: [120, 200, 80], f: 0.2, t: 0, d: 220 }; numero(W / 2 + 40, H * 0.76, 'Rigetto', '#b6dd66', 'picc'); await attendi(150); },
+    async rigetto(e, v, W, H) { suono.fx('rigetto'); vibra(20); if (!vista.quieto) vista.velo = { c: [120, 200, 80], f: 0.2, t: 0, d: 220 }; numero(...vista.tu(0.76, 40), 'Rigetto', '#b6dd66', 'picc'); await attendi(150); },
   };
   // dopo lo scontro il dottore sceglie cosa montarsi. "poi" riparte da dove si era rimasti
   function tavolo(ids, poi) {

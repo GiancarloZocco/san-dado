@@ -31,7 +31,7 @@ export function lampionaioVista(A, E, T, voce) { // A: i pannelli, E: gli eventi
     async abituato(e, v) { segna(v, e); hud(); },
     async soffio(e) { suono.fx('soffione'); lampo([10, 8, 26], e.tutto ? 0.8 : 0.5, e.tutto ? 1100 : 620); vibra(e.tutto ? 60 : 25); if (e.tutto) numero(vista.W / 2, vista.H * 0.36, 'Coprifuoco', '#b9a7e8', 'crit'); await attendi(e.tutto ? 460 : 200); },
     async olio(e, v) { conto(v, 'goccia', e.n); hud(); await attendi(30); },
-    async piolo(e, v) { conto(v, 'piolo', e.n); hud(); suono.fx(e.giu ? 'salto' : 'piolo', e.n); if (e.cima) numero(vista.W / 2, vista.H * 0.7, 'In cima', '#ffe28a', 'picc'); await attendi(60); },
+    async piolo(e, v) { conto(v, 'piolo', e.n); hud(); suono.fx(e.giu ? 'salto' : 'piolo', e.n); if (e.cima) numero(...vista.tu(0.7), 'In cima', '#ffe28a', 'picc'); await attendi(60); },
     async lampione(e, v) { conto(v, 'via', e.n); hud(); },
     async fiamma(e, v) { acc(v, { fiamma: true }); hud(); suono.fx('lume'); lampo([255, 206, 110], 0.4, 480); for (const f of v.foes) if (f.hp > 0 && f.st.acceso) { const [x, y] = cen(v.foes.indexOf(f)); vista.spruzzo(x, y, 14, [85, 90, 86], { v: 0.1, r: 18, su: 0.05, vita: 700 }); } await attendi(160); },
     async via() { suono.fx('via'); for (let k = 0; k < 4; k++) { lampo([255, 214, 130], 0.22 + 0.07 * k, 240); await attendi(80); } vibra(40); },

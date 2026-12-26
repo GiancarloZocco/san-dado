@@ -45,10 +45,11 @@ import { conLei } from './custode.js';
 import { chiuseHtml, portePiu } from './custode_vista.js';
 import { stato as maeDi } from './maestria.js';
 import { gamma } from './vista.js';
+import { Lato, precarica } from './lato.js';
 
 const $ = s => document.querySelector(s), el = { gioco: $('#gioco'), alto: $('#alto'), scena: $('#scena'), cv: $('#cv'), sopra: $('#sopra'), mini: $('#mini'), miniCv: $('#miniCv'), riga: $('#riga'), sotto: $('#sotto'), foglio: $('#foglio') };
 const S = { stato: 'carica', M: null, P: null, b: null, g: null, vis: null, cam: { x: 0, y: 0, a: 0 }, mov: null, occupato: false, fretta: false, tg: 0, ritratti: [], passi: null };
-const vista = new Vista(el.cv);
+const vista = new Vista(el.cv); vista.lato = new Lato(vista); // la vista di lato: serve solo negli scontri
 const calmo = matchMedia('(prefers-reduced-motion: reduce)'); vista.calmo = calmo.matches; calmo.addEventListener?.('change', () => { vista.calmo = calmo.matches; });
 const attendi = ms => new Promise(r => setTimeout(r, ms * ([1, 0.5, 0.2][S.M?.imp.veloce] || 1) * (S.fretta ? 0.25 : 1)));
 const AZ = ['colpo', 'tecnica', 'mano', 'incanto'];
@@ -101,7 +102,7 @@ new ResizeObserver(() => { misura(); if (S.stato === 'esplora' && S.P) mini(); }
 let prec = 0, viste = 0, lente = 0;
 function giro(t) {
   requestAnimationFrame(giro); const i = S.M.imp, passato = t - prec; if (i.fps === 30 && passato < 28) return;
-  if (vista.R === 2 && !i.scelto && i.fps !== 30 && viste < 500 && passato < 400) { viste++; if (passato > 34) lente++; if (viste > 90 && lente > viste * 0.45) { viste = 500; lenta = true; vesti(); dici('Il telefono faticava: sono tornato ai pixel grossi.', 3200); } }
+  if (vista.R === 2 && !vista.diLato && !i.scelto && i.fps !== 30 && viste < 500 && passato < 400) { viste++; if (passato > 34) lente++; if (viste > 90 && lente > viste * 0.45) { viste = 500; lenta = true; vesti(); dici('Il telefono faticava: sono tornato ai pixel grossi.', 3200); } }
   const dt = Math.min(60, passato || 16); prec = t; vista.t += dt;
   if (document.hidden || !vista.W) return;
   if (S.mov) { const m = S.mov; m.t += dt; const f = Math.min(1, m.t / m.ms), q = m.lin ? f : f * f * (3 - 2 * f); for (const k in m.a) S.cam[k] = m.da[k] + (m.a[k] - m.da[k]) * q; S.salto = m.passo ? Math.sin(f * Math.PI) * vista.H * 0.008 : 0; if (f >= 1) { S.mov = null; S.salto = 0; m.r(); } }
@@ -112,10 +113,33 @@ function giro(t) {
   vista.zona = S.stato === 'osteria' ? 3 : scena ? scena.zona : S.P.mappa.amb ?? posto(S.P).amb;
   const lotta = S.stato === 'scontro';
   const osc = S.stato === 'osteria' && !vista.calmo ? Math.sin(vista.t * 0.0006) * 0.04 : 0;
-  vista.mondo(m, c.x + 0.5 - Math.sin(c.a) * back, c.y + 0.5 + Math.cos(c.a) * back, c.a + osc, { salto: S.salto || 0, senza: S.g, buio: scena ? 0 : lotta ? 0.16 : 0, oriz: lotta ? 0.42 : 0.47, premio: iconaPremio, lanterna: S.vis?.st?.buio > 0 && lotta ? 0.55 : undefined });
-  if (lotta && S.vis) { vista.nemici(S.vis.foes, inMira(), dt); vista.appesa(S.vis.stal, S.vis.foes, dt); }
+  if (vista.diLato && !(lotta && S.vis)) vista.diLato = false; if (vista.diLato) lentoLato(passato);
+  if (vista.diLato && !vista.lato.disegna(S.vis, inMira(), dt, { buio: S.vis.st?.buio > 0 })) dagliOcchi(); if (!vista.diLato) vista.mondo(m, c.x + 0.5 - Math.sin(c.a) * back, c.y + 0.5 + Math.cos(c.a) * back, c.a + osc, { salto: S.salto || 0, senza: S.g, buio: scena ? 0 : lotta ? 0.16 : 0, oriz: lotta ? 0.42 : 0.47, premio: iconaPremio, lanterna: S.vis?.st?.buio > 0 && lotta ? 0.55 : undefined });
+  if (lotta && S.vis && !vista.diLato) { vista.nemici(S.vis.foes, inMira(), dt); vista.appesa(S.vis.stal, S.vis.foes, dt); }
   vista.inLotta = lotta && !!S.vis; if (!lotta) vista.amica = null; vista.mostra(dt);
   vivi();
+}
+// Lo scontro visto di lato: si prepara mentre lo schermo lampeggia. Se i modelli non arrivano o il telefono non ce la fa, si guarda dai propri occhi come sempre.
+let rigaL = 0, frenaL = 0, pesaL = 0;
+function dagliOcchi() { vista.diLato = false; for (const a of vista.att.values()) { a.x = 0; a.va = 0; } if (S.stato === 'scontro' && S.vis) { vista.disponi(S.vis.foes); hudNemici(); } }
+function lentoLato(ms) { if (ms > 400 || rigaL > 240 || pesaL || S.M.imp.lato === 2) return; rigaL++; if (ms > 60) frenaL++; if (rigaL > 60 && frenaL > rigaL * 0.6) { pesaL = 1; dagliOcchi(); dici('Il telefono faticava: guardo dai tuoi occhi.', 3000); } }
+async function mettiDiLato() {
+  const b = S.b, g = S.g, P = S.P; vista.diLato = false; if (!S.M.imp.lato || pesaL) return; const SC = scenaDi(g), zona = SC ? SC.zona : P.mappa.amb ?? posto(P).amb, l = squadra(P);
+  try { const ok = await Promise.race([vista.lato.prepara(P, S.vis.foes, zona, (P.piano * 131 + (g.x + 9) * 17 + (g.y + 9) * 7) | 0, l), new Promise(r => setTimeout(r, 4500, false))]); if (!ok || S.b !== b && !b.L || S.stato !== 'scontro') return; } catch (e) { console.error(e); return; }
+  vista.lato.davanti(S.P); l.forEach((p, i) => { vista.lato.eroi[i].giu = (b.L ? b.L.bs[i].P.hp : p.hp) <= 0; }); vista.diLato = true; for (const a of vista.att.values()) a.x = 0; vista.disponi(S.vis.foes);
+}
+const DIRETTI = ['colpo', 'tecnica', 'mano', 'incanto'], FINE_MOSSA = ['azione', 'nemico', 'turno', 'fineTurno'];
+function regia(e) { // cosa si vede sul palco per ogni cosa che succede. Risponde con quanto aspettare, se serve
+  const L = vista.lato, l = squadra(S.P); L.davanti(S.P); const k = e.chi != null && S.b?.L ? e.chi : L.ora;
+  switch (e.t) {
+    case 'azione': { const q = [], id = e.a === 'mano' ? S.P.mano.id : e.a === 'incanto' ? S.P.incanto?.id : S.P.arma.id; for (const x of S.b.ev) { if (FINE_MOSSA.includes(x.t)) break; if ((x.t === 'ferita' && DIRETTI.includes(x.f) || x.t === 'manca') && x.i >= 0) q.push(x.i); } return L.agisci(e.a, id, q, q.length); }
+    case 'ferita': { const d = DIRETTI.includes(e.f); L.segue(e.i, d); if (e.n > 0) L.schegge(e.i, d ? 5 + Math.min(12, e.n * 0.4 | 0) : 4, e.f === 'stato' ? [89, 23, 22] : e.f === 'fulmine' ? [85, 90] : [15, 16, 87, 92]); else if (e.g) L.schegge(e.i, 6, [90, 85, 35]); break; }
+    case 'manca': L.segue(e.i, 1); break; case 'muore': case 'fonde': L.schegge(e.i, 34, [14, 15, 16, 92, 5, 4]); break; case 'stappa': case 'spezza': case 'schianto': case 'scoppio': L.schegge(e.i, 20, [90, 92, 54, 10]); break; case 'congelato': L.schegge(e.i, 18, [88, 35, 90]); break;
+    case 'nemico': L.attacca(e.i, e.tipo); return ['att', 'buca', 'forte', 'mal'].includes(e.tipo) ? 270 : 230;
+    case 'ahi': L.preso(k, e.n); break; case 'malanno': { const io = L.eroi[k]?.io; if (io) io.lampo = 0.08; break; } case 'schivi': L.schiva(k); break; case 'riflesso': case 'guardia': L.scudo(k, e.t === 'riflesso'); break; case 'cura': L.cura(k); break; case 'fiato': L.cura(k, [88, 90, 35]); break;
+    case 'creatura': L.balza('crea', e.i, 480 * [1, 0.6, 0.35][S.M.imp.veloce]); break; case 'aterra': if (L.eroi[e.chi]) L.eroi[e.chi].giu = true; break; case 'rialzati': if (L.eroi[k]) { L.eroi[k].giu = false; L.cura(k, [90, 85, 92]); } break;
+  }
+  return 0;
 }
 function ritratto(f, n, s = 2, q) { // q: la gamma di un ritratto dipinto
   const A = ATL[f][n], id = 'r' + (S.rid = (S.rid || 0) + 1); queueMicrotask(() => { const c = document.getElementById(id); if (!c) return; disegnaSu(c, f, n, 0, q); S.ritratti.push({ c, f, n, q, fr: Math.min(4, A[4]) }); }); return `<canvas class="rit" id="${id}" width="${A[2]}" height="${A[3]}" style="width:${A[2] * s}px;height:${A[3] * s}px"></canvas>`; }
@@ -264,7 +288,7 @@ const SCELTE = [
   ['Testo', [['testo', 'Carattere delle descrizioni', [['chiaro', 'Chiaro'], ['pixel', 'Pixel']]], ['grande', 'Grandezza', [[0, 'Normale'], [1, 'Grande'], [2, 'Enorme']]]]],
   ['Grafica', [['disegni', 'Disegni', [[2, 'Definiti'], [1, 'Pixel grossi']]], ['luci', 'Luci', [[1, 'Sfumate'], [0, 'A puntini']]], ['lume', 'Luminosità', [[0, 'Bassa'], [1, 'Media'], [2, 'Alta'], [3, 'Massima']]], ['effetti', 'Effetti e scossoni', [[1, 'Pieni'], [0, 'Pochi']]], ['crt', 'Schermo da sala giochi', [[0, 'No'], [1, 'Sì']]], ['fps', 'Batteria', [[60, 'Più fluido'], [30, 'Risparmia']]]]],
   ['Audio', [['musica', 'Musica', 'vol'], ['suoni', 'Effetti sonori', 'vol']]],
-  ['Gioco', [['veloce', 'Scontri', [[0, 'Normali'], [1, 'Veloci'], [2, 'Lampo']]], ['vibra', 'Vibrazione', [[0, 'No'], [1, 'Sì']]]]],
+  ['Gioco', [['lato', 'Come vedi gli scontri', [[1, 'Di lato'], [0, 'Dai tuoi occhi']]], ['veloce', 'Scontri', [[0, 'Normali'], [1, 'Veloci'], [2, 'Lampo']]], ['vibra', 'Vibrazione', [[0, 'No'], [1, 'Sì']]]]],
 ];
 azioni.opzioni = da => { // in alto resta la scena vera, così ogni scelta si vede subito
   if (typeof da === 'string') S.da = da; else if (da) S.da = null; const i = S.M.imp, M = S.M, y = $('.pann')?.scrollTop || 0, fuori = S.stato === 'osteria';
@@ -276,7 +300,7 @@ azioni.opzioni = da => { // in alto resta la scena vera, così ogni scelta si ve
   ${fuori ? '' : salva.inProva() ? '<button class="tasto forte" data-a="prova">Cambia personaggio o nemico</button>' : '<button class="tasto forte" data-a="molla">Abbandona la discesa</button>'}<div class="piede"><button class="tasto piano" data-a="${fuori ? 'tornaOsteria' : S.da === 'zaino' ? 'zaino' : 'chiudi'}">Indietro</button></div></div>`, { vivo: 1 });
   $('.pann').scrollTop = y;
 };
-azioni.cambia = async (k, v) => { const i = S.M.imp; i[k] = k === 'testo' ? v : +v; if (k === 'disegni') { i.scelto = 1; const h = $('.vetrina h2'); if (+v === 2 && h) h.textContent = 'Carico i disegni…'; } if (k === 'vibra') vibra(40); await vesti(); registra(); if (S.foglio?.vivo) azioni.opzioni(); if (k === 'suoni') suono.fx('colpito', 12); };
+azioni.cambia = async (k, v) => { const i = S.M.imp; i[k] = k === 'testo' ? v : +v; if (k === 'disegni') { i.scelto = 1; const h = $('.vetrina h2'); if (+v === 2 && h) h.textContent = 'Carico i disegni…'; } if (k === 'vibra') vibra(40); await vesti(); if (k === 'lato') { pesaL = rigaL = frenaL = 0; if (S.stato === 'scontro' && S.vis) { if (i.lato) await mettiDiLato(); else dagliOcchi(); hud(); } } registra(); if (S.foglio?.vivo) azioni.opzioni(); if (k === 'suoni') suono.fx('colpito', 12); };
 azioni.molla = () => foglio(`<div class="spazio"></div><h2>Torni su?</h2><p>${esc(S.P.nome)} ${S.P.giaVinta ? 'risale con la bottiglia. La cantina l\'hai svuotata: conta come vittoria.' : 'lascia tutto e risale. Tieni i tappi guadagnati finora, ma la discesa finisce qui.'}</p><div class="righe"><button class="tasto piano" data-a="chiudi">No, resto</button><button class="tasto forte" data-a="mollaSi">Sì, torno su</button></div><div class="spazio"></div>`);
 azioni.mollaSi = () => finePartita(!!S.P?.giaVinta);
 
@@ -286,6 +310,7 @@ function entra(nuova) {
   if (!el.foglio.hidden) { S.foglio = null; chiudi(); }
   barraAlta(); pannelloEsplora(); mini(); musicaPiano(); misura();
   if (nuova) { const L = posto(P); if (P.piano > 1 && P.piano % 3 === 1) cartello(L.n, L.d); else cartello(nomePiano(P), L.n); if (P.piano === 1 && !S.M.consigli.passi) { S.M.consigli.passi = 1; setTimeout(() => dici('Usa le frecce, oppure tocca la scena. Ogni scontro dà monete ed EXP, e a ogni livello scegli una ricompensa. Le scale sono sempre in alto sulla mappa.', 6200), 1500); } }
+  if (S.M.imp.lato) precarica(P.mappa.guardie.filter(g => !g.fatta).flatMap(g => g.ids)).then(() => S.P === P && S.stato === 'esplora' && vista.lato.vesti(squadra(P))).catch(() => { });
   const av = nuova && avvisoDi(P.mappa); if (av) setTimeout(() => dici(av, 4200), 1700);
   if (P.scontro) return riprendiScontro();
   if (P.sospeso) { const s = P.sospeso; if (s.tipo === 'premio') mostraPremio(s.pr); else if (s.tipo === 'evento') mostraEvento(s.ev, s.x, s.y); else if (s.tipo === 'pezzi') COMP.tavolo(s.ids, s.poi); else P.sospeso = null; } else seguito();
@@ -362,14 +387,14 @@ async function passo(v, auto) {
   if (k && k.t !== 'decoro' && k.t !== 'barile') { S.occupato = false; if (v > 0 || k.t === 'uscita') tocca(k); return false; }
   suono.fx('passo'); P.pos.x = x; P.pos.y = y; m.passi++;
   await muovi({ x, y }, auto ? 135 : 185, { passo: 1, lin: auto });
-  if (k?.t === 'barile') { k.via = 1; suono.fx('rompi'); vista.spruzzo(vista.W / 2, vista.H * 0.75, 26, [9, 10, 11, 12], { v: 0.1, r: 30 }); if (Math.random() < 0.6) { const n = G.monete(P, 2 + (Math.random() * 4 | 0)); suono.fx('oro'); dici(`Dentro c'erano ${n} monete.`); barraAlta(); } }
+  if (k?.t === 'barile') { k.via = 1; suono.fx('rompi'); vista.spruzzo(...vista.tu(0.75), 26, [9, 10, 11, 12], { v: 0.1, r: 30 }); if (Math.random() < 0.6) { const n = G.monete(P, 2 + (Math.random() * 4 | 0)); suono.fx('oro'); dici(`Dentro c'erano ${n} monete.`); barraAlta(); } }
   guarda(m, x, y); mini(); registra(); S.occupato = false; return true;
 }
 azioni.gira = v => { S.passi = null; gira(+v); };
 azioni.passo = v => { S.passi = null; passo(+v); };
 azioni.bevi = () => {
   const P = S.P; if (S.occupato && S.stato === 'scontro') return; if (attivo(P)?.k === 'bere' && P.fiasca.n && P.hp < P.hpMax && !(performance.now() - (S.sete || -9e9) < 6000)) { S.sete = performance.now(); suono.fx('no'); return dici('Hai fatto un fioretto: non bere. Tocca ancora per berlo lo stesso.', 3200, S.stato === 'scontro'); } if (S.stato === 'scontro' && P.fiasca.n && P.hp < P.hpMax) appunta(S.M, S.b, 'bevi'); const n = G.bevi(P, S.stato === 'scontro' ? S.b : null); if (!n) return; suono.fx('cura');
-  if (S.stato === 'scontro') { S.b.ev.length = 0; numero(vista.W / 2, vista.H * 0.8, '+' + n, '#a7cf55'); sincronizza(); hud(); salvaScontro(); } else { pannelloEsplora(); dici(`Un sorso: +${n} punti vita.`); registra(); setTimeout(avvisi, 1200); }
+  if (S.stato === 'scontro') { S.b.ev.length = 0; numero(...vista.tu(0.8), '+' + n, '#a7cf55'); sincronizza(); hud(); salvaScontro(); } else { pannelloEsplora(); dici(`Un sorso: +${n} punti vita.`); registra(); setTimeout(avvisi, 1200); }
 };
 async function cammina(vie) { // segue una strada toccata sulla mappa
   S.passi = vie; while (S.passi?.length && S.stato === 'esplora') { const [x, y] = S.passi[0], P = S.P, d = DIR.findIndex(q => q[0] === x - P.pos.x && q[1] === y - P.pos.y); if (d < 0) break; if (d !== P.pos.d) { const v = (d - P.pos.d + 4) % 4; await gira(v === 3 ? -1 : 1); continue; } if (!S.passi) break; S.passi.shift(); if (!(await passo(1, true))) break; }
@@ -577,7 +602,7 @@ function riprendiScontro() { const P = S.P; S.g = P.gIdx >= 0 ? P.mappa.guardie[
 const salvaScontro = () => { S.P.scontro = JSON.parse(JSON.stringify(S.b.L || S.b)); registra(); };
 async function apriScontro(nuovo) { S.loro = 0; S.coda = null; if (S.b.L) S.b.L.ora = S.b.k;
   const b = S.b, g = S.g; S.stato = 'scontro'; const SC = scenaDi(g); S.arena = SC ? null : vista.arena(S.P.mappa, S.P.pos.x, S.P.pos.y, S.P.pos.d); S.occupato = true; el.riga.classList.remove('su'); el.mini.hidden = true; el.sopra.innerHTML = ''; vista.att.clear(); vista.part = []; vista.stal = null;
-  const ini = b.ev.splice(0); sincronizza(); suono.musica(SC ? SC.musica : posto(S.P)[g.tipo === 'boss' ? 'boss' : 'musica'], true);
+  const ini = b.ev.splice(0); sincronizza(); if (S.M.imp.lato && !pesaL) vista.velo = { c: [14, 9, 20], f: 1, t: 0, su: 110, d: 6000 }; await mettiDiLato(); vista.velo = null; if (S.b !== b || S.stato !== 'scontro') return; suono.musica(SC ? SC.musica : posto(S.P)[g.tipo === 'boss' ? 'boss' : 'musica'], true);
   if (SC) { S.cam = { x: 3, y: 3.5, a: 0 }; if (nuovo) { const t = document.createElement('div'); t.className = SC.tende ? 'tende' : 'sfuma'; t.innerHTML = '<i></i><i></i>'; el.scena.append(t); setTimeout(() => t.remove(), 1700); suono.fx(SC.fx); } }
   hud(); misura(); TAC.chip(b.attesa, b); if (!nuovo) TAC.targhe(b);
   if (nuovo) { const f = b.foes[0], D = NEMICI[f.id]; if (SC) await attendi(1050); suono.fx(g.tipo === 'boss' ? 'boss' : 'incontro'); if (!vista.quieto) vista.velo = { c: [255, 251, 230], f: 0.7, t: 0, d: 220 }; if (g.tipo !== 'normale') cartello(f.nome || D.n, b.L?.doppio ? `e ${NEMICI[b.foes[1].id].n}. Insieme.` : g.tipo === 'boss' ? D.d : b.foes.length > 1 ? 'Sono in due.' : D.d); await attendi(g.tipo === 'normale' ? 380 : 1500); if (!stesso(b)) return; }
@@ -650,7 +675,7 @@ function hudNemici() {
   if (piu && !b.mente && !S.occupato && v.calore == null && !v.banda && !v.stal && !v.campana && !v.vento && !v.rata && !v.bilancia && (S.M.consigli.mira || 0) < 7 && alto > 66) h += `<p class="sugg">${gli('mira', 1.6)}Tocca il nemico che vuoi colpire</p>`;
   const mir = v.foes[v.tg]?.hp > 0 ? v.tg : v.foes.findIndex(e => e.hp > 0), sof = !S.occupato && !b.fine && mir >= 0 && portaVento(S.P) ? b.daSoffiare(mir) : null;
   const peg = peggioOra(); v.foes.forEach((e, i) => {
-    if (e.hp <= 0) return; const a = vista.attore(e), A = ATL.nemici[figura(e)], D = NEMICI[e.id], q0 = vista.quanto(e), alt = A[3] * q0 * px, giu = a.ty * px, w = Math.min(Math.max(A[2] * q0 * px * 0.92, 96), v.foes.length > 2 ? LS / v.foes.length - 2 : LS), top = Math.max(26, giu - alt), base = Math.min(Math.min(vista.H * px, el.scena.clientHeight) - 10, vista.H * 0.9 * px + 48), bordo = w / 2 + (e.guardia ? 8 : 3), cx = Math.max(bordo, Math.min(LS - w / 2 - 3, a.tx * px)); // la barra resta tutta dentro lo schermo
+    if (e.hp <= 0) return; const a = vista.attore(e), A = ATL.nemici[figura(e)], D = NEMICI[e.id], q0 = vista.quanto(e), alt = A[3] * q0 * px, giu = a.ty * px, w = vista.diLato ? Math.min(Math.max(A[2] * q0 * px * 0.92, 84), LS * [0.6, 0.6, 0.31, 0.236][Math.min(3, v.foes.length)]) : Math.min(Math.max(A[2] * q0 * px * 0.92, 96), v.foes.length > 2 ? LS / v.foes.length - 2 : LS), top = Math.max(26, giu - alt), base = Math.min(Math.min(vista.H * px, el.scena.clientHeight) - 10, vista.diLato ? giu + 36 : vista.H * 0.9 * px + 48), bordo = w / 2 + (e.guardia ? 8 : 3), cx = Math.max(bordo, Math.min(LS - w / 2 - 3, a.tx * px)); // la barra resta tutta dentro lo schermo
     let q = ''; const r = b.foes[i], sg = r && r.hp > 0 && D.segno?.(b, { ...r, ...e }), salta = e.st.congelato || e.st.stordito;
     if (salta) q = `<div class="int male">${gli('stop', 2)}</div>`;
     else if (v.st.buio > 0) q = `<div class="int male">${gli('ign', 2)}</div>`;
@@ -706,7 +731,7 @@ azioni.combo = async id => { // la mossa combo: non costa niente e non chiude il
   const b = S.b; if (tenuto || !b || S.occupato || b.fine) return; if (!MAE.combo(id)) return;
   S.occupato = true; S.fretta = false; S.via = performance.now(); if (b.L) b.L.ora = b.k; b.combo(id); if (await racconta()) await dopo();
 };
-azioni.fine = async () => { const b = S.b; if (!b) return; if (S.occupato || b.fine) { S.fretta = true; coda('fine'); return; } S.occupato = true; S.fretta = false; S.coda = null; suono.fx('fineturno'); appunta(S.M, b, 'fine'); if (b.L) b.L.ora = b.k; b.fineTurno(); S.loro = 1; const q = $('[data-a="fine"]'); if (q) { q.textContent = 'Tocca a loro'; q.classList.remove('ora'); q.setAttribute('aria-disabled', 'true'); } if (await racconta()) { await dopo(); if (stesso(b) && !S.b.fine && (S.M.consigli.turno || 0) < 12) { S.M.consigli.turno = (S.M.consigli.turno || 0) + 1; numero(vista.W / 2, vista.H * 0.86, 'Tocca a te', '#fbc447', 'picc'); } } };
+azioni.fine = async () => { const b = S.b; if (!b) return; if (S.occupato || b.fine) { S.fretta = true; coda('fine'); return; } S.occupato = true; S.fretta = false; S.coda = null; suono.fx('fineturno'); appunta(S.M, b, 'fine'); if (b.L) b.L.ora = b.k; b.fineTurno(); S.loro = 1; const q = $('[data-a="fine"]'); if (q) { q.textContent = 'Tocca a loro'; q.classList.remove('ora'); q.setAttribute('aria-disabled', 'true'); } if (await racconta()) { await dopo(); if (stesso(b) && !S.b.fine && (S.M.consigli.turno || 0) < 12) { S.M.consigli.turno = (S.M.consigli.turno || 0) + 1; numero(...vista.tu(0.86), 'Tocca a te', '#fbc447', 'picc'); } } };
 async function dopo() {
   const D = S.b.L; if (D && S.b.fine === 'perso' && D.vivi()[0]) { S.b = D.vivi()[0]; S.P = S.b.P; D.ora = radice(S.P).davanti = S.b.k; }
   const b = S.b; sincronizza(); S.occupato = false; S.fretta = false; for (const p of squadra(S.P)) medaglie(G.contaImprese(S.M, p));
@@ -721,9 +746,9 @@ const DA = { muffa: 'muffa', brucia: 'brucia', fulmine: 'lampo', topo: 'topi', c
 const GENERE = { tecnica: 'chiusa', mano: 'chiusa', incanto: 'chiuso' };
 const COLF = { fuoco: [85, 86, 48], veleno: [22, 23, 89], ghiaccio: [88, 35, 90], sangue: [15, 16, 87], luce: [90, 85, 92], pietra: [3, 4, 5], viola: [91, 41, 42], festa: [85, 87, 88, 89, 91, 90] };
 async function mostraEv(e) {
-  if (S.b?.L && (await DUE.mio(e) || await DUE.altrui(e))) return; const v = S.vis, W = vista.W, H = vista.H, f = e.i >= 0 ? v.foes[e.i] : null, a = f ? vista.attore(f) : null;
+  const aspetta = vista.diLato ? regia(e) : 0; if (S.b?.L && (await DUE.mio(e) || await DUE.altrui(e))) return; const v = S.vis, W = vista.W, H = vista.H, f = e.i >= 0 ? v.foes[e.i] : null, a = f ? vista.attore(f) : null;
   switch (e.t) {
-    case 'azione': v.fiato = e.fiato; { const id = e.a === 'mano' ? S.P.mano.id : e.a === 'incanto' ? S.P.incanto?.id : S.P.arma.id; suono.azione(e.a, id); if (e.a === 'incanto' && !vista.quieto) vista.velo = { c: [150, 80, 173], f: 0.35, t: 0, d: 240 }; } S.mossa = e.a; await attendi(60); break;
+    case 'azione': v.fiato = e.fiato; { const id = e.a === 'mano' ? S.P.mano.id : e.a === 'incanto' ? S.P.incanto?.id : S.P.arma.id; suono.azione(e.a, id); if (e.a === 'incanto' && !vista.quieto) vista.velo = { c: [150, 80, 173], f: 0.35, t: 0, d: 240 }; } S.mossa = e.a; await attendi(aspetta || 60); break;
     case 'ferita': { if (!f) break; f.hp = e.hp; f.guardia = e.gd; const [x, y] = cen(e.i); a.lampo = 90; if (e.curato) { hudNemici(); await attendi(90); break; } a.scossa = 220;
       if (e.f === 'forno') { vista.spruzzo(x, y + 10, 14, COLF.fuoco, { su: 0.06, r: 26 }); suono.fx('colpito', e.n); }
       else if (e.f === 'stato') { const q = f.st.brucia ? COLF.fuoco : COLF.veleno; vista.spruzzo(x, y + 6, 10, q, { su: 0.04, r: 26 }); suono.fx('stato'); }
@@ -738,27 +763,27 @@ async function mostraEv(e) {
     case 'congelato': if (f) { f.st.gelo = 0; f.st.congelato = 1; const [x, y] = cen(e.i); vista.spruzzo(x, y, 34, COLF.ghiaccio, { v: 0.1, r: 30 }); suono.fx('congela'); numero(x, y - 16, 'Congelato!', '#98c3ec', 'picc'); hudNemici(); await attendi(260); } break;
     case 'immune': { const [x, y] = cen(e.i); numero(x, y + 30, `${gli(e.k, 2)} immune`, '#fffbe6', ''); await attendi(360); break; }
     case 'fulmine': { const [x, y] = cen(e.i); vista.fulmineA(x, y); suono.fx('fulmine'); if (!vista.quieto) vista.velo = { c: [255, 240, 170], f: 0.22, t: 0, d: 100 }; await attendi(50); break; }
-    case 'guardia': v.guardia = e.tot; suono.fx('guardia'); numero(W / 2, H * 0.86, gli('guardia', 2) + '+' + e.n, '#c5d2d6', 'picc'); hud(); await attendi(70); break;
-    case 'cura': v.hp = e.hp; suono.fx('cura'); numero(W / 2 - 20, H * 0.8, '+' + e.n, '#a7cf55'); hud(); await attendi(120); break;
-    case 'paga': v.hp = e.hp; numero(W / 2 + 20, H * 0.82, '-' + e.n, '#e8705a', 'picc'); hud(); await attendi(60); break;
-    case 'fiato': v.fiato = e.tot; suono.fx('fiato'); numero(W / 2, H * 0.84, gli('fiato', 2) + '+' + e.n, '#98c3ec', 'picc'); hud(); await attendi(90); break;
-    case 'tuoStato': v.st[e.k] = e.tot; suono.fx(e.k === 'forza' ? 'fiato' : 'malanno'); numero(W / 2, H * 0.78, `${gli(e.k, 2)} ${GLOSSARIO[e.k]?.[0] || ''} ${e.n}`, e.k === 'forza' ? '#ffb25e' : '#dd9be0', 'picc'); hud(); await attendi(190); break;
-    case 'resisti': numero(W / 2, H * 0.78, 'Nella bottiglia!', '#a7cf55', 'picc'); await attendi(200); break;
+    case 'guardia': v.guardia = e.tot; suono.fx('guardia'); numero(...vista.tu(0.86), gli('guardia', 2) + '+' + e.n, '#c5d2d6', 'picc'); hud(); await attendi(70); break;
+    case 'cura': v.hp = e.hp; suono.fx('cura'); numero(...vista.tu(0.8, -20), '+' + e.n, '#a7cf55'); hud(); await attendi(120); break;
+    case 'paga': v.hp = e.hp; numero(...vista.tu(0.82, 20), '-' + e.n, '#e8705a', 'picc'); hud(); await attendi(60); break;
+    case 'fiato': v.fiato = e.tot; suono.fx('fiato'); numero(...vista.tu(0.84), gli('fiato', 2) + '+' + e.n, '#98c3ec', 'picc'); hud(); await attendi(90); break;
+    case 'tuoStato': v.st[e.k] = e.tot; suono.fx(e.k === 'forza' ? 'fiato' : 'malanno'); numero(...vista.tu(0.78), `${gli(e.k, 2)} ${GLOSSARIO[e.k]?.[0] || ''} ${e.n}`, e.k === 'forza' ? '#ffb25e' : '#dd9be0', 'picc'); hud(); await attendi(190); break;
+    case 'resisti': numero(...vista.tu(0.78), 'Nella bottiglia!', '#a7cf55', 'picc'); await attendi(200); break;
     case 'topi': v.topi = e.n; suono.fx('topo'); hud(); await attendi(70); break;
     case 'morso': suono.fx('topo'); await attendi(25); break;
     case 'dado': { suono.fx('dado'); numero(W / 2, H * 0.62, e.n + (e.k > 1 ? ` x${e.k}!` : ''), e.k > 1 ? '#fbc447' : '#fffbe6', e.k > 1 ? 'crit' : ''); await attendi(330); break; }
-    case 'carica': suono.fx('carica'); numero(W / 2, H * 0.7, 'x' + (1 + e.n), '#ffb25e'); await attendi(200); break;
+    case 'carica': suono.fx('carica'); numero(...vista.tu(0.7), 'x' + (1 + e.n), '#ffb25e'); await attendi(200); break;
     case 'ricarica': suono.fx('ricarica'); await attendi(180); break;
     case 'stappa': { const [x, y] = cen(e.i); if (f) f.st.crepa = 0; vista.spruzzo(x, y, 30, [90, 92, 54], { v: 0.13, r: 8, su: 0.05 }); suono.fx('stappa'); await attendi(90); break; }
     case 'interessi': S.b.foes.forEach((q, i) => { if (v.foes[i]) v.foes[i].st.debito = q.st.debito; }); suono.fx('st_debito'); hudNemici(); await attendi(120); break;
     case 'eco': if (e.come === 'bis') { suono.fx('eco'); numero(W / 2, H * 0.6, `${gli('nota', 2)} Bis!`, '#fbc447', ''); await attendi(230); break; } suono.fx('eco'); numero(W / 2, H * 0.6, 'Eco!', '#dd9be0', 'picc'); if (!vista.quieto) vista.velo = { c: [147, 80, 173], f: 0.25, t: 0, d: 160 }; await attendi(210); break;
-    case 'oro': suono.fx('oro'); numero(W / 2, H * 0.7, ico('oro', 24) + (e.n > 0 ? '+' : '') + e.n, '#fbc447', 'picc'); await attendi(110); break;
+    case 'oro': suono.fx('oro'); numero(...vista.tu(0.7), ico('oro', 24) + (e.n > 0 ? '+' : '') + e.n, '#fbc447', 'picc'); await attendi(110); break;
     case 'fineTurno': for (const q of v.foes) if (q.st) { if (q.st.debole > 1e9) q.st.debole = 0; } await attendi(90); break;
-    case 'nemico': if (a) { if (['att', 'mal', 'buca', 'forte'].includes(e.tipo)) { a.affondo = 260; a.posa = 330; } else a.posa = 260; f.int = null; hudNemici(); dici(`${f.nome || NEMICI[f.id].n}: ${e.n}`, 900, true); suono.nemico(e.tipo === 'buca' || e.tipo === 'forte' ? 'att' : e.tipo, NEMICI[f.id].boss); await attendi(230); } break;
-    case 'ahi': v.hp = e.hp; v.guardia = e.gd; if (e.n > 0) { vibra(18 + Math.min(60, e.n * 2)); vista.velo = { c: [200, 30, 40], f: Math.min(0.6, 0.22 + e.n * 0.012) * (vista.quieto ? 0.45 : 1), t: 0, d: 240 }; scossa(120 + Math.min(260, e.n * 9)); suono.fx('ahi', e.n); numero(W / 2 + (Math.random() - 0.5) * 40, H * 0.8, '-' + e.n, '#ff6a55', e.n >= 18 ? 'crit' : ''); } else { suono.fx('para'); numero(W / 2, H * 0.82, 'parato', '#c5d2d6', 'picc'); } hud(); await attendi(210); break;
-    case 'schivi': v.st.schiva = Math.max(0, (v.st.schiva || 0) - 1); suono.fx('vuoto'); numero(W / 2, H * 0.8, 'schivato!', '#98c3ec', 'picc'); await attendi(190); break;
-    case 'riflesso': suono.fx('specchio'); numero(W / 2, H * 0.8, 'riflesso!', '#98c3ec'); v.st.specchio = 0; await attendi(200); break;
-    case 'malanno': v.hp = e.hp; suono.fx('stato'); vista.velo = { c: e.k === 'brucia' ? [236, 138, 38] : [95, 138, 63], f: 0.3, t: 0, d: 220 }; numero(W / 2, H * 0.8, gli(e.k, 2) + '-' + e.n, e.k === 'brucia' ? '#ff9a2e' : '#a7cf55'); hud(); await attendi(280); break;
+    case 'nemico': if (a) { if (['att', 'mal', 'buca', 'forte'].includes(e.tipo)) { a.affondo = 260; a.posa = 330; } else a.posa = 260; f.int = null; hudNemici(); dici(`${f.nome || NEMICI[f.id].n}: ${e.n}`, 900, true); suono.nemico(e.tipo === 'buca' || e.tipo === 'forte' ? 'att' : e.tipo, NEMICI[f.id].boss); await attendi(aspetta || 230); } break;
+    case 'ahi': v.hp = e.hp; v.guardia = e.gd; if (e.n > 0) { vibra(18 + Math.min(60, e.n * 2)); vista.velo = { c: [200, 30, 40], f: Math.min(0.6, 0.22 + e.n * 0.012) * (vista.quieto ? 0.45 : 1), t: 0, d: 240 }; scossa(120 + Math.min(260, e.n * 9)); suono.fx('ahi', e.n); numero(...vista.tu(0.8, (Math.random() - 0.5) * 40), '-' + e.n, '#ff6a55', e.n >= 18 ? 'crit' : ''); } else { suono.fx('para'); numero(...vista.tu(0.82), 'parato', '#c5d2d6', 'picc'); } hud(); await attendi(210); break;
+    case 'schivi': v.st.schiva = Math.max(0, (v.st.schiva || 0) - 1); suono.fx('vuoto'); numero(...vista.tu(0.8), 'schivato!', '#98c3ec', 'picc'); await attendi(190); break;
+    case 'riflesso': suono.fx('specchio'); numero(...vista.tu(0.8), 'riflesso!', '#98c3ec'); v.st.specchio = 0; await attendi(200); break;
+    case 'malanno': v.hp = e.hp; suono.fx('stato'); vista.velo = { c: e.k === 'brucia' ? [236, 138, 38] : [95, 138, 63], f: 0.3, t: 0, d: 220 }; numero(...vista.tu(0.8), gli(e.k, 2) + '-' + e.n, e.k === 'brucia' ? '#ff9a2e' : '#a7cf55'); hud(); await attendi(280); break;
     case 'calore': { const p = v.calore || 0; v.calore = e.n; if (e.n > p) suono.fx('caldo', e.n); else if (e.n) suono.fx('fresco'); hudNemici(); await attendi(e.n >= CALDO - 1 && e.n > p ? 190 : 90); break; }
     case 'forno': v.calore = CALDO; hudCalore(); suono.fx('vampa'); numero(W / 2, H * 0.34, 'Il forno si apre!', '#ffb25e', 'crit'); vista.fiammata(); if (!vista.quieto) vista.velo = { c: [255, 130, 40], f: 0.62, t: 0, d: 700 }; scossa(420); vibra(60); await attendi(520); break;
     case 'figura': if (f) { f.fig = e.fig; a.lampo = 110; a.nasce = 0.45; const [x, y] = cen(e.i); if (e.fx) suono.fx(e.fx); if (e.s) { numero(x, y - 18, esc(e.s), '#fbc447', ''); vista.spruzzo(x, y, 24, COLF.fuoco, { v: 0.08, r: 26, su: 0.03 }); vibra(20); } hudNemici(); await attendi(e.s ? 380 : 120); } break;
@@ -770,14 +795,14 @@ async function mostraEv(e) {
     case 'rata': v.rata = { a: e.a }; hudRata(); break;
     case 'vento': v.vento = { n: e.n, k: 0 }; hudVento(); suono.fx('refolo'); await attendi(110); break;
     case 'raffica': suono.fx('folata'); if (!vista.quieto) vista.velo = { c: [190, 215, 255], f: 0.34, t: 0, d: 460 }; for (const [k, q] of v.foes.entries()) if (q.hp > 0) { const [x, y] = cen(k); vista.spruzzo(x - 20, y, 12, [34, 35, 36, 90], { v: 0.16, r: 24 }); } hudVento(); await attendi(170); break;
-    case 'spazza': v.guardia = e.tot; suono.fx(e.beve ? 'cura' : 'folata'); numero(W / 2, H * 0.8, `${e.beve ? '' : gli('vento', 2)} ${gli('guardia', 2)}−${e.n}`, '#c5d2d6', 'picc'); hud(); await attendi(260); break;
+    case 'spazza': v.guardia = e.tot; suono.fx(e.beve ? 'cura' : 'folata'); numero(...vista.tu(0.8), `${e.beve ? '' : gli('vento', 2)} ${gli('guardia', 2)}−${e.n}`, '#c5d2d6', 'picc'); hud(); await attendi(260); break;
     case 'suona': { suono.fx('rintocco'); const [x, y] = e.i < 0 ? [W / 2, H * 0.36] : cen(e.i); numero(x, y - 14, 'Don!', '#fbc447', 'crit'); if (!vista.quieto) vista.velo = { c: e.i < 0 ? [190, 60, 60] : [255, 214, 120], f: 0.42, t: 0, d: 620 }; scossa(e.i < 0 ? 420 : 220); vibra(e.i < 0 ? 70 : 25); await attendi(380); break; }
     case 'bilancia': v.bilancia = { p: e.p }; hudBilancia(); suono.fx('piatto', e.p); await attendi(60); break;
     case 'pesata': suono.fx(e.p ? 'scotta' : 'luce'); if (!vista.quieto) vista.velo = { c: e.p ? [255, 150, 110] : [255, 250, 215], f: e.p ? 0.5 : 0.62, t: 0, d: 700 }; numero(W / 2, H * 0.34, e.p ? e.p > 0 ? 'Troppe botte' : 'Troppo riparo' : 'In pari!', e.p ? '#ff9d7a' : '#fff7c2', 'crit'); vibra(e.p ? 60 : 25); await attendi(420); break;
     case 'campana': v.campana = { n: e.n }; hudNemici(); suono.fx('rintocco1', e.n); await attendi(e.n === 3 ? 260 : 110); break;
     case 'rintocco': suono.fx('rintocco'); if (!vista.quieto) vista.velo = { c: [120, 70, 190], f: 0.6, t: 0, d: 900 }; numero(W / 2, H * 0.36, 'Don!', '#e0b8ff', 'crit'); numero(W / 2, H * 0.36 + 22, e.i < 0 ? 'si prende un pezzo di te' : `si prende un pezzo di ${esc(v.foes[e.i]?.nome || NEMICI[v.foes[e.i]?.id]?.n || 'lui')}`, '#e0b8ff', 'picc'); scossa(420); vibra(70); await attendi(560); break;
     case 'veglia': if (f) { f.hp = e.hp; const [x, y] = cen(e.i); suono.fx('luce'); numero(x, y - 14, 'resta acceso!', '#ffb25e', 'picc'); vista.spruzzo(x, y, 14, COLF.fuoco, { su: 0.05, r: 24 }); hudNemici(); await attendi(330); } break;
-    case 'chiusa': suono.fx('scatta'); numero(W / 2, H * 0.76, `${TIPI[e.a]}: ${GENERE[e.a]} nella bara`, '#ff8f7a', 'picc'); hud(); await attendi(420); break;
+    case 'chiusa': suono.fx('scatta'); numero(...vista.tu(0.76), `${TIPI[e.a]}: ${GENERE[e.a]} nella bara`, '#ff8f7a', 'picc'); hud(); await attendi(420); break;
     case 'spezza': if (f) { f.max = e.max; const [x, y] = cen(e.i); suono.fx('stappa'); numero(x, y - 14, 'Si spezza!', '#fbc447', ''); vista.spruzzo(x, y, 26, COLF.sangue, { v: 0.11, r: 10 }); hudNemici(); await attendi(380); } break;
     case 'multa': suono.fx('timbro'); if (a) a.posa = 420; numero(W / 2, H * 0.36, `Multa! −${e.n ?? ''}`, '#ff8f7a', 'crit'); scossa(200); await attendi(420); break;
     case 'applauso': suono.fx('applausi'); numero(W / 2, H * 0.3, 'Applauso!', '#fbc447', 'crit'); vista.coriandoli(70); await attendi(420); break;
@@ -785,7 +810,7 @@ async function mostraEv(e) {
     case 'schianto': if (f) { const [x, y] = cen(e.i); a.scossa = 320; suono.fx('schianto'); numero(x, y - 16, 'Si schianta!', '#fbc447', ''); vista.spruzzo(x, y + 12, 24, [85, 88, 90, 3, 4], { v: 0.12, r: 18 }); scossa(260); await attendi(380); } break;
     case 'botto': suono.fx('botto'); if (!vista.quieto) vista.velo = { c: [255, 240, 190], f: 0.9, t: 0, d: 800 }; for (let k = 0; k < 5; k++) vista.spruzzo(W * (0.12 + 0.19 * k), H * (0.16 + 0.14 * (k % 2)), 26, [COLF.festa[k], 90], { v: 0.13, r: 3, g: 0.00006, vita: 1100 }); scossa(700); vibra(120); await attendi(620); break;
     case 'alba': suono.fx('gallo'); if (!vista.quieto) vista.velo = { c: [255, 214, 150], f: 0.55, t: 0, d: 900 }; numero(W / 2, H * 0.4, 'Tutto da capo', '#ffe9b0', ''); v.guardia = 0; v.st = { ...e.st }; e.foes.forEach((st, i) => { if (v.foes[i]) { v.foes[i].st = { ...st }; v.foes[i].guardia = 0; } }); hud(); await attendi(620); break;
-    case 'sigilli': suono.fx('timbro'); scossa(160); numero(W * 0.3, H * 0.86, 'Mancina sigillata', '#ff8f7a', 'picc'); hud(); await attendi(320); break;
+    case 'sigilli': suono.fx('timbro'); scossa(160); numero(...vista.tu(0.86, 0, 0.3), 'Mancina sigillata', '#ff8f7a', 'picc'); hud(); await attendi(320); break;
     case 'salta': { const [x, y] = cen(e.i); if (f) { f.st.congelato = f.st.stordito = 0; } numero(x, y, 'salta il turno', '#98c3ec', 'picc'); hudNemici(); await attendi(240); break; }
     case 'arriva': v.foes[e.i] = { ...S.b.foes[e.i], st: { ...S.b.foes[e.i].st } }; suono.fx('arriva'); hudNemici(); await attendi(240); break;
     case 'rinasce': if (f) { f.hp = e.hp; f.st = {}; a.nasce = 0; suono.fx('arriva'); const [x, y] = cen(e.i); numero(x, y, 'si rimonta!', '#ecdfb9', 'picc'); hudNemici(); await attendi(320); } break;
@@ -799,7 +824,7 @@ async function mostraEv(e) {
     case 'contro': case 'contrato': case 'perdifiato': await TAC.contro(e, S.b); break;
     case 'attesa': { const ms = TAC.evento(e, S.b); if (ms) await attendi(ms); break; }
     case 'carta': suono.fx('prendi'); hud(); { const t = $('.tarocco'); t?.classList.add('gira'); } await attendi(300); break;
-    case 'colonia': suono.fx('miao'); numero(W / 2, H * 0.7, 'Arriva la colonia!', '#ff9a86', ''); await attendi(320); break;
+    case 'colonia': suono.fx('miao'); numero(...vista.tu(0.7), 'Arriva la colonia!', '#ff9a86', ''); await attendi(320); break;
     default: await COMP.storie[e.t]?.(e, v, W, H);
   }
 }
@@ -824,7 +849,7 @@ function libera(chi) { // qualcuno è salvo: da adesso si può scendere con lui
   const pr = G.preparaPremio(P, { t: 'cimelio' }, 0); [pr.titolo, pr.nota] = L.premio; P.sospeso = { tipo: 'premio', pr }; registra(true); pannelloEsplora(); suono.musica('osteria'); suono.fx(L.fx);
   foglio(`<div class="spazio"></div><div class="libera">${ritratto('mondo', L.fig, L.k || 3)}</div><h2 class="centro">${esc(L.t)}</h2><p style="font-size:18px">${esc(L.p)}</p><p style="font-size:18px" class="battuta">«${esc(L.b)}»</p><p class="nota">Recuperi ${n} punti vita. ${esc(L.n)}</p><button class="tasto forte" data-a="chiudi" autofocus>${esc(L.ok)}</button><div class="spazio"></div>`, { dopo: () => { musicaPiano(); mostraPremio(pr); } });
 }
-async function sconfitta() { const b = S.b, due = squadra(S.P).length > 1; S.occupato = true; hud(); suono.musica(null); suono.fx('sconfitta'); vista.velo = { c: [30, 4, 10], f: 0.9, t: 0, su: 800, d: 2400 }; cartello(...(due ? ['Fine', 'Restate quaggiù tutti e due.'] : VOCI[S.P.chi]?.cade || ['Fine', `${S.P.nome} resta quaggiù.`])); await attendi(2100); if (stesso(b)) finePartita(false); }
+async function sconfitta() { if (vista.diLato) for (const q of vista.lato.eroi) q.giu = true; const b = S.b, due = squadra(S.P).length > 1; S.occupato = true; hud(); suono.musica(null); suono.fx('sconfitta'); vista.velo = { c: [30, 4, 10], f: 0.9, t: 0, su: 800, d: 2400 }; cartello(...(due ? ['Fine', 'Restate quaggiù tutti e due.'] : VOCI[S.P.chi]?.cade || ['Fine', `${S.P.nome} resta quaggiù.`])); await attendi(2100); if (stesso(b)) finePartita(false); }
 function consiglioDiff(P, r, vinta) { // a fine discesa: se era troppo facile o troppo dura, dillo
   const t = perTe(), D = REGOLE.difficolta, b = x => `<b>${esc(D[x].n)}</b>`; if (S.M.diff !== r.diff) return '';
   if (vinta && t > r.diff) return `<p class="consiglio">${ico('d_' + D[t].id, 48)}<span>${P.stat.subiti < P.hpMax * 3 ? `In ${P.piano > 9 ? 'dodici' : 'nove'} piani hai perso ${P.stat.subiti} punti vita: ti sta stretta. ` : ''}La prossima falla a ${b(t)}, che paga anche di più.</span></p>`;

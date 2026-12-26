@@ -11,12 +11,12 @@ import { STANZE_S } from './sarta_vista.js';
 import { STANZE_L, alone } from './lampionaio_vista.js';
 import { STANZE_Q } from './custode_vista.js';
 
-const PAL = ATL.pal.map(h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]);
+export const PAL = ATL.pal.map(h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]);
 export const IDX = {}; ATL.pal.forEach((h, i) => { IDX[h] = i; });
 const LUCE_DA = 85, LUCE_A = 92, OMBRE = 6; // OMBRE: gradini tra luce fredda e luce calda
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.47), LISCIO = new Array(16).fill(0);
 const ANGOLO = 0.2, OMBRA = Float32Array.from({ length: 64 }, (_, k) => { const f = k / 63; return 1 - 0.3 * Math.max(0, 1 - f / 0.13) - 0.34 * Math.max(0, 1 - (1 - f) / 0.1); }); // il muro è più scuro dove tocca il soffitto, il pavimento e gli angoli
-const AMB = [
+export const AMB = [
   { muri: [['mattoni', 'mattoni3', 'mattoni', 'mattoni4'], 'mattoni', 'mattoni', 'mattoni2', 'botti', 'bottiglie'], crepa: 'crepa', pav: 'pavc', sof: 'sofc', neb: [14, 8, 18], cald: [1.1, 0.98, 0.84], polv: [255, 214, 150] },
   { muri: ['roccia', 'roccia', 'roccia', 'roccia', 'puntelli', 'roccia2'], crepa: 'crepag', pav: 'pavg', sof: 'sofg', neb: [6, 13, 20], cald: [1.08, 0.98, 0.88], polv: [150, 235, 200] },
   { muri: ['fossa', 'fossa', 'fossa', 'teschi', 'nicchia', 'fossa'], crepa: 'crepaf', pav: 'pavf', sof: 'soff', neb: [10, 6, 18], cald: [1.08, 0.96, 0.9], polv: [214, 150, 255] },
@@ -38,7 +38,7 @@ AMB[21].chiaro = AMB[MURI_PAR].chiaro = 1; // posti bianchi: niente scintille sc
 Object.assign(AMB, STANZE_K, STANZE_S);
 Object.assign(AMB, STANZE_L);
 Object.assign(AMB, STANZE_Q);
-const figuraDi = e => e.fig || e.id; // chi si apre, si cuoce o si trasforma cambia disegno
+export const figuraDi = e => e.fig || e.id; // chi si apre, si cuoce o si trasforma cambia disegno
 // Due serie di disegni: la 1 a pixel grossi, la 2 al doppio della definizione (stesse posizioni, raddoppiate).
 const serie = {}; let G = null, colori = [], LIV = 16;
 const hash = (a, b, c = 0) => { let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(c, 1274126177); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -105,14 +105,16 @@ const CRISTALLI = Array.from({ length: 16 }, (_, k) => { // il Cuore di Cristall
 });
 const LUCI = [87, 86, 89].map(n => { const m = new Uint8Array(PAL.length); for (let i = 0; i < m.length; i++) m[i] = i === 90 || i === 92 || i === 85 ? n : i; return m; });
 const crudi = PAL.map(p => 0xff000000 | p[2] << 16 | p[1] << 8 | p[0]);
-const ALONE = typeof document === 'undefined' ? null : (() => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'), g = x.createRadialGradient(48, 48, 0, 48, 48, 48); g.addColorStop(0, 'rgba(255,170,80,1)'); g.addColorStop(0.25, 'rgba(255,130,50,.5)'); g.addColorStop(0.6, 'rgba(220,80,40,.14)'); g.addColorStop(1, 'rgba(200,60,40,0)'); x.fillStyle = g; x.fillRect(0, 0, 96, 96); return c; })();
+export const muro = k => G?.muri[k]?.find(t => t.length === 4096); // la trama di un muro, 64 per 64
+export const tintaDi = e => (e.id === 'fondo' && e.fig ? gamma('fondo') : e.id === 'cristallo' ? CRISTALLI[(e.st?.cri || 0) & 15] : LUCI[(e.st?.luce || 0) - 1]) || null;
+export const ALONE = typeof document === 'undefined' ? null : (() => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'), g = x.createRadialGradient(48, 48, 0, 48, 48, 48); g.addColorStop(0, 'rgba(255,170,80,1)'); g.addColorStop(0.25, 'rgba(255,130,50,.5)'); g.addColorStop(0.6, 'rgba(220,80,40,.14)'); g.addColorStop(1, 'rgba(200,60,40,0)'); x.fillStyle = g; x.fillRect(0, 0, 96, 96); return c; })();
 
 export class Vista {
   // W e H sono le misure "logiche" (sempre a pixel grossi); la tela vera ne ha R volte tante
   constructor(canvas) { this.cv = canvas; this.cx = canvas.getContext('2d', { alpha: false }); this.W = 0; this.H = 0; this.R = 1; this.t = 0; this.part = []; this.lampi = []; this.tagli = []; this.aloni = []; this.scossa = 0; this.velo = null; this.zona = 0; this.att = new Map(); this.calmo = false; this.morbide = true; this.pieni = true; this.punti = LISCIO; }
   get quieto() { return this.calmo || !this.pieni; }
   veste(o) { // {R definizione, morbide, gamma, pieni}: va chiamata dopo aver caricato i disegni
-    G = serie[o.R]; this.R = o.R; this.morbide = o.morbide; this.pieni = o.pieni; this.punti = o.morbide ? LISCIO : BAY; tinte(o.morbide, o.gamma); this.BW = 0; if (this.mis) this.misura(...this.mis);
+    G = serie[o.R]; this.R = o.R; this.gamma = o.gamma; if (this.lato) this.lato.set = null; this.morbide = o.morbide; this.pieni = o.pieni; this.punti = o.morbide ? LISCIO : BAY; tinte(o.morbide, o.gamma); this.BW = 0; if (this.mis) this.misura(...this.mis);
   }
   misura(cw, ch) {
     this.mis = [cw, ch]; const R = this.R, dpr = Math.min(4, window.devicePixelRatio || 1), k = Math.max(1, Math.round(cw * dpr / (cw > 620 ? 268 : 184)));
@@ -251,8 +253,11 @@ export class Vista {
     }
   }
   attore(e) { let a = this.att.get(e.uid); if (!a) { a = { id: e.id, x: 0, y: 0, tx: 0, ty: 0, lampo: 0, scossa: 0, affondo: 0, morte: -1, nasce: 0, posa: 0, fase: hash(e.uid, 3) * 900 | 0 }; this.att.set(e.uid, a); } return a; }
-  quanto(e) { const A = ATL.nemici[figuraDi(e)], k = (this.H * 0.9 - 9) / A[3]; return e.id === 'fondo' && e.fig ? Math.min(k, Math.max(1, 124 / Math.max(A[3], A[2] * 0.85))) : Math.min(1, k, this.coppia && NEMICI[e.id].boss ? this.W * 0.54 / A[2] : 1); } // sugli schermi bassi i giganti si rimpiccioliscono, invece di perdere la testa
+  // dove compaiono i numeri che riguardano te: in basso se guardi dai tuoi occhi, addosso al personaggio se la scena è di lato
+  tu(q, dx = 0, fx = 0.5) { if (!this.diLato) return [this.W * fx + dx, this.H * q]; const [x, y] = this.lato.testa(), y1 = this.lato.mio()[1]; return [x + 4 + dx * 0.6, y - 6 + (q - 0.62) / 0.28 * (y1 - y + 8)]; }
+  quanto(e) { if (this.diLato) return this.lato.altezza(e) / ATL.nemici[figuraDi(e)][3]; const A = ATL.nemici[figuraDi(e)], k = (this.H * 0.9 - 9) / A[3]; return e.id === 'fondo' && e.fig ? Math.min(k, Math.max(1, 124 / Math.max(A[3], A[2] * 0.85))) : Math.min(1, k, this.coppia && NEMICI[e.id].boss ? this.W * 0.54 / A[2] : 1); } // sugli schermi bassi i giganti si rimpiccioliscono, invece di perdere la testa
   disponi(foes) {
+    if (this.diLato) return this.lato.disponi(foes);
     const { W, H } = this, vivi = foes.filter(e => e.hp > 0 || this.att.get(e.uid)?.morte >= 0), n = foes.length, base = Math.round(H * 0.9);
     const grossi = foes.map((e, i) => NEMICI[e.id].boss && (e.hp > 0 || this.att.get(e.uid)?.morte >= 0 && this.att.get(e.uid).morte < 1) ? i : -1).filter(i => i >= 0), boss = grossi[0] ?? foes.findIndex(e => NEMICI[e.id].boss || (NEMICI[e.id].centro && n > 1)); this.coppia = grossi.length > 1; let altri = 0; // due boss insieme si stringono; quando ne resta uno torna grande
     foes.forEach((e, i) => {
@@ -289,7 +294,7 @@ export class Vista {
       const sx = a.scossa > 0 ? Math.round(Math.sin(a.scossa * 0.09) * 3 * a.scossa / 220) : 0;
       this.ombra(Math.round(a.x), Math.round(NEMICI[e.id].alta ? this.H * 0.9 : a.y) - 1, A[2] * 0.36 * this.quanto(e));
       if (e.st?.acceso > 0 && a.morte < 0) alone(this, a.x, NEMICI[e.id].alta ? this.H * 0.9 : a.y, A[2] * this.quanto(e), A[3] * this.quanto(e)); // il lampione che ha acceso il Lampionaio
-      a.box = this.figura('nemici', figuraDi(e), fr, a.x + sx, a.y + af * 9, { scala: (1 + af * 0.14) * this.quanto(e), sy: a.nasce < 1 ? 0.3 + 0.7 * a.nasce : 1, luce: a.morte >= 0 ? 0.8 : (e.st?.ombra > 0 ? 0.52 : e.st?.acceso > 0 ? 1.08 : 1) * (tg >= 0 && i !== tg ? 0.76 : 0.97), lampo: a.lampo > 0 ? 1 : 0, sciolto: a.morte >= 0 ? a.morte : 0, specchio: NEMICI[e.id].gemella && a.tx < this.W / 2, tinta: e.id === 'fondo' && e.fig ? gamma('fondo') : e.id === 'cristallo' ? CRISTALLI[(e.st?.cri || 0) & 15] : LUCI[(e.st?.luce || 0) - 1] }) || a.box;
+      a.box = this.figura('nemici', figuraDi(e), fr, a.x + sx, a.y + af * 9, { scala: (1 + af * 0.14) * this.quanto(e), sy: a.nasce < 1 ? 0.3 + 0.7 * a.nasce : 1, luce: a.morte >= 0 ? 0.8 : (e.st?.ombra > 0 ? 0.52 : e.st?.acceso > 0 ? 1.08 : 1) * (tg >= 0 && i !== tg ? 0.76 : 0.97), lampo: a.lampo > 0 ? 1 : 0, sciolto: a.morte >= 0 ? a.morte : 0, specchio: NEMICI[e.id].gemella && a.tx < this.W / 2, tinta: tintaDi(e) }) || a.box;
       if (gelato && a.box && a.morte < 0) this.brina(a.box);
     }
   }
@@ -303,7 +308,7 @@ export class Vista {
     const balla = this.calmo ? 0 : Math.sin(this.t * 0.011) * Math.max(0, Math.sin(this.t * 0.0023)) * 1.3; this.figura('mondo', 'stalt', 0, s.x + balla, s.y, { scala: s.s, luce: e ? 0.9 : 0.5 });
     if (!this.calmo && Math.random() < dt / 260) this.part.push({ x: s.x + (Math.random() - 0.5) * 10 * s.s, y: Math.max(2, s.y - 14 * s.s * Math.random()), vx: 0, vy: 0.02, g: 0.0002, vita: 620, t: 0, c: [3, 4, 5][Math.random() * 3 | 0], s: 1 });
   }
-  crolla(i, foes) { const s = this.stal ||= {}, e = foes[i]; s.cade = 210; s.i = i; s.giu = e ? this.attore(e).ty - 6 : this.H * 1.7; return e ? [this.attore(e).tx, s.giu - ATL.nemici[figuraDi(e)][3] * this.quanto(e) * 0.6] : [this.W / 2, this.H * 0.9]; }
+  crolla(i, foes) { if (this.diLato) return this.lato.crolla(i); const s = this.stal ||= {}, e = foes[i]; s.cade = 210; s.i = i; s.giu = e ? this.attore(e).ty - 6 : this.H * 1.7; return e ? [this.attore(e).tx, s.giu - ATL.nemici[figuraDi(e)][3] * this.quanto(e) * 0.6] : [this.W / 2, this.H * 0.9]; }
   // Una veduta ferma di un altro posto, con chi ci abita: serve per le carte del bivio.
   scorcio(cv, amb, ids, cw, ch) {
     const v = new Vista(cv), w = 5, h = 8, c = new Array(w * h).fill(1), [, , , a, b] = AMB[amb].muri; for (let y = 1; y < 7; y++) c[y * w + 2] = 0; c[3 * w + 1] = c[3 * w + 3] = 0;
@@ -314,7 +319,7 @@ export class Vista {
   coriandoli(n = 60) { for (let k = 0; k < n; k++) this.part.push({ x: Math.random() * this.W, y: -4 - Math.random() * 26, vx: (Math.random() - 0.5) * 0.03, vy: 0.03 + Math.random() * 0.05, g: 0.00002, vita: 1500 + Math.random() * 900, t: 0, c: [85, 87, 88, 89, 91, 90][Math.random() * 6 | 0], s: Math.random() < 0.5 ? 2 : 1 }); }
   fiammata() { const { W, H } = this; for (let k = 0; k < 9; k++) this.spruzzo(W * (k + 0.5) / 9, H + 2, 15, [85, 86, 48, 92], { r: W / 8, su: 0.13, v: 0.05, g: -0.00002, vita: 950, s: 3 }); }
   // Nana salta addosso a qualcuno: parte dal pannello, colpisce, torna giù
-  salta(x, y, ms) { this.gatta = { t: 0, d: ms, x, y }; }
+  salta(x, y, ms) { if (this.diLato) return this.lato.balza('nana', this.lato.vicino(x), ms); this.gatta = { t: 0, d: ms, x, y }; }
   // il ritratto che ha preso vita: sta in basso a destra, attacca saltando, e si scioglie
   compagna(dt) {
     const q = this.amica; if (!q || !ATL.nemici[q.id]) return; q.t = (q.t || 0) + dt; for (const k of ['lampo', 'scossa']) if (q[k] > 0) q[k] = Math.max(0, q[k] - dt); if (q.via > 0) q.via = Math.max(0, q.via - dt); if (q.morte >= 0) { q.morte += dt / 460; if (q.morte >= 1) { this.amica = null; return; } } q.nasce = Math.min(1, (q.nasce ?? 0) + dt / 320);
@@ -355,13 +360,22 @@ export class Vista {
       forno: [[5, 86, 85], 1, -0.022], penicillina: [[28, 29, 22], 1, -0.014], granita: [[48, 90, 24], 0, 0.014], barile: [[10, 11, 9], 0, 0.034], sanguisuga: [[15, 87, 14], 0, 0.02], presa: [[85, 88, 90], 1, -0.055], ritornello: [[91, 40, 90], 1, -0.02], biblioteca: [[54, 53, 52], 1, -0.012] };
     for (const f of this.forma) { const q = Q[f]; if (!q || Math.random() > dt / 85) continue; const lato = Math.random() < 0.5, x = (lato ? 0 : W) + (lato ? 1 : -1) * Math.random() ** 1.7 * W * 0.3; this.part.push({ x, y: q[1] ? H - 1 : 0, vx: (Math.random() - 0.5) * 0.01, vy: q[2] * (0.6 + Math.random() * 0.8), g: 0, vita: 1500 + Math.random() * 900, t: 0, c: AMB[this.zona].chiaro && q[0][0] < 80 ? 91 : q[0][Math.random() * q[0].length | 0], s: Math.random() < 0.4 ? 2 : 1 }); }
   }
+  mostraLato(dt) { // sotto la scena in 3D, sopra gli effetti di sempre
+    const { cx, BW: W, BH: H, b, R } = this; b.fill(0); this.scia(dt); this.effetti(dt); const s = this.strato ||= document.createElement('canvas'); if (s.width !== W || s.height !== H) { s.width = W; s.height = H; } s.getContext('2d').putImageData(this.im, 0, 0);
+    cx.imageSmoothingEnabled = false; cx.drawImage(this.lato.cv, 0, 0, W, H); if (this.pieni) { cx.globalCompositeOperation = 'lighter'; for (const [x, y, r, f] of this.aloni) { cx.globalAlpha = f; cx.drawImage(ALONE, (x - r) * R, (y - r) * R, r * 2 * R, r * 2 * R); } cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; }
+    cx.drawImage(s, 0, 0); const v = this.velo; if (v) { v.t += dt; if (v.t >= v.d) this.velo = null; else { cx.globalAlpha = Math.max(0, Math.min(1, v.su ? v.t / v.su : 1 - v.t / v.d)) * v.f; cx.fillStyle = `rgb(${v.c})`; cx.fillRect(0, 0, W, H); cx.globalAlpha = 1; } }
+    if (this.guasto > 0) { this.guasto -= dt; if (!this.quieto) { const q = this.t / 55 | 0; for (let y = 0; y < H;) { const h = Math.min(H - y, R * (2 + (hash(y, q, 1) * 13 | 0))); if (hash(y, q, 2) < 0.5) cx.drawImage(this.cv, 0, y, W, h, ((hash(y, q, 3) - 0.5) * 46 | 0) * R, y, W, h); y += h; } } }
+  }
   mostra(dt) {
+    if (this.diLato) this.mostraLato(dt); else this.mostraOcchi(dt);
+    if (this.scossa > 0 && !this.quieto) { this.scossa = Math.max(0, this.scossa - dt); const q = this.scossa / 220 * this.px * 2.2; this.cv.style.transform = `translate(${(Math.random() - 0.5) * 2 * q}px,${(Math.random() - 0.5) * 2 * q}px)`; } else if (this.cv.style.transform) this.cv.style.transform = '';
+  }
+  mostraOcchi(dt) {
     this.scia(dt);
     if (this.inLotta) this.compagna(dt); this.gattina(dt); this.effetti(dt); if (this.velo) { this.velo.t += dt; this.vela(); }
     if (this.guasto > 0) { this.guasto -= dt; if (!this.quieto) this.sfarfalla(); }
     const cx = this.cx; cx.putImageData(this.im, 0, 0);
     if (this.pieni && this.morbide && this.aloni.length) { cx.globalCompositeOperation = 'lighter'; for (const [x, y, r, f] of this.aloni) { cx.globalAlpha = f; cx.drawImage(ALONE, x - r, y - r, r * 2, r * 2); } cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; }
-    if (this.scossa > 0 && !this.quieto) { this.scossa = Math.max(0, this.scossa - dt); const q = this.scossa / 220 * this.px * 2.2; this.cv.style.transform = `translate(${(Math.random() - 0.5) * 2 * q}px,${(Math.random() - 0.5) * 2 * q}px)`; } else if (this.cv.style.transform) this.cv.style.transform = '';
   }
 }
 export function disegnaSu(cv, f, nome, fr, tinta) { // un ritratto dentro i menu

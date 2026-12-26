@@ -61,7 +61,7 @@ export function inDue(T) {
   const suChi = r => { const D = S.b?.L; return !D || D.vivi().length < 2 ? '' : tutti(r) ? ' Prende tutti e due.' : D.bs[r.ber] ? ` Se la prende ${aChi(D.bs[r.ber].P.chi, 1)}.` : ''; };
   // quello che succede al compagno mentre guardi l'altro: numeri piccoli sopra la sua faccia, senza cambiare schermata. false: raccontalo come sempre
   async function altrui(e) {
-    const D = S.b?.L, v = S.vis; if (!D || e.chi == null || e.chi === S.b.k || !v?.altro) return false; const o = v.altro, W = vista.W, H = vista.H, x = (30 + e.chi * 48) / vista.px, chi = D.bs[e.chi].P.chi, n = (t, c, cls = 'picc') => numero(x, H * 0.95, t, c, cls);
+    const D = S.b?.L, v = S.vis; if (!D || e.chi == null || e.chi === S.b.k || !v?.altro) return false; const o = v.altro, W = vista.W, H = vista.H, x = (30 + e.chi * 48) / vista.px, chi = D.bs[e.chi].P.chi, n = (t, c, cls = 'picc') => numero(...(vista.diLato ? vista.lato.testa(e.chi) : [x, H * 0.95]), t, c, cls);
     switch (e.t) {
       case 'ahi': o.hp = e.hp; o.guardia = e.gd; if (e.n > 0) { vibra(14 + Math.min(40, e.n)); suono.fx('ahi', e.n); n('-' + e.n, '#ff6a55', e.n >= 18 ? 'crit' : ''); if (!vista.quieto) vista.velo = { c: [200, 30, 40], f: 0.16, t: 0, d: 200 }; } else { suono.fx('para'); n('parato', '#c5d2d6'); } hud(); document.querySelector(`.fac:nth-child(${e.chi + 1})`)?.classList.add('colpita'); await attendi(230); return true;
       case 'malanno': o.hp = e.hp; suono.fx('stato'); n(gli(e.k, 1.7) + '-' + e.n, e.k === 'brucia' ? '#ff9a2e' : '#a7cf55'); hud(); await attendi(200); return true;
@@ -84,7 +84,7 @@ export function inDue(T) {
   }
   async function mio(e) { // gli eventi che esistono solo in due
     const v = S.vis, W = vista.W, H = vista.H;
-    if (e.t === 'aiuto') { const d = PERSONAGGI[e.da].lascia; suono.fx('atempo', 2); numero(W / 2, H * 0.7, `${faccia(e.da, 26)} ${esc(d.n)}!`, '#fbc447', ''); hud(); await attendi(170); return true; }
+    if (e.t === 'aiuto') { const d = PERSONAGGI[e.da].lascia; suono.fx('atempo', 2); numero(...vista.tu(0.7), `${faccia(e.da, 26)} ${esc(d.n)}!`, '#fbc447', ''); hud(); await attendi(170); return true; }
     if (e.t === 'aterra') { const D = S.b.L, o = D.bs[e.chi]; if (e.chi === S.b.k) v.hp = 0; else if (v.altro) v.altro.hp = 0; suono.fx('sconfitta'); vibra(90); if (!vista.quieto) vista.velo = { c: [120, 10, 20], f: 0.6, t: 0, d: 700 }; cartello(`${corto(o.P.chi)} è a terra`, 'Se vinci, si rialza.'); hud(); await attendi(1300); return true; }
     return false;
   }

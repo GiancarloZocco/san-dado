@@ -49,7 +49,7 @@ export function taccuino(T) {
   const DETTO = { disco: 'Già sentita', duro: 'Fa il duro', tappo: 'Tappato', piedi: 'Niente Fiato', parafulmine: 'Sull\'asta', scrolla: 'Via tutto', soli: 'Fermi tutti', testamento: 'Eredità' };
   Q.targhe = targhe;
   Q.contro = async (e, b) => {
-    if (e.t === 'perdifiato') { S.vis.fiato = e.tot; suono.fx('no'); numero(vista.W / 2, vista.H * 0.84, gli('fiato', 2) + '-1', '#e8705a', ''); hud(); return attendi(260); }
+    if (e.t === 'perdifiato') { S.vis.fiato = e.tot; suono.fx('no'); numero(...vista.tu(0.84), gli('fiato', 2) + '-1', '#e8705a', ''); hud(); return attendi(260); }
     if (e.t === 'contro') { if (e.via) return targhe(b); return giocata(e, b); }
     const C = CONTRO[e.id], [x, y] = e.i != null ? cen(e.i) : [vista.W / 2, vista.H * 0.62]; suono.fx('scattaC'); if (DETTO[e.id]) { numero(x, y - 26, `${gli(C.g, 1.7)} ${DETTO[e.id]}`, '#cc86c6', 'picc'); await attendi(170); }
   };
