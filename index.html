@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Feccia</title>
+<meta name="description" content="Scendi nelle cantine di un'osteria, un piano alla volta. Un dungeon crawler a turni, in pixel art.">
+<meta property="og:title" content="Feccia">
+<meta property="og:description" content="Scendi in cantina. Se riesci, risali. Un dungeon crawler a turni, in pixel art.">
+<meta property="og:image" content="__SITO__/anteprima.jpg">
+<meta property="og:type" content="website">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="feccia.webmanifest">
+<link rel="icon" href="icona192.png">
+<link rel="apple-touch-icon" href="icona180.png">
+<meta name="apple-mobile-web-app-title" content="Feccia">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0d0812">
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<main id="gioco">
+  <header id="alto" hidden>
+    <div id="dove"><b id="pianoN"></b><span id="zonaN"></span></div>
+    <div id="borsa"><span id="oro"></span><button id="bZaino" class="tondo" aria-label="La tua scheda"></button><button id="bOpz" class="tondo" aria-label="Impostazioni"></button></div>
+  </header>
+  <div id="scena">
+    <canvas id="cv" aria-label="Quello che vedi davanti a te"></canvas>
+    <div id="sopra"></div>
+    <button id="mini" aria-label="Apri la mappa" hidden><canvas id="miniCv"></canvas></button>
+    <p id="riga" role="status" aria-live="polite"></p>
+  </div>
+  <section id="sotto" aria-label="Comandi"></section>
+  <div id="foglio" hidden></div>
+  <div id="carica"><h1>Feccia</h1><p id="caricaT">Accendo le candele…</p><i><b id="caricaB"></b></i></div>
+</main>
+<script>function riprova() { let n = 9; try { n = +sessionStorage.getItem('feccia.riprova') || 0; sessionStorage.setItem('feccia.riprova', n + 1); } catch { } if (n < 3) setTimeout(() => location.reload(), 700); else { try { sessionStorage.removeItem('feccia.riprova'); } catch { } const p = document.querySelector('#caricaT'); if (p) p.textContent = 'La linea va e viene. Ricarica la pagina.'; } } addEventListener('load', () => setTimeout(() => { if (!document.querySelector('#carica')) try { sessionStorage.removeItem('feccia.riprova'); } catch { } }, 4000));</script>
+<script onerror="riprova()" type="module" src="js/main.js"></script>
+</body>
+</html>
