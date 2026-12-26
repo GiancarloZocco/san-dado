@@ -17,7 +17,7 @@ export async function daCodice(s) { // restituisce { M, P } oppure dice perché 
   const [, z, c, fine] = t.slice(i + SIGLA.length).match(/^([zn])([A-Za-z0-9+/=]*)(\.?)/) || []; if (!c || !fine) return { no: 'Il codice è a metà: copialo tutto, fino al punto in fondo.' };
   try {
     let b = Uint8Array.from(atob(c), x => x.charCodeAt(0)); if (z === 'z') { if (!window.DecompressionStream) return { no: 'Questo browser è troppo vecchio per leggere il codice.' }; const r = new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), l = []; let n = 0; for (;;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > GRANDE) { r.cancel(); throw 0; } l.push(value); } b = new Uint8Array(await new Blob(l).arrayBuffer()); }
-    const d = JSON.parse(new TextDecoder().decode(b)); if (!d.M || typeof d.M !== 'object' || !Number.isFinite(d.M.tappi) || d.P && (!PERSONAGGI[d.P.chi] || !d.P.arma) || !pulito(d)) throw 0; return { M: d.M, P: d.P || null };
+    const d = JSON.parse(new TextDecoder().decode(b)); if (!d.M || typeof d.M !== 'object' || !Number.isFinite(d.M.tappi) || d.P && (!PERSONAGGI[d.P.chi] || !d.P.arma || d.P.due && (!PERSONAGGI[d.P.due.chi] || !d.P.due.arma || d.P.due.chi === d.P.chi)) || !pulito(d)) throw 0; return { M: d.M, P: d.P || null };
   } catch { return { no: 'Il codice è rovinato: manca un pezzo o è cambiato qualcosa. Ricopialo dal messaggio.' }; }
 }
 

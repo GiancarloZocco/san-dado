@@ -7,6 +7,9 @@ import { NEMICI, GRUPPI, ELITE, BOSS } from './nemici.js';
 import { LUOGHI, SEGUITO } from './luoghi.js';
 import { ATL } from './atlante.js';
 import { disegnaSu } from './vista.js';
+import { squadra } from './due.js';
+import { luogo } from './luoghi.js';
+import { coppiaDi } from './indue.js';
 import { punta, quale, famiglie, conteggio, servono, FORME } from './forme.js';
 import { DONI, SPIRITI } from './spiriti.js';
 import { CIMELI, spiega as diCimelio } from './cimeli.js';
@@ -47,7 +50,11 @@ export function apri(gioco, salva) {
     if (posto) P.pos = posto; entra(true);
   };
   const porta = v => { const P = S.P = attrezza(G.nuovaPartita(S.M, { seme: fisso(S.M.chi, 'porta', v) }), 5); for (const id of v === 'd' ? ['pt_corna', 'pt_calice'] : ['gr_aureola', 'gr_piuma']) G.applica(P, { k: 'cimelio', id }); P.appena = []; const q = patti(P); q[v] = 2; q.r = v === 'd' ? 95 : 0; q.b = v === 'a' ? 95 : 0; for (const g of P.mappa.guardie) g.fatta = 1; for (let k = 0; k < 40 && !G.porta(P); k++) { P.mappa.porta = null; q.r = v === 'd' ? 95 : 0; q.b = v === 'a' ? 95 : 0; } davanti('porta'); };
+  const coppia = (piano, strada) => { // due attrezzati, ognuno con un po' meno roba di chi scende da solo
+    const c = coppiaDi(S.M) || ['ctrlz', 'diva'], P = S.P = G.nuovaPartita(S.M, { chi: c[0], due: c[1], seme: fisso(...c, piano) }); for (const p of squadra(P)) { attrezza(p, piano, strada); const n = p.doni.length, m = p.cimeli.length; p.doni = p.doni.slice(0, Math.ceil(n * 0.6)); p.cimeli = p.cimeli.slice(0, Math.ceil(m * 0.6)); p.appena = []; aggancia(p); } P.manca = []; P.cerca = 0; G.entraPiano(P); return P; };
   const SCENE = {
+    due: ['La discesa in due', 'Piano 5, già attrezzati. La coppia è quella di «Scegli chi provare»: se non ne hai scelta una, scendono Ctrl+Z e la Primadonna', () => { coppia(5, [0, 3, 1]); entra(true); }],
+    doppi: ['In due contro due boss', 'Si comincia subito. Ogni volta cambiano il piano (3, 6 o 9) e i due boss', () => { const k = Math.random() * 3 | 0, P = coppia([3, 6, 9][k], [null, [0, 3 + (Math.random() * 2 | 0), 1], [0, 4, 2]][k]); const B = BOSS[luogo(P)], a = Math.random() * B.length | 0; entra(false); combatti({ ids: [B[a], B[(a + 1) % B.length]], tipo: 'boss', premio: { t: 'boss' }, x: -9, y: -9 }); }],
     rossa: ['La porta rossa', 'Piano 5, con il personaggio che hai scelto: le scale sono libere e la porta del Ragioniere è aperta. Hai già due cose sue: con la terza diventi un Povero Diavolo', () => porta('d')],
     bianca: ['La porta bianca', 'Piano 5, come sopra, ma dietro c\'è il Turnista. Con la terza cosa sua diventi un Angelo in prova', () => porta('a')],
     porte: ['Incontri che spostano le porte', 'Piano 5: tutti gli incontri del piano sono di quelli nuovi. A ogni ingresso cambiano', () => { S.P = attrezza(G.nuovaPartita(S.M, { seme: Math.random() * 1e6 | 0 }), 5); const l = ['mendicante', 'ferito', 'gabbia', 'debiti', 'coro'].sort(() => Math.random() - 0.5); for (const c of S.P.mappa.cose) if (c.t === 'altare') c.ev = l.shift() || c.ev; davanti(S.P.mappa.cose.find(c => c.t === 'altare')?.ev); }],

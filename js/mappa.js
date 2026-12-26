@@ -46,10 +46,12 @@ function costruisci(p) {
 function segreto(m, p, R) { // una stanza dietro un muro finto, se c'è posto
   for (const n of mescola(R, [...p.n.values()])) for (const [dx, dy] of mescola(R, DIR)) { const i = n.i + dx, j = n.j + dy; if (i < 0 || j < 0 || i >= p.cols || j >= p.rows || p.ha(i, j)) continue; const q = p.nodo(i, j); corridoio(m, n, q, true); const [x, y] = centro(q); m.cose.push({ x, y, t: 'forziere', segreto: 1 }); return; }
 }
+const coppiaDi = (P, R, zona) => { const a = P.boss?.[zona] || BOSS[zona][0]; return mescola(R, [a, uno(R, BOSS[zona].filter(x => x !== a))]); }; // in due, in fondo ce ne sono due
+const affolla = (P, R, zona, ids) => P.due && ids.length < 3 && caso(R) < (ids.length === 1 ? 1 : REGOLE.due.folla) ? [...ids, uno(R, GRUPPI[zona].filter(g => g[0].length > 1).map(g => g[0][g[0].length - 1]))] : ids; // in due i gruppi sono più grossi
 function pianoNormale(P, R, zona, dentro) {
   const F = REGOLE.piano, cose = dentro ? ['forziere', 'mercante', pesato(R, [['fontana', 6], ['altare', 4]]), 'altare', 'altare'] : ['forziere', pesato(R, [['fontana', 5], ['altare', 5]]), 'altare', 'altare'];
   const p = disegna(R, { cose: mescola(R, cose), minimo: F.minimo[dentro], tutto: F.tutto[dentro], lung: intero(R, ...F.lung), tranne: P.forma }), m = costruisci(p), usati = new Set(); P.forma = p.tipo;
-  for (const e of p.a) if (e.g) { const [x, y] = e.porta, el = e.g.forziere && dentro === 1; m.guardie.push({ x, y, ids: el ? uno(R, ELITE[zona]).slice() : gruppo(R, zona, dentro, usati), tipo: el ? 'elite' : 'normale', premio: { t: el ? 'modifica' : 'exp' }, ...(e.g.forziere || e.g.extra ? { ramo: 1 } : {}) }); }
+  for (const e of p.a) if (e.g) { const [x, y] = e.porta, el = e.g.forziere && dentro === 1; m.guardie.push({ x, y, ids: el ? uno(R, ELITE[zona]).slice() : affolla(P, R, zona, gruppo(R, zona, dentro, usati)), tipo: el ? 'elite' : 'normale', premio: { t: el ? 'modifica' : 'exp' }, ...(e.g.forziere || e.g.extra ? { ramo: 1 } : {}) }); }
   for (const n of p.n.values()) if (n.cosa) { const [x, y] = centro(n); m.cose.push({ x, y, t: n.cosa }); }
   if (P.caduto && P.caduto.piano === P.piano) { const g = m.guardie.find(g => !g.ramo) || m.guardie[0]; if (g) { g.ids = ['prima']; g.tipo = 'elite'; g.premio = { t: 'eredita' }; } } // il garzone di prima aspetta al piano dove è caduto
   const [gx, gy] = centro(p.fine); m.cose.push({ x: gx, y: gy, t: 'scale' }); const nodi = [...p.n.values()]; if (caso(R) < REGOLE.roba.segreta) segreto(m, p, R);
@@ -60,9 +62,9 @@ function pianoBoss(P, R, zona) { // un ingresso sorvegliato, l'atrio con chi ven
   for (const n of [sx, dx, fine]) p.lega(atrio, n); p.ini = via[3]; p.fine = fine; for (const n of [atrio, sx, dx, fine, p.ini]) n.stanza = 1; if (caso(R) < 0.5) via[1].stanza = 1;
   const lib = p.liberi(via[2]), al = lib.length ? p.nodo(...uno(R, lib)) : null; if (al) { p.lega(via[2], al); al.stanza = 1; al.cosa = 'altare'; } sx.cosa = 'mercante'; dx.cosa = 'fontana'; const n = REGOLE.piano.primaDelBoss; if (n > 0) p.arco(via[1], atrio).g = {}; if (n > 1) p.arco(via[2], via[1]).g = {};
   gira(p); const m = costruisci(p), usati = new Set(), [fx, fy] = centro(fine), [ax, ay] = centro(atrio), ox = Math.sign(fx - ax), oy = Math.sign(fy - ay), [rx, ry] = centro(dx);
-  for (const e of p.a) if (e.g) m.guardie.push({ x: e.porta[0], y: e.porta[1], ids: gruppo(R, zona, 1, usati), tipo: 'normale', premio: { t: 'exp' } });
+  for (const e of p.a) if (e.g) m.guardie.push({ x: e.porta[0], y: e.porta[1], ids: affolla(P, R, zona, gruppo(R, zona, 1, usati)), tipo: 'normale', premio: { t: 'exp' } });
   for (const q of p.n.values()) if (q.cosa) { const [x, y] = centro(q); m.cose.push({ x, y, t: q.cosa }); } m.cose.push({ x: rx + (ox || 1), y: ry + (oy || 1), t: 'arrotino' }, { x: fx + ox, y: fy + oy, t: 'scale' });
-  m.guardie.push({ x: fx, y: fy, ids: [P.piano === 9 && REGOLE.difficolta[P.diff ?? 1].mente ? 'fondo' : P.boss?.[zona] || BOSS[zona][0]], tipo: 'boss', premio: { t: 'boss' } });
+  m.guardie.push({ x: fx, y: fy, ids: P.due ? coppiaDi(P, R, zona) : [P.piano === 9 && REGOLE.difficolta[P.diff ?? 1].mente ? 'fondo' : P.boss?.[zona] || BOSS[zona][0]], tipo: 'boss', premio: { t: 'boss' } });
   if (P.caduto && P.caduto.piano === P.piano) { const [x, y] = p.arco(atrio, sx).porta; m.guardie.push({ x, y, ids: ['prima'], tipo: 'elite', premio: { t: 'eredita' } }); }
   m.boss = 1; arreda(m, R, zona, [...p.n.values()], true); inizio(m, p); return m;
 }

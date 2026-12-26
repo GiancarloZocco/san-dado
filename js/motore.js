@@ -45,6 +45,8 @@ export function aggancia(P) {
   Object.defineProperty(P, '_h', { value: h, writable: true, enumerable: false, configurable: true });
   return h;
 }
+export const mossaDi = e => NEMICI[e.imp || e.id].mosse[e.int]; // imp: in due, la mossa può essere quella del boss compagno
+export const piatta = P => Object.assign({}, P.uno, P); // una copia con tutto dentro, anche per il secondo della coppia, che le cose comuni le prende dal primo
 export const nomeMossa = (m, b, e) => typeof m.n === 'function' ? m.n(b, e) : m.n;
 export const haDono = (P, id) => P.doni.some(d => d.id === id);
 
@@ -532,7 +534,7 @@ export class Scontro {
     e.int = k; e.m.ult3 = e.m.ult2; e.m.ult2 = e.m.ult; e.m.ult = k;
     this.evento({ t: 'intento', i: this.foes.indexOf(e), k }); if (!this.mente) d.scelta?.(this, e);
   }
-  mossa(e) { return NEMICI[e.id].mosse[e.int]; }
+  mossa(e) { return mossaDi(e); }
   previsto(e) { // [danno, volte] mostrati sopra la testa
     const m = this.mossa(e); if (m?.vera) return [m.vera(this, e), 1]; if (!m || m.d == null) return null;
     const n = typeof m.d === 'function' ? m.d(this, e) : m.d;

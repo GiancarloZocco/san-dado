@@ -244,13 +244,14 @@ export class Vista {
     }
   }
   attore(e) { let a = this.att.get(e.uid); if (!a) { a = { id: e.id, x: 0, y: 0, tx: 0, ty: 0, lampo: 0, scossa: 0, affondo: 0, morte: -1, nasce: 0, posa: 0, fase: hash(e.uid, 3) * 900 | 0 }; this.att.set(e.uid, a); } return a; }
-  quanto(e) { const A = ATL.nemici[figuraDi(e)], k = (this.H * 0.9 - 9) / A[3]; return e.id === 'fondo' && e.fig ? Math.min(k, Math.max(1, 124 / Math.max(A[3], A[2] * 0.85))) : Math.min(1, k); } // sugli schermi bassi i giganti si rimpiccioliscono, invece di perdere la testa
+  quanto(e) { const A = ATL.nemici[figuraDi(e)], k = (this.H * 0.9 - 9) / A[3]; return e.id === 'fondo' && e.fig ? Math.min(k, Math.max(1, 124 / Math.max(A[3], A[2] * 0.85))) : Math.min(1, k, this.coppia && NEMICI[e.id].boss ? this.W * 0.54 / A[2] : 1); } // sugli schermi bassi i giganti si rimpiccioliscono, invece di perdere la testa
   disponi(foes) {
     const { W, H } = this, vivi = foes.filter(e => e.hp > 0 || this.att.get(e.uid)?.morte >= 0), n = foes.length, base = Math.round(H * 0.9);
-    const boss = foes.findIndex(e => NEMICI[e.id].boss || (NEMICI[e.id].centro && n > 1));
+    const grossi = foes.map((e, i) => NEMICI[e.id].boss && (e.hp > 0 || this.att.get(e.uid)?.morte >= 0 && this.att.get(e.uid).morte < 1) ? i : -1).filter(i => i >= 0), boss = grossi[0] ?? foes.findIndex(e => NEMICI[e.id].boss || (NEMICI[e.id].centro && n > 1)); this.coppia = grossi.length > 1; let altri = 0; // due boss insieme si stringono; quando ne resta uno torna grande
     foes.forEach((e, i) => {
       const a = this.attore(e); let q, giu = 0;
-      if (boss >= 0) { if (i === boss) q = 0.5; else { const k = i > boss ? i - 1 : i; q = k % 2 ? 0.84 : 0.16; giu = 5; } }
+      if (this.coppia) { const j = grossi.indexOf(i); q = j >= 0 ? (n > 2 && foes.filter(x => x.hp > 0).length > 2 ? [0.2, 0.8] : [0.265, 0.735])[j] ?? 0.5 : [0.5, 0.1, 0.9][altri++] ?? 0.5; if (j < 0) giu = 6; }
+      else if (boss >= 0) { if (i === boss) q = 0.5; else { const k = i > boss ? i - 1 : i; q = k % 2 ? 0.84 : 0.16; giu = 5; } }
       else q = n === 1 ? 0.5 : n === 2 ? [0.29, 0.71][i] : [0.18, 0.5, 0.82][i] ?? 0.5;
       a.tx = Math.round(W * q); a.ty = base + giu - (NEMICI[e.id].alta ? Math.round(H * (e.id === 'stalattite' ? 0.13 : 0.1)) : 0) - (n === 3 && i === 1 && boss < 0 ? 4 : 0);
       if (!a.x) { a.x = a.tx; a.y = a.ty; }

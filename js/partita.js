@@ -7,6 +7,7 @@ import { CIMELI } from './cimeli.js';
 import { Scontro, aggancia } from './motore.js';
 import { generaPiano, guarda } from './mappa.js';
 import { PERSONAGGI, diClasse } from './personaggi.js';
+import { Lotta, compagno, squadra, radice, SUOI } from './due.js';
 import { IMPRESE, SCALE, impresaDi } from './imprese.js';
 import { scegliEvento } from './eventi.js';
 import { trasforma, famiglie, conteggio, tira, mira, quale } from './forme.js';
@@ -87,7 +88,11 @@ export function nuovaPartita(M, o = {}) {
   };
   const Rk = { s: seme ^ 0x3c6e7 }; P.boss = BOSS.map(l => pesato(Rk, l.map(id => [id, !M.visti?.nemici?.[id] ? 3 : M.bossPrima?.includes(id) ? 0.35 : 1]))); // chi non hai mai battuto esce più spesso, quello dell'ultima volta quasi mai
   for (const id in P.suoi) SCAFFALI[chi]?.[id]?.inizio?.(P, P.suoi[id]);
-  aggancia(P); entraPiano(P);
+  if (o.due) { // in due: il secondo porta la sua roba, il resto è in comune
+    const Q = nuovaPartita(M, { ...o, due: null, solo: 1, chi: o.due, arma: null, tec: 0, seme: seme ^ 0x15a4e35 }), a = C.spiriti || {}, b = PERSONAGGI[o.due].spiriti || {}; delete Q.mappa; P.due = compagno(P, Q); P.davanti = 0; P.manca = []; P.cerca = 0; P.caduto = null; P.fiasca.n += REGOLE.due.fiasca; P.fiasca.max += REGOLE.due.fiasca;
+    P.spiriti = scegliSpiriti(R, M.spiriti, { spiriti: Object.fromEntries(M.spiriti.map(s => [s, ((a[s] ?? 1) + (b[s] ?? 1)) / 2])) }); aggancia(P.due);
+  }
+  aggancia(P); if (!o.solo) entraPiano(P);
   return P;
 }
 function scegliSpiriti(R, lista, C) { // cinque per discesa; ogni personaggio ha i suoi preferiti
@@ -97,7 +102,7 @@ function scegliSpiriti(R, lista, C) { // cinque per discesa; ogni personaggio ha
 export function entraPiano(P) {
   patti(P); finePiano(P, P.mappa); P.fuori = null; P.banco = null; P.mappa = generaPiano(P);
   P.pos = { ...P.mappa.ini };
-  P.sospeso = null; P.scontro = null; P.bottega = null; P.scavo = 0;
+  P.sospeso = null; P.scontro = null; for (const p of squadra(P)) p.bottega = null; P.scavo = 0;
   for (const c of P.mappa.cose) if (c.t === 'altare') c.ev = scegliEvento(P); // così da lontano si vede già che incontro è
   nascondi(P); // chi si è fatto trovare
   if (P.cimeli.includes('talpa')) P.mappa.visto.fill(1);
@@ -117,22 +122,20 @@ export function iniziaScontro(P, g, sorpresa) {
   let k = 1, f = 1;
   if (g.ids[0] === 'prima') { k = [1, 1.35, 1.7, 2.05][zona(P)]; f = [1, 1.1, 1.2, 1.3][zona(P)]; } // cresce con il piano in cui sei caduto
   const cr = NEMICI[g.ids[0]].cresce; if (cr) { k = cr[0][Math.min(2, zona(P))]; f = cr[1][Math.min(2, zona(P))]; } // chi può comparire a piani diversi
-  if (P.cimeli.includes('feltro')) sorpresa = 'mia';
+  if (squadra(P).some(p => p.cimeli.includes('feltro'))) sorpresa = 'mia';
   if (P.cartello && g.tipo === 'boss') { k *= 0.8; P.cartello = 0; } // il suo nome era già su una fossa
   const L = g.scena || g.teatro ? {} : LUOGHI[luogo(P)]; // la regola del posto. Nelle stanze segrete non vale
   const T = REGOLE.posti[L.id]?.[g.tipo]; if (T) { k *= T[0]; f *= T[1]; }
-  return Scontro.nuovo(P, g.ids, { tipo: g.tipo, scala: scala * k, morso: morso * f, sorpresa, furia: durezza(P).furia, mente: durezza(P).mente, calore: L.caldo ? 1 : null, banda: L.banda, stal: L.stal, campana: L.campana, vento: L.vento, rata: L.rata, bilancia: L.bilancia });
+  const N = REGOLE.due.nemici[g.tipo]?.[zona(P)] || [1, 1], due = !!radice(P).due; if (due) { k *= g.tipo === 'boss' && g.ids.length < 2 ? N[0] * 1.7 : N[0]; f *= N[1]; const q = REGOLE.due.duri[[...g.ids].sort().join('+')]; if (q) { k *= q; f *= (1 + q) / 2; } }
+  const opz = { tipo: g.tipo, scala: scala * k, morso: morso * f, sorpresa, furia: durezza(P).furia, mente: durezza(P).mente, calore: L.caldo ? 1 : null, banda: L.banda, stal: L.stal, campana: L.campana, vento: L.vento, rata: L.rata, bilancia: L.bilancia };
+  if (due) return Lotta.nuova(squadra(P), g.ids, opz).bs[radice(P).davanti]; return Scontro.nuovo(P, g.ids, opz);
 }
 export function monete(P, n) { // con i bonus
   const l = P._h.oro; let x = n; if (l) for (const h of l) x = h.fn(P, h.v, x);
   x = Math.round(x); P.oro += x; return x;
 }
-export function dopoScontro(P, g) {
-  const z = zona(P), t = g.tipo;
-  P.stat.scontri++; if (t === 'elite' && g.premio?.t !== 'libera') P.stat.duri = (P.stat.duri || 0) + 1; if (t === 'elite' || t === 'normale') P.ultimi = [...new Set([...g.ids, ...(P.ultimi || [])])].slice(0, 6);
-  const [da, a, giro] = REGOLE.oro[t] || REGOLE.oro.normale, oro = monete(P, intero(P.Rb, da, a) + z * giro);
-  const tappi = t === 'boss' ? REGOLE.tappi.boss[z] : t === 'elite' ? REGOLE.tappi.elite : 0;
-  P.tappi += tappi;
+function riposa(P, t) { // quello che uno scontro vinto fa a ognuno: chi era a terra si rialza, i cimeli curano, un boss rimette in piedi
+  if (P.hp <= 0) P.hp = Math.ceil(P.hpMax * REGOLE.due.rialza);
   let cura = 0;
   for (const c of P.cimeli) {
     const d = CIMELI[c]; if (d.cresce) { P.hpMax += d.cresce; P.hp += d.cresce; }
@@ -140,9 +143,18 @@ export function dopoScontro(P, g) {
     if (d.dopo) { const v = d.dopo > 0 ? Math.min(d.dopo, P.hpMax - P.hp) : Math.max(d.dopo, 1 - P.hp); P.hp += v; cura += v; }
   }
   for (const id of P.innesti || []) if (PEZZI[id].dopo) { const v = Math.min(PEZZI[id].dopo, P.hpMax - P.hp); P.hp += v; cura += v; }
-  if (t === 'boss') { const v = Math.min(P.hpMax - P.hp, Math.ceil(P.hpMax * 0.4)); P.hp += v; cura += v; P.fiasca.n = P.fiasca.max; }
+  if (t === 'boss') { const v = Math.min(P.hpMax - P.hp, Math.ceil(P.hpMax * 0.4)); P.hp += v; cura += v; }
+  return cura;
+}
+export function dopoScontro(P, g) {
+  const z = zona(P), t = g.tipo;
+  P.stat.scontri++; if (t === 'elite' && g.premio?.t !== 'libera') P.stat.duri = (P.stat.duri || 0) + 1; if (t === 'elite' || t === 'normale') P.ultimi = [...new Set([...g.ids, ...(P.ultimi || [])])].slice(0, 6);
+  const [da, a, giro] = REGOLE.oro[t] || REGOLE.oro.normale, oro = monete(P, intero(P.Rb, da, a) + z * giro);
+  const tappi = t === 'boss' ? REGOLE.tappi.boss[z] : t === 'elite' ? REGOLE.tappi.elite : 0;
+  P.tappi += tappi;
+  const A = radice(P).due ? squadra(P).find(p => p !== P) : null; if (A) riposa(A, t); const cura = riposa(P, t); if (t === 'boss') P.fiasca.n = P.fiasca.max;
   g.fatta = true; const resa = dopoLoScontro(P, g);
-  return { oro, tappi, cura, resa, ...guadagna(P, t) };
+  const E = guadagna(P, t); if (A) E.altro = guadagna(A, t); return { oro, tappi, cura, resa, ...E };
 }
 export const porta = P => tiraPorta(P, PIANI); // battuto chi sorveglia le scale: si apre qualcosa?
 
@@ -291,15 +303,15 @@ export const prezzo = (P, v) => Math.round(v.c * (P.cimeli.includes('bilancia') 
 // ---------- fine ----------
 export function chiudiPartita(M, P, vinta) {
   const piani = vinta ? P.piano : P.piano - 1, ce = vinta || !!P.giaVinta; // battuto il boss del nono piano la vittoria è tua, anche se poi vai avanti e cadi
-  const T = REGOLE.tappi, D = durezza(P), k = n => Math.round(n * D.tappi), g = { quanti: piani, piani: k(piani * T.piano), extra: k(P.tappi), vittoria: ce ? k(T.vittoria + (vinta && P.piano >= PIANI ? T.finale : 0)) : 0, diff: P.diff ?? 1 };
+  const T = REGOLE.tappi, D = durezza(P), S = squadra(P), k = n => Math.round(n * D.tappi * (S.length > 1 ? REGOLE.due.tappi : 1)), g = { quanti: piani, piani: k(piani * T.piano), extra: k(P.tappi), vittoria: ce ? k(T.vittoria + (vinta && P.piano >= PIANI ? T.finale : 0)) : 0, diff: P.diff ?? 1 };
   g.tot = g.piani + g.extra + g.vittoria; chiudiAppunti(M, P);
   M.tappi += g.tot; M.garzoni++; g.nuovi = avanza(M, 'primo', 0, M.garzoni); M.uccisi += P.stat.uccisi; M.record = Math.max(M.record, P.piano);
   const nuovi = [];
   for (const s in APRE_SPIRITI) if (!M.spiriti.includes(s) && (ce || P.piano >= APRE_SPIRITI[s])) { M.spiriti.push(s); nuovi.push(s); }
-  if (ce) { M.vittorie++; const v = ((M.vinte ||= {})[g.diff] ||= {}); g.prima = !v[P.chi]; v[P.chi] = (v[P.chi] || 0) + 1; M.caduto = null; } // con chi hai vinto, a ogni difficoltà
-  if (!vinta && !PERSONAGGI[P.chi]?.arma) M.caduto = { nome: P.nome, piano: P.piano, arma: { ...P.arma, mod: P.arma.mod.slice() } };
+  if (ce) { M.vittorie++; const v = ((M.vinte ||= {})[g.diff] ||= {}); g.prima = S.some(p => !v[p.chi]); for (const p of S) v[p.chi] = (v[p.chi] || 0) + 1; M.caduto = null; if (S.length > 1) { const c = S.map(p => p.chi).sort().join('+'); (M.coppie ||= {})[c] = (M.coppie[c] || 0) + 1; } } // con chi hai vinto, a ogni difficoltà
+  if (!vinta && S.length < 2 && !PERSONAGGI[P.chi]?.arma) M.caduto = { nome: P.nome, piano: P.piano, arma: { ...P.arma, mod: P.arma.mod.slice() } };
   g.spiriti = nuovi;
-  if (P.ruolo) { const q = ((M.ruoli ||= {})[P.ruolo] ||= { n: 0, v: 0 }); q.n++; if (ce) q.v++; } // con quali ruoli è sceso, e con quali ha vinto
+  for (const p of S) if (p.ruolo) { const q = ((M.ruoli ||= {})[p.ruolo] ||= { n: 0, v: 0 }); q.n++; if (ce) q.v++; } // con quali ruoli è sceso, e con quali ha vinto
   return g;
 }
 // Lo scaffale di un personaggio: prezzo del prossimo livello (null se è già al massimo) e acquisto

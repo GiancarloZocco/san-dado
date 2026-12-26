@@ -81,7 +81,7 @@ export function colora(s) { let h = esc(s); for (const [r, f] of REG) h = h.repl
 
 // uno scontro finto, per leggere i numeri giusti fuori dal combattimento
 export function finto(P, over = {}) {
-  const P2 = { ...P, ...over }; aggancia(P2);
+  const P2 = { ...P.uno, ...P, ...over }; aggancia(P2);
   const b = new Scontro(P2); b.f = { colpi: 0, azioni: 0, su: {}, dadi: [] }; b.g = { azioni: 0, colpi: 0, topi: 0, eco: [], canna: 4, carica: 0, mano: 0 };
   return b;
 }

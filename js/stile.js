@@ -42,7 +42,7 @@ export function stile(P) {
   D.forEach((d, i) => { const s = DONO[d.id]; if (!s) return; if (s[0] === 'arma') doni.push(d); else if (DONI[d.id].sp !== f) v.push([s[1] + (DONI[d.id].leg ? 3 : 0) + (d.r || 0) * 0.5 + ultimo(D, i) + i * 0.01, s[0], () => doni.push(d)]); });
   C.forEach((id, i) => { const s = COSA[id]; if (s) v.push([s[1] + (CIMELI[id].boss ? 2 : 0) + ultimo(C, i) + i * 0.01, s[0], () => s[2] ? corpo.push(s[2]) : cimeli.push(id)]); });
   for (const [, dove, metti] of v.sort((a, b) => b[0] - a[0])) { if (n <= 0) break; if (presi.has(dove)) continue; presi.add(dove); metti(); n--; }
-  return { ...P, doni, cimeli, corpo, forme: f ? [f] : [], incanto: null, innesti: (P.innesti || []).slice(0, 4) };
+  return { ...P.uno, ...P, doni, cimeli, corpo, forme: f ? [f] : [], incanto: null, innesti: (P.innesti || []).slice(0, 4) };
 }
 
 // ---------- i segni sul corpo: dicono con la pelle quello che la cosa fa ----------

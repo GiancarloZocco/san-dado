@@ -1,6 +1,6 @@
 // TUTTI I NUMERI DEL BILANCIAMENTO, in un posto solo. Per ritoccare la difficoltà o i premi si cambia questo file e basta.
 // Prova una variante senza toccarlo:  cd prova/scena && node curva.mjs 60 - garzone,zolfo "exp.normale=12 livello.vita=3"
-export const VERSIONE = '26 dicembre, 01:00'; // si legge in fondo alle Impostazioni e nella stanza di prova
+export const VERSIONE = '26 dicembre, 02:15'; // si legge in fondo alle Impostazioni e nella stanza di prova
 export const REGOLE = {
   // i piani: quanti scontri ci sono per forza fino alle scale e quanti in tutto (primo e secondo piano di ogni posto), quanti prima del boss, quanto è lunga la strada (passaggi)
   piano: { minimo: [3, 4], tutto: [5, 6], primaDelBoss: 2, lung: [8, 11] },
@@ -59,6 +59,11 @@ export const REGOLE = {
   // le porte a fine piano (vedi patti.js). base: da dove partono rossa e bianca, in punti su cento; tetto: quanto possono fare insieme al massimo. Cosa le sposta: uno scontro senza perdere vita (normale, duro o boss), un boss battuto [rossa, bianca],
   // un piano finito senza porte, il no al diavolo, un fioretto mantenuto o rotto. resa: quante volte l'ultimo si arrende. minimo: sotto questa vita massima il diavolo non scende. ladro: quanto salgono i prezzi dopo un furto; incontri: quanti sono di quelli che spostano l'ago; scelte: quanto pesano le loro scelte
   patti: { base: [2, 5], tetto: 60, pulito: 1, pulitoDuro: 3, boss: [4, 4], vuoto: [3, 3], rifiuto: 16, mantenuto: 16, rotto: 6, resa: 0.07, minimo: 24, ladro: 0.35, incontri: 0.25, scelte: 0.45 },
+  // LA DISCESA IN DUE. nemici: quanto moltiplicano vita e danni (normali, duri, boss; il boss doppio ha già la vita divisa). folla: quanto spesso ai gruppi piccoli si aggiunge uno. exp: quanta ne prende ognuno rispetto a chi scende da solo.
+  // rialza: con quanta vita si rialza chi è caduto, se l'altro vince. fiasca: sorsi in più. tappi: quanti in più. lascia: [base, in più ogni tre piani] o percento.
+  // boss: da che turno si passano le mosse, ogni quanti turni, e quanta Forza prende chi resta solo
+  due: { nemici: { normale: [[1.6, 1.5], [1.5, 1.35], [1.4, 1.25], [1.3, 1.1]], elite: [[1.8, 1.5], [1.7, 1.35], [1.6, 1.25], [1.5, 1.15]], boss: [[1, 1], [0.8, 0.8], [0.9, 0.95], [0.9, 0.9]] }, folla: 0.5, exp: 0.7, rialza: 0.25, fiasca: 1, tappi: 1.3, lascia: { diva: 50, dottore: [3, 2], zolfo: [3, 2], ctrlz: 50, tempera: [2, 1] }, boss: { dal: 2, ogni: 2, rabbia: 1.5 }, duri: { 'campanona+temporale': 0.85, 'fuochi+maestro': 0.88, 'cecita+colonia': 0.9, 'forno+servizio': 0.92 }, // i boss che insieme erano troppo
+    legami: { annulla: 0.2, insieme: 10, dottori: 1, volte: 4, catena: 40, assistenza: [4, 3], gara: 20, anatomia: 12, cure: 50, telo: 6 } }, // i legami tra i personaggi, in due.js
   // le scelte dei punti forti: non riescono sempre. Su cento: da dove si parte con 10, quanto vale ogni punto, quanto ogni livello, minimo e massimo
   prove: { base: 22, punto: 7, livello: 1, min: 15, max: 88 },
   // monete: da, a, in più per ogni giro di tre piani

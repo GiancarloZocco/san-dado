@@ -12,8 +12,9 @@ import { zona, raro, candidati, cimeliDi, offriLivelli } from './partita.js';
 export const serveExp = liv => Math.min(REGOLE.soglie.max, REGOLE.soglie.base + REGOLE.soglie.passo * (liv - 1));
 export const expDi = (P, tipo) => (REGOLE.exp[tipo] ?? REGOLE.exp.normale) + Math.round(REGOLE.exp.piano * (P.piano - 1));
 export const tocca = (P, liv) => liv >= REGOLE.ascesa.livello && !P.ruolo; // è il momento di scegliere il ruolo
+const inDue = P => P.due ? REGOLE.due.exp : 1; // in due l'EXP si divide
 export function guadagna(P, tipo) { // EXP di uno scontro. I livelli saliti aspettano in P.daSalire: la pagina li fa scegliere uno alla volta
-  return aggiungiExp(P, expDi(P, tipo) + 3 * (P.suoi?.impara || 0));
+  return aggiungiExp(P, Math.round((expDi(P, tipo) + 3 * (P.suoi?.impara || 0)) * inDue(P)));
 }
 export function aggiungiExp(P, n) {
   const L = REGOLE.livello, lettera = P.cimeli.includes('gr_lettera'); let su = 0, vita = 0; P.exp = Math.round(P.exp + n);

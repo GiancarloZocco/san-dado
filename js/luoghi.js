@@ -33,4 +33,4 @@ export function vaiOltre(P) { P.strada = [...Array.from({ length: 3 }, (_, z) =>
 export function prendiStrada(P, l) { if (P.piano === 6) { P.strada = [0, P.strada[1], l]; return; } P.strada = [0, l, l === 3 ? null : SEGUITO[l]]; }
 
 export const inSu = l => l === 6 || l === 7; // sul Campanile e più su si sale
-export const nomePiano = (P, n = P.piano) => { const l = luogo(n === P.piano ? P : { ...P, piano: n }); return inSu(l) ? `Piano +${n - 6}` : `Piano −${n}`; };
+export const nomePiano = (P, n = P.piano) => { const l = luogo(n === P.piano ? P : { strada: P.strada, piano: n }); return inSu(l) ? `Piano +${n - 6}` : `Piano −${n}`; };
