@@ -14,6 +14,7 @@ import { PIENA, INDOLI, indole, forza as forzaCrea, futura, dipingi, anima, agis
 import { SUE, VITA, TRATTO } from './armi_sue.js';
 import { MANI_K } from './coppia.js';
 import { MANI_S } from './sarta.js';
+import { MANI_L } from './lampionaio.js';
 const C = { f: 'colpo' }, T = { f: 'tecnica' }, M = { f: 'mano' }, I = { f: 'incanto' };
 const MALANNI = ['brucia', 'muffa', 'debole', 'crepa', 'appiccico', 'buio'];
 
@@ -876,6 +877,7 @@ export const MANI = {
     usa1: { n: 'Fissa', c: 1, puo: b => !!b.g.crea, m: b => ({ s: b.g.crea ? 'creatura intoccabile' : 'serve la creatura' }), t: () => 'Fino al tuo prossimo turno la creatura non perde vita, e si prende lo stesso tutti i colpi. Si riusa dopo 3 turni.', usa(b) { b.f.fissata = 1; b.evento({ t: 'fissata' }); b.chiama('fissato'); } } },
 };
 Object.assign(MANI, MANI_K, MANI_S);
+Object.assign(MANI, MANI_L);
 for (const k in MANI) MANI[k].id = k;
 
 export const INCANTI = {

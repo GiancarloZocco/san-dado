@@ -17,6 +17,7 @@ import { tettoDi, costoPassi, costoRiccio } from './contro.js';
 import { soffia, tira, raffica, spazza } from './campanile.js';
 import { apreRata, rossa, costoRata, PIU } from './inferno.js';
 import { pende, pesa } from './paradiso.js';
+import { quantaLuce, inOmbra, abituato, CANDELE } from './lampionaio.js';
 
 const MULT_RARO = [0, 1, 2];
 export function valore(dono) {
@@ -157,7 +158,7 @@ export class Scontro {
       }
     }
     const grezzo = d; // prima delle regole di chi lo prende
-    if (o.f !== 'stato' && e.st.crepa) d += e.st.crepa;
+    if (o.f !== 'stato' && e.st.crepa) d += e.st.crepa; if (o.f !== 'stato' && e.st.acceso > 0) d *= quantaLuce(this);
     if (e.st.congelato && dir) d = this.modifica('suCongelato', d, i);
     if (d0.riceve) d = d0.riceve(this, e, d, o);
     if (this.contro && d > 0) { if (this.f.att && this.f.att === this.f.ultima && this.contra('disco')) { d *= 0.5; if (!this.f.vuoto) { this.f.vuoto = 1; this.scattaC('disco', 0, i); } } else if (this.contra('duro', e) && d > tettoDi(this, e)) { d = tettoDi(this, e); if (!this.f.duro) { this.f.duro = 1; this.scattaC('duro', 0, i); } } }
@@ -181,7 +182,7 @@ export class Scontro {
     const e = this.foes[i]; if (!e) return n;
     let d = n;
     if (DIRETTI[f]) { d += this.st.forza || 0; d = this.modifica('danno', d, i, { f, ...o }); if (this.f.rossa) d *= PIU; if (this.st.debole > 0) d *= 0.75; }
-    if (e.st.crepa && !o.senzaCrepa) d += e.st.crepa;
+    if (e.st.crepa && !o.senzaCrepa) d += e.st.crepa; if (f !== 'stato' && e.st.acceso > 0) d *= quantaLuce(this);
     if (e.st.congelato && DIRETTI[f]) d = this.modifica('suCongelato', d, i);
     const r = NEMICI[e.id].riceve; if (r && !o.grezzo) d = r(this, e, d, { f, finto: true, ...o });
     if (this.contro && this.contra('duro', e)) d = Math.min(d, tettoDi(this, e));
@@ -194,7 +195,7 @@ export class Scontro {
     if (!d.veglia && this.foes.some(x => x !== e && x.hp > 0 && NEMICI[x.id].veglia)) { e.hp = 1; this.evento({ t: 'veglia', i, hp: 1 }); return; }
     if (d.rinasce && d.rinasce(this, e, i, o)) return;
     e.hp = 0; e.morto = true; e.guardia = 0;
-    this.P.stat.uccisi++;
+    this.P.stat.uccisi++; if (CANDELE.includes(e.id)) this.P.spente = (this.P.spente || 0) + 1; // qualcuno se n'è accorto
     this.evento({ t: 'muore', i });
     const m = e.st.muffa || 0;
     if (m) { const j = this.aCaso(); if (j >= 0) this.stato(j, 'muffa', m, 'passa'); }
@@ -325,7 +326,7 @@ export class Scontro {
     let d = n * this.morso + (e.st.forza || 0);
     d -= Math.ceil((e.st.gelo || 0) / 2);
     d = this.modifica('dannoNemico', d, e);
-    if (e.st.debole > 0) d *= 0.7;
+    if (e.st.debole > 0) d *= 0.7; if (e.st.ombra > 0 || e.m.tastoni) d *= inOmbra(this);
     d += this.st.crepa || 0;
     d = this.modifica('subisco', d, e);
     return Math.max(0, Math.floor(d));
@@ -530,7 +531,7 @@ export class Scontro {
 
   // ---------- nemici ----------
   pianifica(e) {
-    const d = NEMICI[e.id];
+    const d = NEMICI[e.id]; if (e.m.tastoni) e.m.tastoni = 0;
     let k = d.scegli(this, e);
     e.int = k; e.m.ult3 = e.m.ult2; e.m.ult2 = e.m.ult; e.m.ult = k;
     this.evento({ t: 'intento', i: this.foes.indexOf(e), k }); if (!this.mente) d.scelta?.(this, e);
@@ -551,6 +552,7 @@ export class Scontro {
       const x = typeof m.x === 'function' ? m.x(this, e) : (m.x || 1), n = typeof m.d === 'function' ? m.d(this, e) : m.d;
       for (let k = 0; k < x && !this.fine && e.hp > 0; k++) presi += this.subisci(n, e, m);
     }
+    if (m.d != null && e.hp > 0 && e.st.ombra > 0 && this.fine !== 'perso') abituato(this, e, i, presi); // ha tirato a caso, adesso ci vede di nuovo
     if (this.fine || e.hp <= 0) return;
     if (m.g) { e.guardia += Math.round(m.g * this.scala); this.evento({ t: 'guardiaN', i, n: Math.round(m.g * this.scala), tot: e.guardia }); }
     m.fx?.(this, e, i, presi);

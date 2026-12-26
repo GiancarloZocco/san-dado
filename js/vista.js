@@ -8,6 +8,7 @@ import { MURI_I, MURI_QUI as MURI_INF } from './inferno.js';
 import { MURI_P, MURI_QUI as MURI_PAR } from './paradiso.js';
 import { STANZE_K } from './coppia_vista.js';
 import { STANZE_S } from './sarta_vista.js';
+import { STANZE_L, alone } from './lampionaio_vista.js';
 
 const PAL = ATL.pal.map(h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]);
 export const IDX = {}; ATL.pal.forEach((h, i) => { IDX[h] = i; });
@@ -34,6 +35,7 @@ AMB[MURI_INF] = MURI_I; // l'Inferno
 AMB[MURI_PAR] = MURI_P; // il Paradiso
 AMB[21].chiaro = AMB[MURI_PAR].chiaro = 1; // posti bianchi: niente scintille scure
 Object.assign(AMB, STANZE_K, STANZE_S);
+Object.assign(AMB, STANZE_L);
 const figuraDi = e => e.fig || e.id; // chi si apre, si cuoce o si trasforma cambia disegno
 // Due serie di disegni: la 1 a pixel grossi, la 2 al doppio della definizione (stesse posizioni, raddoppiate).
 const serie = {}; let G = null, colori = [], LIV = 16;
@@ -284,7 +286,8 @@ export class Vista {
       const fr = a.posa > 0 ? 4 : gelato || this.calmo ? 0 : ((this.t + a.fase) / 210 | 0) % 4;
       const sx = a.scossa > 0 ? Math.round(Math.sin(a.scossa * 0.09) * 3 * a.scossa / 220) : 0;
       this.ombra(Math.round(a.x), Math.round(NEMICI[e.id].alta ? this.H * 0.9 : a.y) - 1, A[2] * 0.36 * this.quanto(e));
-      a.box = this.figura('nemici', figuraDi(e), fr, a.x + sx, a.y + af * 9, { scala: (1 + af * 0.14) * this.quanto(e), sy: a.nasce < 1 ? 0.3 + 0.7 * a.nasce : 1, luce: a.morte >= 0 ? 0.8 : tg >= 0 && i !== tg ? 0.76 : 0.97, lampo: a.lampo > 0 ? 1 : 0, sciolto: a.morte >= 0 ? a.morte : 0, specchio: NEMICI[e.id].gemella && a.tx < this.W / 2, tinta: e.id === 'fondo' && e.fig ? gamma('fondo') : e.id === 'cristallo' ? CRISTALLI[(e.st?.cri || 0) & 15] : LUCI[(e.st?.luce || 0) - 1] }) || a.box;
+      if (e.st?.acceso > 0 && a.morte < 0) alone(this, a.x, NEMICI[e.id].alta ? this.H * 0.9 : a.y, A[2] * this.quanto(e), A[3] * this.quanto(e)); // il lampione che ha acceso il Lampionaio
+      a.box = this.figura('nemici', figuraDi(e), fr, a.x + sx, a.y + af * 9, { scala: (1 + af * 0.14) * this.quanto(e), sy: a.nasce < 1 ? 0.3 + 0.7 * a.nasce : 1, luce: a.morte >= 0 ? 0.8 : (e.st?.ombra > 0 ? 0.52 : e.st?.acceso > 0 ? 1.08 : 1) * (tg >= 0 && i !== tg ? 0.76 : 0.97), lampo: a.lampo > 0 ? 1 : 0, sciolto: a.morte >= 0 ? a.morte : 0, specchio: NEMICI[e.id].gemella && a.tx < this.W / 2, tinta: e.id === 'fondo' && e.fig ? gamma('fondo') : e.id === 'cristallo' ? CRISTALLI[(e.st?.cri || 0) & 15] : LUCI[(e.st?.luce || 0) - 1] }) || a.box;
       if (gelato && a.box && a.morte < 0) this.brina(a.box);
     }
   }

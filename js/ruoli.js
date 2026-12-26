@@ -13,6 +13,7 @@ import { scrivi, esegui } from './codice.js';
 import { agisce, dipingi, PIENA } from './tela.js';
 import { RUOLI_K, SCAFFALI_K } from './coppia.js';
 import { RUOLI_S, SCAFFALI_S } from './sarta.js';
+import { RUOLI_L, SCAFFALI_L } from './lampionaio.js';
 
 const D = { f: 'dono' };
 export const tratti = P => P.ruolo === 'ritrattista' ? N('ritrattista', 'tratti', grado(P)) : 0;
@@ -112,6 +113,7 @@ export const RUOLI = {
 };
 function scossa(b, g) { if (b.fine) return; if ((b.f.scosse || 0) < 3) { b.f.scosse = (b.f.scosse || 0) + 1; b.fulmine(N('rianimatore', 'fulmine', g)); } if (!b.g.rianimato && b.P.hp > 0 && b.P.hp * 2 < b.P.hpMax) { b.g.rianimato = 1; b.cura(Math.ceil(b.P.hpMax * N('rianimatore', 'cura', g) / 100)); } }
 Object.assign(RUOLI, RUOLI_K, RUOLI_S);
+Object.assign(RUOLI, RUOLI_L);
 for (const k in RUOLI) { const R = RUOLI[k]; R.id = k; R.tutto = new Set(Object.values(R.roba).flat()); }
 export const ruoliDi = chi => Object.keys(RUOLI).filter(k => RUOLI[k].di === (chi || 'garzone'));
 export const delRuolo = (P, id) => !!P?.ruolo && RUOLI[P.ruolo].tutto.has(id);
@@ -150,4 +152,5 @@ export const SCAFFALI = {
   },
 };
 Object.assign(SCAFFALI, SCAFFALI_K, SCAFFALI_S);
+Object.assign(SCAFFALI, SCAFFALI_L);
 for (const c in SCAFFALI) for (const k in SCAFFALI[c]) SCAFFALI[c][k].id = k;

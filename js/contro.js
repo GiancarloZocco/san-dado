@@ -13,6 +13,8 @@ import { CONTRO_K } from './coppia.js';
 import { GUSTI_K } from './coppia_testi.js';
 import { CONTRO_S } from './sarta.js';
 import { GUSTI_S } from './sarta_testi.js';
+import { CONTRO_L } from './lampionaio.js';
+import { GUSTI_L } from './lampionaio_testi.js';
 
 const Q = REGOLE.contro, mia = (b, q) => b ? Math.max(1, Math.ceil(b.P.hpMax * q)) : Math.ceil(q * 100); // una parte della tua vita massima
 const altri = (b, e) => b.foes.some(x => x !== e && x.hp > 0), COSA = { tecnica: 'La Tecnica', mano: 'La Mancina', incanto: 'L\'Incanto' }, NOME = { tecnica: 'Tecnica', mano: 'Mancina', incanto: 'Incanto' };
@@ -43,6 +45,7 @@ export const CONTRO = {
   fischi: { n: 'Fischia dal loggione', g: 'nota', q: 'Buuu.', t: () => 'Ti rovina il Colpo di scena: la Battuta dopo non vale più doppio.', chi: 'diva', ora: b => !!b.g.doppio, subito(b) { b.g.doppio = 0; } },
 };
 Object.assign(CONTRO, CONTRO_K, CONTRO_S);
+Object.assign(CONTRO, CONTRO_L);
 // che cosa hai addosso: famiglie, e tutto quello che lascia malanni
 function ha(b, fam) { return (conteggio(b.P)[fam] || 0) > 0; }
 function malanni(b) { return b.P.chi === 'zolfo' || ['brace', 'muffa', 'brina', 'bottaio'].some(f => ha(b, f)) || b.foes.some(e => e.hp > 0 && ['brucia', 'muffa', 'gelo', 'crepa'].some(k => e.st[k] > 0)); }
@@ -58,6 +61,7 @@ const GUSTI = {
 for (const G of [GUSTI_C, GUSTI_I]) for (const k in G) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + G[k]; // il Campanile e l'Inferno
 for (const k in GUSTI_P) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + GUSTI_P[k]; // il Paradiso
 for (const G of [GUSTI_K, GUSTI_S]) for (const k in G) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + G[k];
+for (const k in GUSTI_L) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + GUSTI_L[k];
 const GUSTO = {}; for (const id in GUSTI) for (const n of GUSTI[id].split(' ')) (GUSTO[n] ||= {})[id] = 1;
 export const carte = e => { const l = []; for (const k in e.m) if (k.startsWith('c_') && CONTRO[k.slice(2)]) l.push([k.slice(2), e.m[k]]); return l; }; // [quale, quante volte può ancora usarla]
 export const restano = e => carte(e).reduce((s, x) => s + x[1], 0);

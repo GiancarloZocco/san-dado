@@ -10,6 +10,7 @@ import { spazza } from './campanile.js';
 import { pesa, luceTua, TRABOCCA } from './paradiso.js';
 import { LEGAMI_K, SUOI_K } from './coppia.js';
 import { LEGAMI_S, SUOI_S } from './sarta.js';
+import { LEGAMI_L, SUOI_L } from './lampionaio.js';
 
 const zitta = (o, k, v) => Object.defineProperty(o, k, { value: v, writable: true, enumerable: false, configurable: true });
 
@@ -68,6 +69,8 @@ export const LEGAMI = {
 
 Object.assign(LEGAMI, LEGAMI_K, LEGAMI_S); for (const k of [...SUOI_K, ...SUOI_S]) SUOI.add(k); // la Cartomante e l'Astrologo
 for (const k of ['cartomante+diva', 'astrologo+diva']) delete LEGAMI[k]; // la Primadonna si lega solo con Ctrl+Z e con Tempera: è una scelta, non una dimenticanza
+
+Object.assign(LEGAMI, LEGAMI_L); for (const k of SUOI_L) SUOI.add(k); // il Lampionaio
 
 // ================= I BOSS DOPPI =================
 // Le mosse che un boss può passare al compagno. "forte": quella che si passa quando uno prepara e l'altro colpisce; "sue": quelle che si tiene chi resta

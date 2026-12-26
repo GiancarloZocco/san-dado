@@ -25,6 +25,7 @@ const COSA = {
 const ARMA = { lancetta: 'tagli' }; // certe armi il segno lo lasciano su chi le usa
 // Cosa occupa già ogni mutazione: lì sopra non si mette altro
 const OCCUPA = {
+  faro: 'sopra aura',
   forno: 'pancia vita petto aura', penicillina: 'schiena attorno aura', granita: 'spalle collo aura', barile: 'schiena vita', sanguisuga: 'collo spalle', presa: 'petto pancia aura', ritornello: 'attorno vita aura', biblioteca: 'testa spalle naso',
   bambola: 'attorno pelle',
   settebello: 'attorno sopra aura', firmamento: 'attorno sopra aura',
@@ -34,7 +35,7 @@ const OCCUPA = {
   volti: 'attorno sopra', ferro: 'pelle braccia petto pancia', mercurio: 'pelle braccia aura', versione: 'pelle aura', quadro: 'attorno sopra aura',
 };
 // Il costume del ruolo sta sempre in vista: dove sta, e cosa della mutazione gli lascia il posto
-const RUOLO = { modista: 'testa sopra', rammendatrice: 'testa petto', stilista: 'testa occhi collo', mazziera: 'testa collo', iettatrice: 'testa sopra petto', veggente: 'testa sopra spalle petto', oroscopista: 'testa orecchie petto', osservatore: 'testa sopra orecchie', lunatico: 'testa sopra spalle', cartomante: 'testa attorno sopra', gattara: 'testa spalle sopra', capocantina: 'testa bocca vita', meccanico: 'testa spalle', chirurgo: 'testa bocca naso', bombarolo: 'testa petto', alchimista: 'testa sopra bocca', speziale: 'testa occhi naso bocca petto', sistemista: 'testa collo sopra', hacker: 'testa occhi orecchie', ritrattista: 'testa collo', imbrattamuri: 'testa bocca naso', falsaria: 'testa occhi naso bocca', derattizzatore: 'testa schiena', acchiappabug: 'testa schiena' };
+const RUOLO = { accenditore: 'testa collo', notturno: 'testa petto', ladro: 'testa sopra spalle', modista: 'testa sopra', rammendatrice: 'testa petto', stilista: 'testa occhi collo', mazziera: 'testa collo', iettatrice: 'testa sopra petto', veggente: 'testa sopra spalle petto', oroscopista: 'testa orecchie petto', osservatore: 'testa sopra orecchie', lunatico: 'testa sopra spalle', cartomante: 'testa attorno sopra', gattara: 'testa spalle sopra', capocantina: 'testa bocca vita', meccanico: 'testa spalle', chirurgo: 'testa bocca naso', bombarolo: 'testa petto', alchimista: 'testa sopra bocca', speziale: 'testa occhi naso bocca petto', sistemista: 'testa collo sopra', hacker: 'testa occhi orecchie', ritrattista: 'testa collo', imbrattamuri: 'testa bocca naso', falsaria: 'testa occhi naso bocca', derattizzatore: 'testa schiena', acchiappabug: 'testa schiena' };
 export const CEDE = ['s_fetta', 's_chioma', 's_dritti', 's_neve', 's_orecchie']; // con un cappello in testa questi pezzi di mutazione non si mettono
 export const mostrata = P => { const f = P.forme || []; return f.includes(P.aspetto) ? P.aspetto : f[f.length - 1] || null; }; // la mutazione che si vede: l'ultima, o quella che hai scelto tu
 export function stile(P) {

@@ -5,6 +5,7 @@ import { BRANI_P } from './paradiso.js';
 import { BRANI_K, suoniK } from './coppia_vista.js';
 import { BRANI_S, suoniS } from './sarta_vista.js';
 import { suoniB } from './bivio_vista.js';
+import { BRANI_L, suoniL } from './lampionaio_vista.js';
 let cx = null, usc, busM, busE, busL, eco, rum, imp = { musica: 3, suoni: 3 }, vuole = null, brano = null, passo = 0, prossimo = 0, orologio = 0, lotta = false, impulsi = {};
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const midi = n => { const m = /^([A-G])([#b]?)(\d)$/.exec(n); return 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
@@ -73,6 +74,7 @@ B.festa = { bpm: 126, banda: 1, acc: 'F Dm Gm C7 F Dm A7 Dm'.split(' '), basso: 
 Object.assign(B, BRANI_C, BRANI_I); // il Campanile e l'Inferno
 Object.assign(B, BRANI_P); // il Paradiso
 Object.assign(B, BRANI_K, BRANI_S);
+Object.assign(B, BRANI_L);
 for (const k in B) { B[k].id = k; B[k].t = B[k].tema.split('|').map(b => b.trim().split(/\s+/)); }
 B.boss1 = { ...B.cantine, id: 'boss1', bpm: 132, boss: 1 }; B.boss2 = { ...B.grotte, id: 'boss2', bpm: 126, boss: 1, acqua: 0 }; B.boss3 = { ...B.fosse, id: 'boss3', bpm: 128, boss: 1 }; B.boss4 = { ...B.fornace, id: 'boss4', bpm: 138, boss: 1 }; B.boss5 = { ...B.festa, id: 'boss5', bpm: 152, boss: 1 };
 B.attesa = { id: 'attesa', bpm: 60, attesa: 1 };
@@ -142,6 +144,7 @@ export function scriviBrano(nome, sec, lot) { const b = B[nome]; lotta = lot; bu
 const ora = () => cx.currentTime;
 const arp = (l, w, d, v, st = 0.06, o = {}) => l.forEach((m, i) => nota({ w, f: hz(m), d, v, t: ora() + i * st, eco: 0.35, ...o }));
 const FX = {
+  ...suoniL({ nota, fruscio, hz, ora }),
   ...suoniK({ nota, fruscio, hz, ora }), ...suoniS({ nota, fruscio, hz, ora }), ...suoniB({ nota, fruscio, hz, ora }),
   piatto: p => { const k = p ? 1 + 0.06 * Math.min(4, Math.abs(p)) * (p > 0 ? -1 : 1) : 1.5; for (const [q, v] of [[1, 0.09], [2.4, 0.05], [3.9, 0.025]]) nota({ w: 'sine', f: 620 * k * q, d: 0.22 / Math.sqrt(q), v, eco: 0.2 }); },
   luce: () => { [72, 76, 79, 84, 88].forEach((m, i) => nota({ w: 'triangle', f: hz(m), d: 0.7, v: 0.11, t: ora() + i * 0.05, eco: 0.6 })); fruscio({ f: 2400, f1: 7000, tipo: 'highpass', q: 0.4, d: 0.6, a: 0.12, v: 0.12 }); },

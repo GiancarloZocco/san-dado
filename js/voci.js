@@ -4,6 +4,7 @@ import { TITOLI_I, FINI_I, DOPO_I } from './inferno.js';
 import { TITOLI_P, FINI_P, DOPO_P } from './paradiso.js';
 import { VOCI_K } from './coppia_testi.js';
 import { VOCI_S } from './sarta_testi.js';
+import { VOCI_L } from './lampionaio_testi.js';
 export const VOCI = {
   diva: {
     numero: 'Replica',
@@ -136,3 +137,4 @@ Object.assign(OSTE.titoli, TITOLI_I); Object.assign(OSTE.fini, FINI_I.oste); Obj
 for (const k in FINI_P) if (VOCI[k]) Object.assign(VOCI[k].fini, FINI_P[k]); // il Paradiso
 Object.assign(OSTE.titoli, TITOLI_P); Object.assign(OSTE.fini, FINI_P.oste); Object.assign(OSTE.dopo, DOPO_P);
 Object.assign(VOCI, VOCI_K, VOCI_S); // la Cartomante e l'Astrologo
+Object.assign(VOCI, VOCI_L); // il Lampionaio
