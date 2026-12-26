@@ -49,6 +49,7 @@ import { stato as maeDi } from './maestria.js';
 import { gamma } from './vista.js';
 import { Lato, precarica } from './lato.js';
 import { numeri } from './numeri.js';
+import { trofei } from './trofei.js';
 
 const $ = s => document.querySelector(s), el = { gioco: $('#gioco'), alto: $('#alto'), scena: $('#scena'), cv: $('#cv'), sopra: $('#sopra'), mini: $('#mini'), miniCv: $('#miniCv'), riga: $('#riga'), sotto: $('#sotto'), foglio: $('#foglio') };
 const S = { stato: 'carica', M: null, P: null, b: null, g: null, vis: null, cam: { x: 0, y: 0, a: 0 }, mov: null, occupato: false, fretta: false, tg: 0, ritratti: [], passi: null };
@@ -98,7 +99,7 @@ function prendiPartita(P) {
   if (P.due) { P.due = compagno(P, P.due); P.due.fatti ||= []; P.due.forme ||= []; P.manca = []; P.cerca = 0; } for (const p of squadra(P)) G.aLivelli(p);
   try { for (const p of squadra(P)) aggancia(p); S.P = chiDavanti(P); } catch (e) { console.error(e); S.P = null; }
 }
-const registra = subito => { if ((S.P?.quadri || 0) > (S.M.quadri || 0)) S.M.quadri = S.P.quadri; salva.scrivi(S.M, S.stato === 'finita' ? null : radice(S.P), subito); }; // una discesa finita non si riprende
+const registra = subito => { if ((S.P?.quadri || 0) > (S.M.quadri || 0)) S.M.quadri = S.P.quadri; TRO.guarda(); salva.scrivi(S.M, S.stato === 'finita' ? null : radice(S.P), subito); }; // una discesa finita non si riprende
 function misura() { const r = el.scena.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return; vista.misura(r.width, r.height); if (S.stato === 'scontro' && S.vis) { for (const a of vista.att.values()) a.x = 0; vista.disponi(S.vis.foes); hudNemici(); } }
 new ResizeObserver(() => { misura(); if (S.stato === 'esplora' && S.P) mini(); }).observe(el.scena);
 
@@ -159,12 +160,13 @@ const NUM = numeri({ S, vista, el, cen: i => cen(i), gli, segni: DA }), numero =
 
 // Missione compiuta: compare in alto appena non c'è niente di aperto sopra, e se ne va da sola
 const meda = []; let medaT = 0;
-function medaglie(l) { if (!l.length) return; for (const x of l) { meda.push(x); if (S.P && x.passo == null) (S.P.presi ||= []).push(x); } registra(true); mostraMeda(); }
+function medaglie(l) { if (!l.length) return; for (const x of l) { meda.push(x); if (S.P && x.passo == null && !x.tro) (S.P.presi ||= []).push(x); } registra(true); mostraMeda(); }
 function mostraMeda() {
   clearTimeout(medaT); if (!meda.length) return; const lotta = S.stato === 'scontro';
-  if (!el.foglio.hidden || S.occupato || $('.medaglia') || !(lotta || S.stato === 'esplora')) { medaT = setTimeout(mostraMeda, 300); return; }
-  const x = meda.shift(), A = ARMI[x.id] || MANI[x.id] || INCANTI[x.id], d = document.createElement('div'); d.className = 'medaglia' + (lotta ? ' corta' : ''); d.setAttribute('role', 'status'); d.x = x; d.t0 = performance.now();
-  d.innerHTML = x.passo != null ? `${ico(x.id, lotta ? 32 : 48)}<div><b>Tappa ${G.quanto(S.M, x.id)} di 3</b><span>${esc(A.n)}${lotta ? '' : `: ${esc(impresa1(x.id).passi[x.passo].t.replace(/\.$/, '').toLowerCase())}, fatto`}.</span></div>` : `${ico(x.id, lotta ? 32 : 48)}<div><b>${x.tec ? 'Tecnica imparata' : 'Missione compiuta'}</b><span>${x.tec ? `${esc(ARMI[x.id].tecnica2.n)}, con ${esc(A.n)}` : esc(A.n)}${lotta ? '' : ': da ora puoi sceglierl' + (x.tec ? 'a' : 'o') + ' prima di scendere'}.</span></div>`;
+  if (!el.foglio.hidden || S.occupato || $('.medaglia') || !(lotta || S.stato === 'esplora' || meda[0].tro && S.stato === 'osteria')) { medaT = setTimeout(mostraMeda, 300); return; }
+  const x = meda.shift(), A = ARMI[x.id] || MANI[x.id] || INCANTI[x.id], T = x.tro ? x.ids || [x.tro] : null, d = document.createElement('div'); d.className = 'medaglia' + (lotta ? ' corta' : ''); d.setAttribute('role', 'status'); d.x = x; d.t0 = performance.now();
+  if (T) while (meda[0]?.tro) T.push(meda.shift().tro); if (T) x.ids = T; // i trofei arrivati insieme stanno in un avviso solo
+  d.innerHTML = T ? TRO.scritta(T, lotta) : x.passo != null ? `${ico(x.id, lotta ? 32 : 48)}<div><b>Tappa ${G.quanto(S.M, x.id)} di 3</b><span>${esc(A.n)}${lotta ? '' : `: ${esc(impresa1(x.id).passi[x.passo].t.replace(/\.$/, '').toLowerCase())}, fatto`}.</span></div>` : `${ico(x.id, lotta ? 32 : 48)}<div><b>${x.tec ? 'Tecnica imparata' : 'Missione compiuta'}</b><span>${x.tec ? `${esc(ARMI[x.id].tecnica2.n)}, con ${esc(A.n)}` : esc(A.n)}${lotta ? '' : ': da ora puoi sceglierl' + (x.tec ? 'a' : 'o') + ' prima di scendere'}.</span></div>`;
   el.gioco.append(d); suono.fx('premione'); setTimeout(() => { d.remove(); mostraMeda(); }, lotta ? 2600 : 4200);
 }
 // ================= FOGLI =================
@@ -198,19 +200,19 @@ const scenaDi = g => g && SCENE[g.scena || (g.teatro ? 'teatro' : '')];
 const POSTI = [[4.9, 3.05], [3.1, 3.05], [4.66, 2.05], [3.34, 2.05]];
 function osteria(frase) {
   S.stato = 'osteria'; S.b = S.g = S.vis = null; S.cam = { x: 4, y: 5, a: 0 }; el.alto.hidden = true; el.mini.hidden = true; el.riga.classList.remove('su'); if (!el.foglio.hidden) { S.foglio = null; chiudi(); }
-  const M = S.M, P = S.P; suono.musica('osteria'); const scegli = l => l[Math.random() * l.length | 0];
+  const M = S.M, P = S.P; TRO.guarda(); suono.musica('osteria'); const scegli = l => l[Math.random() * l.length | 0];
   const amici = Object.keys(PERSONAGGI).filter(id => M.liberi[id] && VOCI[id]).sort(() => Math.random() - 0.5); taverna.cose = taverna.cose.filter(c => !c.amico); amici.slice(0, 4).forEach((id, k) => taverna.cose.push({ x: POSTI[k][0], y: POSTI[k][1], t: id, amico: 1 }));
   const persi = Object.keys(VOCI).filter(id => !M.liberi[id] && VOCI[id].indizi && (!SBLOCCHI[id]?.dopo || M.vittorie)); if (!frase) { S.parla = null; if (M.garzoni === 0) frase = OSTE.primo; else if (S.frase) frase = S.frase; else if (amici.length && Math.random() < 0.5) frase = scegli(VOCI[S.parla = amici[0]].osteria); else if (persi.length && M.garzoni > 1 && Math.random() < 0.45) frase = scegli(VOCI[scegli(persi)].indizi); else frase = scegli(OSTE.caso); } S.frase = frase;
   el.sopra.innerHTML = `<div class="titolo"><h1 data-a="titolo">Feccia</h1><p>${salva.inProva() ? 'Stanza di prova' : 'Nove piani di cantina. Qualcuno dice che non finisce lì.'}</p></div><div class="fumetto">${S.parla && VOCI[S.parla].osteria.includes(frase) ? `<b>${esc(PERSONAGGI[S.parla].n)}</b> ` : ''}${esc(frase)}</div>`;
   const grande = largo(), C0 = P ? null : G.sceltaDi(M, M.liberi?.[M.chi] ? M.chi : 'garzone'), chi0 = P ? P.chi : M.liberi?.[M.chi] ? M.chi : 'garzone';
   el.sotto.innerHTML = `${grande ? `<div class="palco oste"><div class="qui"></div><p class="ora">${P ? squadra(P).length > 1 ? `${squadra(P).map(p => esc(corto(p.chi))).join(' e ')} ti aspettano al ${nomePiano(P).toLowerCase()}` : `${esc(P.nome)} ti aspetta al ${nomePiano(P).toLowerCase()}` : `Scende ${esc(PERSONAGGI[chi0].n.replace(/^(Il|La) /, x => x.toLowerCase()))}`}</p></div>` : ''}<div class="vita"><span class="tappi">${ico('tappo', 32)}<span>${M.tappi} tappi</span></span><span class="nota" style="margin-left:auto">${M.vittorie ? `Vittorie: ${M.vittorie}` : M.record ? `Piano più basso: −${M.record}` : 'Garzone numero 1'}</span><button class="tondo" data-a="opzioni" aria-label="Opzioni">${ico('ingranaggio', 32)}</button></div>
   <div class="menu">${P ? `<button class="tasto forte grande" data-a="riprendi" autofocus>Riprendi la discesa<small>${esc(squadra(P).length > 1 ? squadra(P).map(p => corto(p.chi)).join(' e ') : P.nome)}, ${nomePiano(P).toLowerCase()}, ${esc(G.durezza(P).n)}</small></button>` : `<button class="tasto forte grande" data-a="scendi" autofocus>Scendi in cantina<small>scegli difficoltà e personaggio</small></button>`}
-  <button class="tasto piano" data-a="vetrina">${ico('scudone', 32)}Vetrina<small>le armi trovate</small></button><button class="tasto piano" data-a="dispensa">${ico('brodo', 32)}Dispensa<small>spendi i tappi</small></button><button class="tasto piano" data-a="registro">${ico('registro', 32)}Registro<small>chi hai visto</small></button>${salva.inProva() ? '<button class="tasto piano scorc" data-a="prova">Scorciatoie e uscita</button>' : PORTA.tasto()}</div>`;
+  <button class="tasto piano" data-a="vetrina">${ico('scudone', 32)}Vetrina<small>le armi trovate</small></button><button class="tasto piano" data-a="dispensa">${ico('brodo', 32)}Dispensa<small>spendi i tappi</small></button><button class="tasto piano" data-a="registro">${ico('registro', 32)}Registro<small>chi hai visto</small></button><button class="tasto piano" data-a="trofei">${ico('coppao', 32)}Trofei<small>${TRO.quota()}</small></button>${salva.inProva() ? '<button class="tasto piano scorc" data-a="prova">Scorciatoie e uscita</button>' : PORTA.tasto()}</div>`;
   misura(); if (grande) metti3d($('#sotto .palco .qui'), P || { chi: chi0, arma: { id: C0.arma, lv: 0, mod: [] }, mano: { id: C0.mano, lv: 0 }, incanto: C0.incanto ? { id: C0.incanto, lv: 0 } : null, doni: [], cimeli: [], forme: [], numero: M.garzoni + 1 }, { quieto: vista.quieto, giro: -0.35, nome: 'Chi scende' });
 }
 let colpetti = []; // cinque tocchi sul titolo aprono la stanza di prova
 azioni.titolo = async () => { const t = performance.now(); colpetti = colpetti.filter(x => t - x < 2600); colpetti.push(t); if (colpetti.length < 5) return; colpetti = []; (await import('./prova.js')).apri(window.gioco, salva); };
-const parti = () => { const c = coppiaDi(S.M); S.P = G.nuovaPartita(S.M, c ? { chi: c[0], due: c[1] } : {}); S.M.bossPrima = S.P.boss; for (const p of squadra(S.P)) for (const o of [p.arma, p.mano, p.incanto]) if (o) S.M.visti.armi[o.id] = 1; registra(true); S.foglio = null; if (!el.foglio.hidden) chiudi(); entra(true); };
+const parti = () => { const c = coppiaDi(S.M); S.P = G.nuovaPartita(S.M, c ? { chi: c[0], due: c[1] } : {}); S.M.bossPrima = S.P.boss; TRO.parte(); for (const p of squadra(S.P)) for (const o of [p.arma, p.mano, p.incanto]) if (o) S.M.visti.armi[o.id] = 1; registra(true); S.foglio = null; if (!el.foglio.hidden) chiudi(); entra(true); };
 azioni.scendi = () => { const M = S.M; if (!M.garzoni && !Object.keys(M.liberi).length) azioni.primaVolta(); else azioni.prepara(); };
 // ----- la difficoltà: si sceglie prima di scendere, e vale per tutta la discesa -----
 const apertaDiff = k => REGOLE.difficolta[k].id !== 'feccia' || TAC.aperta(), perTe = () => giusta(S.M, TAC.aperta()), diffOra = () => REGOLE.difficolta[S.M.diff != null && apertaDiff(S.M.diff) ? S.M.diff : S.M.garzoni ? 1 : 0];
@@ -380,8 +382,8 @@ async function gira(v) {
 async function passo(v, auto) {
   if (S.occupato || S.stato !== 'esplora') return false; const P = S.P, m = P.mappa, q = DIR[P.pos.d], x = P.pos.x + q[0] * v, y = P.pos.y + q[1] * v; S.occupato = true;
   const c = cella(m, x, y), lib = async () => { S.occupato = false; };
-  if (c === 2) { m.c[y * m.w + x] = 0; delete m._luce; Object.defineProperty(m, '_luce', { value: null, enumerable: false, configurable: true, writable: true }); vista.scossa = 260; vista.spruzzo(vista.W / 2, vista.H * 0.5, 60, [2, 3, 4, 5], { v: 0.12, r: 60, vita: 800 }); suono.fx('muro'); dici('Il muro era finto!'); guarda(m, P.pos.x, P.pos.y); mini(); registra(); await attendi(420); await lib(); return true; }
-  if (c === 1) { suono.fx('no'); if (!auto) dici(v > 0 ? 'Di qui non si passa.' : 'Dietro c\'è il muro.', 900); await muovi({ x: P.pos.x + q[0] * v * 0.08, y: P.pos.y + q[1] * v * 0.08 }, 60); await muovi({ x: P.pos.x, y: P.pos.y }, 70); await lib(); return false; }
+  if (c === 2) { m.c[y * m.w + x] = 0; delete m._luce; Object.defineProperty(m, '_luce', { value: null, enumerable: false, configurable: true, writable: true }); vista.scossa = 260; vista.spruzzo(vista.W / 2, vista.H * 0.5, 60, [2, 3, 4, 5], { v: 0.12, r: 60, vita: 800 }); suono.fx('muro'); dici('Il muro era finto!'); TRO.segna('finto'); guarda(m, P.pos.x, P.pos.y); mini(); registra(); await attendi(420); await lib(); return true; }
+  if (c === 1) { suono.fx('no'); if (!auto) { dici(v > 0 ? 'Di qui non si passa.' : 'Dietro c\'è il muro.', 900); TRO.segna('muro'); } await muovi({ x: P.pos.x + q[0] * v * 0.08, y: P.pos.y + q[1] * v * 0.08 }, 60); await muovi({ x: P.pos.x, y: P.pos.y }, 70); await lib(); return false; }
   const g = guardiaA(m, x, y);
   if (g) { if (v < 0) { await lib(); dici('Alle tue spalle c\'è qualcuno.'); return false; } S.occupato = false; combatti(g); return false; }
   const k = cosaA(m, x, y);
@@ -394,7 +396,7 @@ async function passo(v, auto) {
 azioni.gira = v => { S.passi = null; gira(+v); };
 azioni.passo = v => { S.passi = null; passo(+v); };
 azioni.bevi = () => {
-  const P = S.P; if (S.occupato && S.stato === 'scontro') return; if (attivo(P)?.k === 'bere' && P.fiasca.n && P.hp < P.hpMax && !(performance.now() - (S.sete || -9e9) < 6000)) { S.sete = performance.now(); suono.fx('no'); return dici('Hai fatto un fioretto: non bere. Tocca ancora per berlo lo stesso.', 3200, S.stato === 'scontro'); } if (S.stato === 'scontro' && P.fiasca.n && P.hp < P.hpMax) appunta(S.M, S.b, 'bevi'); const n = G.bevi(P, S.stato === 'scontro' ? S.b : null); if (!n) return; suono.fx('cura');
+  const P = S.P; if (S.occupato && S.stato === 'scontro') return; if (attivo(P)?.k === 'bere' && P.fiasca.n && P.hp < P.hpMax && !(performance.now() - (S.sete || -9e9) < 6000)) { S.sete = performance.now(); suono.fx('no'); return dici('Hai fatto un fioretto: non bere. Tocca ancora per berlo lo stesso.', 3200, S.stato === 'scontro'); } if (S.stato === 'scontro' && P.fiasca.n && P.hp < P.hpMax) appunta(S.M, S.b, 'bevi'); const n = G.bevi(P, S.stato === 'scontro' ? S.b : null); if (!n) return; TRO.bevuto(); suono.fx('cura');
   if (S.stato === 'scontro') { S.b.ev.length = 0; numero(...vista.tu(0.8), '+' + n, '#a7cf55'); sincronizza(); hud(); salvaScontro(); } else { pannelloEsplora(); dici(`Un sorso: +${n} punti vita.`); registra(); setTimeout(avvisi, 1200); }
 };
 async function cammina(vie) { // segue una strada toccata sulla mappa
@@ -562,14 +564,14 @@ function bottega() {
   const P = S.P, l = G.apriBottega(P); l.forEach(v => segna(v.o));
   foglio(`<div class="testa">${ritratto('mondo', 'mercante', 2)}<div><h2>Il contrabbandiere</h2><p>«Roba onesta. Più o meno.»</p></div></div>${DUE.perChi('Per chi compri?')}<div class="tappi" style="color:var(--oro)">${ico('oro', 32)}${P.oro} monete</div>${P.banco?.detto ? `<p class="detto">${esc(P.banco.detto)}</p>` : ''}${P.banco?.usato ? '' : `<div class="opz suoB">${BANCO.map((x, i) => migliore(P, BANCO) === x ? `<button class="tasto dotato" data-a="banco:${i}">${chipDote(x.car)}${esc(x.n)}<small>${esc(x.e)}</small>${chipAgo(P, x.ago)}</button>` : '').join('')}</div>`}<div class="opz">${l.map((v, i) => { if (v.preso) return ''; const c = G.prezzo(P, v), no = P.oro < c || (v.o.k === 'cura' && P.hp >= P.hpMax) || (v.o.k === 'sorso' && P.fiasca.n >= P.fiasca.max); return cartaPotere(P, scheda(P, v.o), { attr: `data-a="acquista:${i}" ${no ? 'disabled' : ''}`, coda: `<span class="prezzo">${ico('oro', 24)}${c}</span>` }); }).join('') || '<p>«Mi hai svuotato la borsa, garzone.»</p>'}</div><div class="opz mosseB"><button class="tasto piano ruba" data-a="ruba">${esc(RUBA.n)}${chipDote(RUBA.car)}<small>${esc(RUBA.e)}</small>${chipAgo(P, RUBA.ago)}</button></div>${attivo(P)?.k === 'spese' ? '<p class="nota male">Hai fatto un fioretto: non comprare niente. Se paghi, si riprendono il regalo.</p>' : ''}<div class="piede"><button class="tasto piano" data-a="chiudi">Vai via</button></div>`, { banco: 1, dopo: () => { barraAlta(); pannelloEsplora(); mini(); } });
 }
-azioni.acquista = i => { const P = S.P, v = P.bottega[+i], c = G.prezzo(P, v); if (P.oro < c || v.preso) return; P.oro -= c; v.preso = 1; rompi(P, 'spese'); G.applica(P, v.o); suono.fx('oro'); registra(true); avvisi(); const y = el.foglio.scrollTop; if (P.appena?.length) { annunciaForme(() => bottega()); return; } bottega(); el.foglio.scrollTop = y; arrivi(P); };
+azioni.acquista = i => { const P = S.P, v = P.bottega[+i], c = G.prezzo(P, v); if (P.oro < c || v.preso) return; P.oro -= c; v.preso = 1; rompi(P, 'spese'); G.applica(P, v.o); TRO.segna('spesa'); suono.fx('oro'); registra(true); avvisi(); const y = el.foglio.scrollTop; if (P.appena?.length) { annunciaForme(() => bottega()); return; } bottega(); el.foglio.scrollTop = y; arrivi(P); };
 
 azioni.banco = i => { // una mossa per visita, con quello che sai fare meglio
   const P = S.P, x = BANCO[+i]; if (!x || P.banco?.usato || !forte(P, x.car)) return; const ok = tenta(P, x.car), t = ok ? x.fa(P, G) : sbaglia(P, x.car).s + ' Lui ha visto tutto, e alza i prezzi.'; if (!ok) for (const v of P.bottega) v.c = Math.round(v.c * 1.15); P.banco = { ...P.banco, usato: 1, detto: t }; if (x.ago) sposta(P, x.ago, 'Il contrabbandiere'); suono.fx(ok ? 'prendi' : 'no'); registra(true); barraAlta(); const y = el.foglio.scrollTop; if (P.appena?.length) return annunciaForme(() => bottega()); bottega(); el.foglio.scrollTop = y;
 };
 azioni.ruba = () => {
   const P = S.P, q = $('[data-a="ruba"]'); if (q && !q.dataset.ok) { q.dataset.ok = 1; q.insertAdjacentHTML('beforeend', '<span class="sicuro">Tocca ancora per farlo davvero</span>'); suono.fx('no'); return; }
-  const ok = tenta(P, RUBA.car), t = ok ? RUBA.fa(P, G) : RUBA.male(P); if (ok) sposta(P, RUBA.ago, 'Hai derubato un mercante'); const k = P.mappa.cose.find(c => c.t === 'mercante' && !c.via); if (k) k.via = 1; suono.fx(ok ? 'oro' : 'ahi'); vibra(40); registra(true); S.foglio = null; chiudi(); barraAlta(); pannelloEsplora(); mini(); const poi = () => dici(t, 4600); if (P.appena?.length) annunciaForme(poi); else poi();
+  const ok = tenta(P, RUBA.car), t = ok ? RUBA.fa(P, G) : RUBA.male(P); if (ok) { sposta(P, RUBA.ago, 'Hai derubato un mercante'); TRO.segna('ladro'); } const k = P.mappa.cose.find(c => c.t === 'mercante' && !c.via); if (k) k.via = 1; suono.fx(ok ? 'oro' : 'ahi'); vibra(40); registra(true); S.foglio = null; chiudi(); barraAlta(); pannelloEsplora(); mini(); const poi = () => dici(t, 4600); if (P.appena?.length) annunciaForme(poi); else poi();
 };
 
 // incontri
@@ -587,6 +589,7 @@ azioni.scelta = i => {
 };
 
 // ================= COMBATTIMENTO =================
+const TRO = trofei({ S, azioni, foglio, esc, ico, prova: () => salva.inProva() ? salva.quellaVera()?.M || S.M : null, avviso: l => medaglie(l) });
 const MEST = mestieri({ S, G, vista, foglio, ritratto, volto, suono, azioni, vibra, el, numero, registra: x => registra(x), metti3d });
 const PORTA = porta({ S, G, foglio, suono, azioni, salva, misura, nomePiano, adotta: n => { S.M = n.M; prendiPartita(n.P); vesti(); S.foglio = null; chiudi(); S.frase = ''; osteria('«Bentornato. Il conto è rimasto aperto.»'); registra(true); } }); salva.quandoSo(() => PORTA.mostra());
 const TAC = taccuino({ S, G, vista, foglio, suono, azioni, dici, targa, salva, numero, el, cen: i => cen(i), hud: () => hud(), hudNemici: () => hudNemici(), attendi, vibra });
@@ -598,7 +601,7 @@ const stesso = b => S.b === b || !!b?.L && S.b?.L === b.L; // è ancora questo s
 function combatti(g) {
   const P = S.P; S.passi = null; S.g = g; impara(S.M.appunti); S.b = G.iniziaScontro(P, g); if (g.x >= 0) P.gIdx = P.mappa.guardie.indexOf(g); else { P.gIdx = -1; P.gFuori = { ids: g.ids, tipo: g.tipo, premio: g.premio, teatro: g.teatro, scena: g.scena }; }
   for (const id of g.ids) S.M.visti.nemici[id] = S.M.visti.nemici[id] || 0;
-  apriScontro(true);
+  TRO.scontro(P, true); apriScontro(true);
 }
 function riprendiScontro() { const P = S.P; S.g = P.gIdx >= 0 ? P.mappa.guardie[P.gIdx] : { ...P.gFuori, x: -9, y: -9 }; if (P.due) { const D = Lotta.riprendi(P.scontro, squadra(P)); D.ora = radice(P).davanti; S.b = D.bs[D.ora]; if (S.b.fine === 'perso' && D.vivi()[0]) { S.b = D.vivi()[0]; D.ora = radice(P).davanti = S.b.k; S.P = S.b.P; } } else { S.b = new Scontro(P, P.scontro); TAC.sveglia(S.b); } apriScontro(false); }
 const salvaScontro = () => { S.P.scontro = JSON.parse(JSON.stringify(S.b.L || S.b)); registra(); };
@@ -745,7 +748,7 @@ async function dopo() {
   hud(); salvaScontro(); const c = S.coda; S.coda = null; if (c && !S.loro && performance.now() - c[1] < 1500) { if (c[0] === 'fine') azioni.fine(); else if (b.puo(c[0])) azioni.usa(c[0]); }
 }
 async function racconta() { // se intanto hai lasciato lo scontro, il racconto si ferma lì
-  const b = S.b; hud(); while (b.ev.length && stesso(b)) try { await mostraEv(b.ev.shift()); } catch (e) { if (stesso(b)) throw e; } if (b.L && stesso(b)) DUE.mostraDi(b.k); return stesso(b);
+  const b = S.b; hud(); while (b.ev.length && stesso(b)) try { const e = b.ev.shift(); TRO.evento(e); await mostraEv(e); } catch (e) { if (stesso(b)) throw e; } if (b.L && stesso(b)) DUE.mostraDi(b.k); return stesso(b);
 }
 const cen = i => { const e = S.vis.foes[i]; if (!e) return [vista.W / 2, vista.H / 2]; const a = vista.attore(e), A = ATL.nemici[figura(e)]; return [a.x || a.tx, (a.y || a.ty) - A[3] * vista.quanto(e) * 0.5]; };
 const GENERE = { tecnica: 'chiusa', mano: 'chiusa', incanto: 'chiuso' };
@@ -838,7 +841,7 @@ async function mostraEv(e) {
 }
 const scossa = ms => { if (!vista.quieto) vista.scossa = Math.max(vista.scossa, ms); };
 async function vittoria() {
-  const P = S.P, g = S.g, b = S.b; S.occupato = true; hud(); await attendi(260); if (!stesso(b)) return; S.espPrima = { liv: P.liv, exp: P.exp }; const r = G.dopoScontro(P, g); P.scontro = null; suono.fx('vinto'); if (g.ids[0] === 'prima') { S.M.caduto = null; P.caduto = null; }
+  const P = S.P, g = S.g, b = S.b; S.occupato = true; hud(); await attendi(260); if (!stesso(b)) return; S.espPrima = { liv: P.liv, exp: P.exp }; TRO.vinto(P, g, b); const r = G.dopoScontro(P, g); P.scontro = null; suono.fx('vinto'); if (g.ids[0] === 'prima') { S.M.caduto = null; P.caduto = null; }
   const SC = scenaDi(g); if (g.tipo === 'boss' || SC) for (const p of squadra(P)) medaglie(G.maestria(S.M, p)); if (SC) S.cam = { x: P.pos.x, y: P.pos.y, a: P.pos.d * Math.PI / 2 };
   $('#oro').innerHTML = ico('oro', 24) + P.oro; dici(`+${r.exp} EXP, +${r.oro} monete${r.tappi ? `, +${r.tappi} tappi` : ''}${r.cura > 0 ? `, +${r.cura} vita` : ''}`, 2200); await attendi(g.tipo === 'boss' ? 900 : 480); if (!stesso(b)) return;
   if (g.tipo === 'boss' && P.piano >= FINE) { P.battuto = g.ids[0]; P.giaVinta = 1; if (P.piano >= G.PIANI) { S.espPrima = null; registra(true); return finePartita(true); } }
@@ -864,13 +867,13 @@ function consiglioDiff(P, r, vinta) { // a fine discesa: se era troppo facile o 
   if (!vinta && t < r.diff && P.piano < 4) return `<p class="consiglio">${ico('d_' + D[t].id, 48)}<span>A ${b(t)} si arriva più giù. Con i tappi riempi la dispensa, e poi ci riprovi.</span></p>`; return '';
 }
 function finePartita(vinta) {
-  const P = S.P, M = S.M, l = luogo(P), r = G.chiudiPartita(M, P, vinta), nome = P.nome, piano = P.piano, fin = vinta ? P.battuto || S.g?.ids[0] || 're' : ''; if (vinta) (M.finali ||= {})[l] = (M.finali[l] || 0) + 1; S.P = null; S.stato = 'finita'; meda.length = 0; $('.medaglia')?.remove(); S.b = S.vis = null; S.occupato = false; registra(true); suono.musica(vinta ? 'osteria' : null); vista.velo = null;
+  const P = S.P, M = S.M, l = luogo(P), r = G.chiudiPartita(M, P, vinta), nome = P.nome, piano = P.piano, fin = vinta ? P.battuto || S.g?.ids[0] || 're' : ''; if (vinta) (M.finali ||= {})[l] = (M.finali[l] || 0) + 1; TRO.fine(P, vinta || !!P.giaVinta); S.P = null; S.stato = 'finita'; meda.length = 0; $('.medaglia')?.remove(); S.b = S.vis = null; S.occupato = false; registra(true); suono.musica(vinta ? 'osteria' : null); vista.velo = null;
   const armi = `${ico(P.arma.id, 48)}${ico(P.mano.id, 48)}${P.incanto ? ico(P.incanto.id, 48) : ''}`;
   const due = squadra(P).length > 1, suo = VOCI[P.chi], L = vinta ? OSTE.dopo[fin] || (fin === 'cecita' ? (suo || OSTE).grotte.dice : suo ? suo.vinta : OSTE.vinto) : suo ? suo.persa : OSTE.morto, fr0 = L[Math.random() * L.length | 0]; S.frase = typeof fr0 === 'function' ? fr0(nome) : fr0; S.parla = null;
   S.P = P; el.alto.hidden = true; if (r.maestria.some(x => x.dopo.l > x.prima.l)) setTimeout(() => suono.fx('premione'), 900);
   foglio(`<div class="spazio"></div>${OSTE.fini[fin] ? `<h2>${esc(OSTE.titoli[fin])}</h2><p style="font-size:18px">${esc(suo ? suo.fini[fin] : OSTE.fini[fin](nome))}</p>` : fin === 'cecita' ? `<h2>Hai trovato il fondo</h2><p style="font-size:18px">${esc(suo ? suo.grotte.fine : OSTE.grotte.fine(nome))}</p>` : vinta ? `<h2>Hai svuotato la cantina</h2><p style="font-size:18px">Re Feccia è uno scolo nel pavimento. ${suo ? esc(suo.trionfo) : `${esc(nome)} risale nove piani con una bottiglia impolverata sotto il braccio. La stappa davanti all'oste. È aceto.`}</p>` : due ? `<h2>${squadra(P).map(p => esc(corto(p.chi))).join(' e ')} non tornano su</h2><p style="font-size:18px">È finita al ${nomePiano(P).toLowerCase()}. Almeno non erano soli.</p>` : suo ? `<h2>${esc(suo.fine[0])}</h2><p style="font-size:18px">${esc(suo.fine[1](piano))}</p>` : `<h2>${esc(nome)} non torna su</h2><p style="font-size:18px">È finita al ${nomePiano(P).toLowerCase()}. La sua arma è rimasta lì: se ci torni, dovrai riprendertela.</p>`}${!vinta && P.giaVinta ? '<p class="consiglio">' + ico('d_' + REGOLE.difficolta[r.diff].id, 48) + '<span>La cantina però era già svuotata: <b>la vittoria resta tua</b>.</span></p>' : ''}
   <div class="palco medio"><div class="qui"></div></div>${MAE.fine(r.maestria, volto, r.maestria?.[0]?.n ? `${r.quanti ? `${r.quanti} ${r.quanti > 1 ? 'piani superati' : 'piano superato'}` : 'Per esserci sceso'}${r.vittoria ? ', cantina svuotata' : ''}, a ${esc(REGOLE.difficolta[r.diff].n)}` : '')}<div class="conti">${P.ruolo ? `<span>Ruolo</span><span>${esc(nomeRuolo(P))}</span>` : ''}<span>Livello raggiunto</span><span>${P.liv}</span><span>Nemici battuti</span><span>${P.stat.uccisi}</span><span>Colpo più forte</span><span>${P.stat.record}</span><span>Doni raccolti</span><span>${P.doni.length}</span><span>Difficoltà</span><span>${esc(REGOLE.difficolta[r.diff].n)}</span><span>Piani superati: ${r.quanti}</span><span>+${r.piani} tappi</span><span>Boss e nemici duri</span><span>+${r.extra} tappi</span>${r.vittoria ? `<span>Vittoria</span><span>+${r.vittoria} tappi</span>` : ''}<span class="tot">Totale</span><span class="tot">${r.tot} tappi</span></div>
-  ${P.presi?.length ? `<h3>Da ora li scegli prima di scendere</h3><div class="presi">${P.presi.map(x => `<span>${ico(x.id, 32)}${esc(x.tec ? ARMI[x.id].tecnica2.n : (ARMI[x.id] || MANI[x.id] || INCANTI[x.id]).n)}</span>`).join('')}</div>` : ''}${r.nuovi?.length && r.nuovi[0].passo == null ? `<p>Missione compiuta: da ora puoi scegliere <b>${esc(ARMI[r.nuovi[0].id].n)}</b>.</p>` : ''}${r.spiriti.length ? `<p>Nuovo spirito in cantina: ${r.spiriti.map(s => `<b style="color:${SPIRITI[s].col}">${esc(SPIRITI[s].n)}</b> (${SPIRITI[s].ramo})`).join(', ')}.</p>` : ''}${vinta && r.prima && r.diff > 1 ? `<p>Prima vittoria a <b>${esc(REGOLE.difficolta[r.diff].n)}</b> con ${esc((PERSONAGGI[P.chi] || PERSONAGGI.garzone).n.replace(/^(Il|La) /, x => x.toLowerCase()))}.</p>` : ''}
+  ${TRO.presi(P)}${P.presi?.length ? `<h3>Da ora li scegli prima di scendere</h3><div class="presi">${P.presi.map(x => `<span>${ico(x.id, 32)}${esc(x.tec ? ARMI[x.id].tecnica2.n : (ARMI[x.id] || MANI[x.id] || INCANTI[x.id]).n)}</span>`).join('')}</div>` : ''}${r.nuovi?.length && r.nuovi[0].passo == null ? `<p>Missione compiuta: da ora puoi scegliere <b>${esc(ARMI[r.nuovi[0].id].n)}</b>.</p>` : ''}${r.spiriti.length ? `<p>Nuovo spirito in cantina: ${r.spiriti.map(s => `<b style="color:${SPIRITI[s].col}">${esc(SPIRITI[s].n)}</b> (${SPIRITI[s].ramo})`).join(', ')}.</p>` : ''}${vinta && r.prima && r.diff > 1 ? `<p>Prima vittoria a <b>${esc(REGOLE.difficolta[r.diff].n)}</b> con ${esc((PERSONAGGI[P.chi] || PERSONAGGI.garzone).n.replace(/^(Il|La) /, x => x.toLowerCase()))}.</p>` : ''}
   ${consiglioDiff(P, r, vinta)}<button class="tasto forte" data-a="finito" autofocus>Torna all'osteria</button><div class="spazio"></div>`);
   metti3d($('.palco .qui'), P, { quieto: vista.quieto, nome: `${nome}, com'era alla fine`, riserva: armi });
 }
