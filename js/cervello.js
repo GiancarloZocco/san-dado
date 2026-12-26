@@ -11,6 +11,7 @@ import { SCELTE_C, FERMI_C } from './campanile.js';
 import { SCELTE_I, FERMI_I } from './inferno.js';
 import { SCELTE_P, FERMI_P } from './paradiso.js';
 import { SCELTE_K } from './coppia_testi.js';
+import { SCELTE_S } from './sarta_testi.js';
 
 let A = null; // gli appunti di chi sta giocando
 export const impara = a => { A = a || null; }, sa = () => A;
@@ -34,7 +35,7 @@ const SCELTE = {
 };
 Object.assign(SCELTE, SCELTE_C, SCELTE_I); // il Campanile e l'Inferno
 Object.assign(SCELTE, SCELTE_P); // il Paradiso
-Object.assign(SCELTE, SCELTE_K);
+Object.assign(SCELTE, SCELTE_K, SCELTE_S);
 for (const k in SCELTE) if (typeof SCELTE[k] === 'string') SCELTE[k] = SCELTE[k].split(' ');
 const SUE = {}; for (const k in SCELTE) SUE[k] = SCELTE[k].map(x => typeof x === 'string' ? x : x[0]);
 const DOPO = { garzone: { alza: 'mazzata' }, capomastro: { miccia: 'dinamite' }, mascherone: { inspira: 'soffio' } }; // chi carica in ordine: dopo questa viene quella

@@ -5,6 +5,7 @@ import { scrivi } from './codice.js';
 const D = { f: 'dono' };
 import { VIE } from './vie.js';
 import { CIMELI_K } from './coppia.js';
+import { CIMELI_S } from './sarta.js';
 export const CIMELI = {
   ...VIE, // i tre modi di giocare
   // ---------- dietro la porta rossa: si pagano in vita massima (c: quanta parte) ----------
@@ -115,6 +116,6 @@ export const CIMELI = {
   carminio: { r: 2, n: 'Rosso carminio', di: 'tempera', t: 'Le creature fanno il 40% di danni in più.' },
   doratura: { r: 2, n: 'Cornice dorata', di: 'tempera', t: 'Le creature hanno il 50% di vita in più. Se a fine scontro la creatura è viva, trovi 8 monete.', h: { vinto(b) { if (b.g.crea) { b.P.oro += 8; b.evento({ t: 'oro', n: 8 }); } } } },
 };
-Object.assign(CIMELI, CIMELI_K);
+Object.assign(CIMELI, CIMELI_K, CIMELI_S);
 for (const k in CIMELI) CIMELI[k].id = k;
 export const spiega = (id, P) => typeof CIMELI[id].t === 'function' ? CIMELI[id].t(P) : CIMELI[id].t; // certe cose crescono con il piano

@@ -2,13 +2,14 @@
 // I personaggi nascosti: quando si fanno trovare, e dove. Uno per piano al massimo (più i muri che lampeggiano), mai dove c'è un boss.
 import { apriMuro } from './mappa.js';
 import { SBLOCCHI_K } from './coppia_testi.js';
+import { SBLOCCHI_S } from './sarta_testi.js';
 export const SBLOCCHI = {
   diva: { ev: 'muro', quando: P => P.nana === 1 && P.piano >= 7, avviso: 'Nana drizza le orecchie e corre avanti. Ha sentito qualcosa.' },
   tempera: { ev: P => (P.quadri || 0) >= 2 ? 'tela' : 'storto', evs: ['storto', 'tela'], oltre: 1, quando: P => (P.quadri || 0) >= 2 ? P.piano >= 2 && !P.storti : !P.storti, avviso: 'C\'è qualcosa di storto, qui. Non in senso figurato.' },
   ctrlz: { ev: P => (P.glitch || 0) >= 2 ? 'server' : 'glitch', evs: ['glitch', 'server'], oltre: 1, quando: P => P.vittorie > 0 && P.piano >= 2, avviso: 'Per un attimo un pezzo di muro sparisce, poi torna. Forse sei stanco. Forse no.' },
   dottore: { ev: 'lettino', quando: P => (P.stat.duri || 0) >= 2 && P.piano >= 4, avviso: 'Da qualche parte, una sega. Poi qualcuno dice: «Ops».' },
 };
-Object.assign(SBLOCCHI, SBLOCCHI_K);
+Object.assign(SBLOCCHI, SBLOCCHI_K, SBLOCCHI_S);
 const SEGRETI = Object.values(SBLOCCHI).flatMap(s => s.evs || [s.ev]);
 export function nascondi(P) { // chi ha le condizioni giuste compare; se sono in più, tocca a chi si è visto meno
   if ((P.piano - 1) % 3 === 2) return; const visti = P.apparsi ||= {};

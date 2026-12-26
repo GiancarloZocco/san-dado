@@ -7,6 +7,7 @@ import { riaccendi } from './pezzi.js';
 import { lancia } from './ricette.js';
 import { esegui } from './codice.js';
 import { FORME_K } from './coppia.js';
+import { FORME_S } from './sarta.js';
 
 const SCALINI = [4, 5, 5, 7, 9]; export const servono = P => SCALINI[Math.min(4, (P?.forme || []).filter(f => !FORME[f].di).length)]; // quante cose della stessa famiglia: 4 la prima volta, poi 5 e 5. Dalla quarta in poi è una pazzia, e costa di più
 const P2 = P => 2 + 2 * (P?.piano || 1);
@@ -42,7 +43,7 @@ export const FORME = {
     t: P => `La Guardia che ti avanza resta per il turno dopo. E se in un turno non perdi vita, a quello dopo ti curi di ${2 + (P?.piano || 1)}. Cresce a ogni piano.`, h: { tieni: () => 1, inizioTurno(b) { if (b.turno > 1 && b.P.stat.subiti === b.g.subA) b.cura(2 + b.P.piano); b.g.subA = b.P.stat.subiti; } } },
 };
 Object.assign(FORME, FORME_V); // il colpo unico, il minestrone, la bottega
-Object.assign(FORME, FORME_K);
+Object.assign(FORME, FORME_K, FORME_S);
 for (const k in FORME) FORME[k].id = k;
 const perTutti = f => ['patto', 'via'].includes(FORME[f].di); // queste le può fare chiunque
 const DI = {}; for (const f in FORME) for (const id of FORME[f].conta || []) (DI[id] ||= []).push(f);

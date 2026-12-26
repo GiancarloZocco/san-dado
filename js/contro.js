@@ -11,6 +11,8 @@ import { GUSTI_I } from './inferno.js';
 import { GUSTI_P } from './paradiso.js';
 import { CONTRO_K } from './coppia.js';
 import { GUSTI_K } from './coppia_testi.js';
+import { CONTRO_S } from './sarta.js';
+import { GUSTI_S } from './sarta_testi.js';
 
 const Q = REGOLE.contro, mia = (b, q) => b ? Math.max(1, Math.ceil(b.P.hpMax * q)) : Math.ceil(q * 100); // una parte della tua vita massima
 const altri = (b, e) => b.foes.some(x => x !== e && x.hp > 0), COSA = { tecnica: 'La Tecnica', mano: 'La Mancina', incanto: 'L\'Incanto' }, NOME = { tecnica: 'Tecnica', mano: 'Mancina', incanto: 'Incanto' };
@@ -40,7 +42,7 @@ export const CONTRO = {
   acquaragia: { n: 'Acquaragia', g: 'bolle', q: 'Non era venuto bene.', t: () => 'Lava via tutto quello che c\'è sulla tela.', chi: 'tempera', ora: b => (b.g.tratti || 0) > 1, subito(b) { pulisci(b); } },
   fischi: { n: 'Fischia dal loggione', g: 'nota', q: 'Buuu.', t: () => 'Ti rovina il Colpo di scena: la Battuta dopo non vale più doppio.', chi: 'diva', ora: b => !!b.g.doppio, subito(b) { b.g.doppio = 0; } },
 };
-Object.assign(CONTRO, CONTRO_K);
+Object.assign(CONTRO, CONTRO_K, CONTRO_S);
 // che cosa hai addosso: famiglie, e tutto quello che lascia malanni
 function ha(b, fam) { return (conteggio(b.P)[fam] || 0) > 0; }
 function malanni(b) { return b.P.chi === 'zolfo' || ['brace', 'muffa', 'brina', 'bottaio'].some(f => ha(b, f)) || b.foes.some(e => e.hp > 0 && ['brucia', 'muffa', 'gelo', 'crepa'].some(k => e.st[k] > 0)); }
@@ -55,7 +57,7 @@ const GUSTI = {
 };
 for (const G of [GUSTI_C, GUSTI_I]) for (const k in G) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + G[k]; // il Campanile e l'Inferno
 for (const k in GUSTI_P) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + GUSTI_P[k]; // il Paradiso
-for (const k in GUSTI_K) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + GUSTI_K[k];
+for (const G of [GUSTI_K, GUSTI_S]) for (const k in G) GUSTI[k] = (GUSTI[k] ? GUSTI[k] + ' ' : '') + G[k];
 const GUSTO = {}; for (const id in GUSTI) for (const n of GUSTI[id].split(' ')) (GUSTO[n] ||= {})[id] = 1;
 export const carte = e => { const l = []; for (const k in e.m) if (k.startsWith('c_') && CONTRO[k.slice(2)]) l.push([k.slice(2), e.m[k]]); return l; }; // [quale, quante volte può ancora usarla]
 export const restano = e => carte(e).reduce((s, x) => s + x[1], 0);

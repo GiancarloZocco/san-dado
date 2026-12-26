@@ -155,6 +155,7 @@ const SCENE = {
   galleria: { m: stanzone(['quadri', 'galleria', 'quadri', 'quadri', 'galleria'], [{ x: 1.95, y: 1.9, t: 'altare', ev: 'tela' }], [{ x: 2, y: 2, d: 0 }, { x: 4, y: 2, d: 0 }, { x: 1, y: 4, d: 3 }, { x: 5, y: 4, d: 1 }]), zona: 8, musica: 'galleria', fx: 'cornice' },
   server: { m: stanzone(['server', 'schermi', 'schermi', 'server', 'server'], [{ x: 1.95, y: 1.9, t: 'altare', ev: 'server' }], [{ x: 2, y: 2, d: 0 }, { x: 4, y: 2, d: 0 }, { x: 1, y: 4, d: 3 }, { x: 5, y: 4, d: 1 }]), zona: 7, musica: 'server', fx: 'bug' },
   bisca: { m: stanzone(['bottiglieo', 'osteria', 'osteria', 'osteria', 'bottiglieo'], [{ x: 1.95, y: 1.9, t: 'altare', ev: 'tavolino' }], [{ x: 2, y: 2, d: 0 }, { x: 4, y: 2, d: 0 }, { x: 1, y: 4, d: 3 }, { x: 5, y: 4, d: 1 }]), zona: 15, musica: 'bisca', fx: 'carte' },
+  stoffe: { m: stanzone(['stoffe', 'sipario', 'stoffe', 'sipario', 'stoffe'], [{ x: 1.95, y: 1.9, t: 'altare', ev: 'macchina' }], [{ x: 2, y: 2, d: 0 }, { x: 4, y: 2, d: 0 }, { x: 1, y: 4, d: 3 }, { x: 5, y: 4, d: 1 }]), zona: 17, musica: 'stoffe', fx: 'cucito' },
   pozzofondo: { m: stanzone(['roccia', 'roccia2', 'roccia', 'roccia2', 'roccia'], [{ x: 1.95, y: 1.9, t: 'altare', ev: 'fondopozzo' }], [{ x: 1, y: 4, d: 3 }, { x: 5, y: 4, d: 1 }]), zona: 16, musica: 'pozzofondo', fx: 'cadente' },
   sala: { m: stanzone(['barattoli', 'piastrelle', 'piastrelle', 'piastrelle', 'barattoli'], [{ x: 1.95, y: 1.85, t: 'lettino' }], [{ x: 2, y: 2, d: 0 }, { x: 4, y: 2, d: 0 }, { x: 1, y: 4, d: 3 }, { x: 5, y: 4, d: 1 }]), zona: 5, musica: 'sala', fx: 'sega' },
 };

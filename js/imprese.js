@@ -3,6 +3,7 @@
 import { NEMICI } from './nemici.js';
 import { accesi } from './pezzi.js';
 import { IMPRESE_K } from './coppia.js';
+import { IMPRESE_S } from './sarta.js';
 export const SCALE = { n: 1, scale: 1, t: 'Arriva alle scale di un piano con questo addosso.' };
 export const IMPRESE = {
   // armi
@@ -94,5 +95,5 @@ export const IMPRESE = {
   ignoto: { n: 3, t: 'Una missione in tre tappe: la trovi in vetrina.', passi: [
     { n: 300, t: 'Dai 300 pennellate.', h: { dipinto(b, k, n) { b.impresa('ignoto', n, k); } } }, { n: 12, t: 'Finisci 12 Capolavori.', h: { animata(b, k, n) { if (n >= 7) b.impresa('ignoto', 1, k); } } }, { n: 4, t: 'Batti 4 boss con un Capolavoro al tuo fianco.', h: { vinto(b, k) { if (b.tipo === 'boss' && b.g.crea?.n >= 7) b.impresa('ignoto', 1, k); } } }] },
 };
-Object.assign(IMPRESE, IMPRESE_K);
+Object.assign(IMPRESE, IMPRESE_K, IMPRESE_S);
 export const impresaDi = id => IMPRESE[id] || SCALE;

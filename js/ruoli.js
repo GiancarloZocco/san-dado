@@ -12,6 +12,7 @@ import { lancia, versa } from './ricette.js';
 import { scrivi, esegui } from './codice.js';
 import { agisce, dipingi, PIENA } from './tela.js';
 import { RUOLI_K, SCAFFALI_K } from './coppia.js';
+import { RUOLI_S, SCAFFALI_S } from './sarta.js';
 
 const D = { f: 'dono' };
 export const tratti = P => P.ruolo === 'ritrattista' ? N('ritrattista', 'tratti', grado(P)) : 0;
@@ -110,7 +111,7 @@ export const RUOLI = {
     roba: { arma: ['dittico', 'cavalletto', 'ignoto'], cimelio: ['modella', 'carminio', 'doratura', 'specchietto', 'conchiglia'], mano: ['cornice', 'gommapane', 'tavolozza', 'specchio'], incanto: ['clessidra', 'fischio'] } },
 };
 function scossa(b, g) { if (b.fine) return; if ((b.f.scosse || 0) < 3) { b.f.scosse = (b.f.scosse || 0) + 1; b.fulmine(N('rianimatore', 'fulmine', g)); } if (!b.g.rianimato && b.P.hp > 0 && b.P.hp * 2 < b.P.hpMax) { b.g.rianimato = 1; b.cura(Math.ceil(b.P.hpMax * N('rianimatore', 'cura', g) / 100)); } }
-Object.assign(RUOLI, RUOLI_K);
+Object.assign(RUOLI, RUOLI_K, RUOLI_S);
 for (const k in RUOLI) { const R = RUOLI[k]; R.id = k; R.tutto = new Set(Object.values(R.roba).flat()); }
 export const ruoliDi = chi => Object.keys(RUOLI).filter(k => RUOLI[k].di === (chi || 'garzone'));
 export const delRuolo = (P, id) => !!P?.ruolo && RUOLI[P.ruolo].tutto.has(id);
@@ -148,5 +149,5 @@ export const SCAFFALI = {
     cartone: { n: 'Cartoni pronti', ico: 'doratura', per: 'falsaria', t: v => `Le tue creature hanno il ${15 * v}% di vita in più.` },
   },
 };
-Object.assign(SCAFFALI, SCAFFALI_K);
+Object.assign(SCAFFALI, SCAFFALI_K, SCAFFALI_S);
 for (const c in SCAFFALI) for (const k in SCAFFALI[c]) SCAFFALI[c][k].id = k;

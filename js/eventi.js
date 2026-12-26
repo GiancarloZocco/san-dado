@@ -15,6 +15,7 @@ import { incontri as delCampanile } from './campanile.js';
 import { incontriI } from './inferno.js';
 import { incontriP } from './paradiso.js';
 import { EVENTI_K } from './coppia_testi.js';
+import { EVENTI_S } from './sarta_testi.js';
 
 const treSpiriti = P => new Set(P.doni.flatMap(d => DONI[d.id].duo || [DONI[d.id].sp])).size >= 3;
 const male = (P, n) => { const v = Math.min(n, P.hp - 1); P.hp -= v; return v; };
@@ -235,7 +236,7 @@ for (const id in EVENTI) for (const o of EVENTI[id].s) { // le scelte di chi ha 
   if (o.car) { const se = o.se, f = o.fa, mie = EVENTI[id].s; o.se = P => forte(P, o.car) && (!se || se(P)) && migliore(P, mie) === o; o.fa = (P, R) => tenta(P, o.car, R) ? f(P, R) : sbaglia(P, o.car); }
 }
 Object.assign(EVENTI, incontriP({ caso, intero, male, quale }));
-Object.assign(EVENTI, EVENTI_K);
+Object.assign(EVENTI, EVENTI_K, EVENTI_S);
 export function scegliEvento(P) {
   P.evFatti = P.evFatti || [];
   const z = zona(P), l = luogo(P), chi = P.chi || 'garzone', tutti = Object.keys(EVENTI).filter(e => !EVENTI[e].mai && (EVENTI[e].dove == null || EVENTI[e].dove === l) && (!EVENTI[e].solo || EVENTI[e].solo === chi) && !EVENTI[e].stanza);
