@@ -8,6 +8,7 @@ import { REGOLE } from './regole.js';
 import { caso, uno } from './caso.js';
 import { spazza } from './campanile.js';
 import { pesa, luceTua, TRABOCCA } from './paradiso.js';
+import { LEGAMI_K, SUOI_K } from './coppia.js';
 
 const zitta = (o, k, v) => Object.defineProperty(o, k, { value: v, writable: true, enumerable: false, configurable: true });
 
@@ -63,6 +64,9 @@ export const LEGAMI = {
   'ctrlz+garzone': { n: 'Spegni e riaccendi', t: 'I vostri Incanti si ricaricano un turno prima.', h: { ricarica: (b, v, n) => n - 1 } },
   'garzone+tempera': { n: 'Telo per terra', t: `Arrivate preparati: cominciate ogni scontro con ${B.telo} Guardia e 1 Fiato in più.`, h: { inizioScontro(b) { b.dai(B.telo + 2 * z(b)); b.g.fiatoExtra = (b.g.fiatoExtra || 0) + 1; } } },
 };
+
+Object.assign(LEGAMI, LEGAMI_K); for (const k of SUOI_K) SUOI.add(k); // la Cartomante e l'Astrologo
+for (const k of ['cartomante+diva', 'astrologo+diva']) delete LEGAMI[k]; // la Primadonna si lega solo con Ctrl+Z e con Tempera: è una scelta, non una dimenticanza
 
 // ================= I BOSS DOPPI =================
 // Le mosse che un boss può passare al compagno. "forte": quella che si passa quando uno prepara e l'altro colpisce; "sue": quelle che si tiene chi resta

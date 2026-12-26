@@ -3,6 +3,7 @@ import { malanni } from './vie.js';
 import { NEMICI_C, GRUPPI_C, ELITE_C, BOSS_C, QUI as CAMPANILE } from './campanile.js';
 import { NEMICI_I, GRUPPI_I, ELITE_I, BOSS_I, QUI as INFERNO } from './inferno.js';
 import { NEMICI_P, GRUPPI_P, ELITE_P, BOSS_P, QUI as PARADISO } from './paradiso.js';
+import { NEMICI_K } from './coppia_testi.js';
 // Tipi: att attacco, dif difesa, pot si rinforza, mal malanno, evo chiama aiuto, car prepara un colpo grosso, cur cura, sot si nasconde.
 const alt = (e, ...m) => m[(e.m.n = (e.m.n ?? -1) + 1) % m.length];           // in ordine
 const scegliNuovo = (b, e, voci) => {                                          // a caso, mai tre volte di fila la stessa
@@ -645,6 +646,7 @@ export const NEMICI = {
 };
 Object.assign(NEMICI, NEMICI_C, NEMICI_I);
 Object.assign(NEMICI, NEMICI_P);
+Object.assign(NEMICI, NEMICI_K);
 for (const k in NEMICI) NEMICI[k].id = k;
 
 // Gruppi per ambiente: [nemici, peso, piano minimo dentro l'ambiente (0 o 1)]

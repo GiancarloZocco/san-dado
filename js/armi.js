@@ -12,6 +12,7 @@ import { REAGENTI, prepara, versa, lancia, mostra, quantoScoppia, scoppia, capie
 import { RIGHE, prepara as avvia, scrivi, salta, svuota, riscrivi, esegui, mostra as prova, largo } from './codice.js';
 import { PIENA, INDOLI, indole, forza as forzaCrea, futura, dipingi, anima, agisce, rammenda, pulisci } from './tela.js';
 import { SUE, VITA, TRATTO } from './armi_sue.js';
+import { MANI_K } from './coppia.js';
 const C = { f: 'colpo' }, T = { f: 'tecnica' }, M = { f: 'mano' }, I = { f: 'incanto' };
 const MALANNI = ['brucia', 'muffa', 'debole', 'crepa', 'appiccico', 'buio'];
 
@@ -873,6 +874,7 @@ export const MANI = {
   fissativo: { di: 'tempera', tipo: 'colore', r: 2, n: 'Fissativo', d: 'Si spruzza, si aspetta, si tossisce.', ric: 4,
     usa1: { n: 'Fissa', c: 1, puo: b => !!b.g.crea, m: b => ({ s: b.g.crea ? 'creatura intoccabile' : 'serve la creatura' }), t: () => 'Fino al tuo prossimo turno la creatura non perde vita, e si prende lo stesso tutti i colpi. Si riusa dopo 3 turni.', usa(b) { b.f.fissata = 1; b.evento({ t: 'fissata' }); b.chiama('fissato'); } } },
 };
+Object.assign(MANI, MANI_K);
 for (const k in MANI) MANI[k].id = k;
 
 export const INCANTI = {

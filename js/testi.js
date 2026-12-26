@@ -10,6 +10,7 @@ import { FORME, servono, famiglie, conteggio } from './forme.js';
 import { GLOSSARIO_C } from './campanile.js';
 import { GLOSSARIO_I } from './inferno.js';
 import { GLOSSARIO_P } from './paradiso.js';
+import { GLOSSARIO_K } from './coppia_testi.js';
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const ico = (n, s = 32) => { const i = ATL.icone[n] ?? 0; return `<i class="ico" style="--c:${i % 10};--r:${i / 10 | 0};--s:${s}px"></i>`; };
@@ -62,6 +63,7 @@ export const GLOSSARIO = {
 };
 Object.assign(GLOSSARIO, GLOSSARIO_C, GLOSSARIO_I); // il Campanile e l'Inferno
 Object.assign(GLOSSARIO, GLOSSARIO_P); // il Paradiso
+Object.assign(GLOSSARIO, GLOSSARIO_K);
 export const INTENTI = { att: ['att', 'Attacca'], buca: ['sangue', 'Attacca, e la Guardia non lo ferma'], forte: ['forte', 'Tira la mossa forte'], dif: ['dif', 'Si difende'], pot: ['pot', 'Si rinforza'], mal: ['mal', 'Ti dà un malanno'], evo: ['evo', 'Chiama aiuto'], car: ['car', 'Prepara un colpo grosso'], cur: ['cur', 'Si cura'], sot: ['sot', 'Si nasconde'], dono: ['fortuna', 'Ti fa un regalo'] };
 // Le parole che contano: colore, simbolo e numero restano attaccati, così si leggono in un'occhiata.
 const REG = [

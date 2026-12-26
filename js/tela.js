@@ -5,6 +5,7 @@ import { ARMI } from './armi.js';
 import { INDOLI_C } from './campanile.js';
 import { INDOLI_I } from './inferno.js';
 import { INDOLI_P } from './paradiso.js';
+import { INDOLI_K } from './coppia_testi.js';
 const Q = { f: 'bestia' };
 export const PIENA = 7; // con 7 pennellate è un Capolavoro
 // Che carattere ha un ritratto dipende da chi è stato dipinto. f: la sua forza, c: la creatura
@@ -19,6 +20,7 @@ export const INDOLI = {
 const CHI = { sciame: 'piatto coccio spumante nottola occhi feccina impresario marionetta bug bachino stellina aceto palloncino girandola riffa maestro colonia', scudo: 'creta capasone servizio torchio botte geode armatura monaco re mascherone orso autoscontro giostra carrello lapide cristallo bara', veleno: 'pumo pumone sommelier lumacone ragnetto ragna madre fungo sporina cappellaccio zucchero grisu proteo coda verme', scotta: 'salamandra fuochista forno candelotto larva capomastro cera cosa pignata fuochi lumicino', gela: 'smalto ufficiale spettro ombra stalattite goccia pesce pozzo manona' };
 for (const I of [INDOLI_C, INDOLI_I]) for (const k in I) CHI[k] = (CHI[k] ? CHI[k] + ' ' : '') + I[k]; // il Campanile e l'Inferno
 for (const k in INDOLI_P) CHI[k] = (CHI[k] ? CHI[k] + ' ' : '') + INDOLI_P[k]; // il Paradiso
+for (const k in INDOLI_K) CHI[k] = (CHI[k] ? CHI[k] + ' ' : '') + INDOLI_K[k];
 const DI = {}; for (const k in CHI) for (const id of CHI[k].split(' ')) DI[id] = k;
 export const indole = id => DI[id] || 'morde';
 const L = b => 1 + 0.25 * (b.P.arma.lv || 0); // cresce con l'arma, senza arrotondare a ogni pennellata

@@ -5,6 +5,7 @@ import { prepara, versa, lancia, mostra, REAGENTI } from './ricette.js';
 import { ARMI } from './armi.js';
 import { RIGHE, prepara as avvia, scrivi, esegui, svuota } from './codice.js';
 import { prepara as stendi, dipingi, anima, agisce, incassa, conserva } from './tela.js';
+import { PERSONAGGI_K, FAMIGLIE_K } from './coppia.js';
 
 // Quello che sa fare Nana. A ogni turno ne sceglie una, e si vede prima.
 const TUTTO = ['graffia', 'ruba', 'fusa'];
@@ -110,7 +111,9 @@ export const PERSONAGGI = {
     },
   },
 };
+Object.assign(PERSONAGGI, PERSONAGGI_K); // la Cartomante e l'Astrologo
 for (const k in PERSONAGGI) PERSONAGGI[k].id = k;
 // Le famiglie di attrezzi: ogni personaggio ha le sue, che trova più spesso e con cui può cominciare.
 export const FAMIGLIE = { servizio: 'Servizio', mischia: 'Mischia', guardia: 'Armatura', tiro: 'Tiro', magia: 'Magia', sangue: 'Sangue', bestie: 'Bestie', fortuna: 'Fortuna', scena: 'Scena', gatta: 'Gatta', chirurgia: 'Chirurgia', farmaco: 'Farmaci', chimica: 'Chimica', reagente: 'Reagenti', codice: 'Codice', scorciatoia: 'Scorciatoie', pittura: 'Pittura', colore: 'Colori' };
+Object.assign(FAMIGLIE, FAMIGLIE_K);
 export const diClasse = (chi, d) => { const C = PERSONAGGI[chi] || PERSONAGGI.garzone; return (!d.di || d.di === chi) && (!C.classe || C.classe.includes(d.tipo)); };

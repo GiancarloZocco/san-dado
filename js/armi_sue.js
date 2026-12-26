@@ -6,6 +6,7 @@ import { REAGENTI, RICETTE, versa, lancia, mostra, chiave, conosce, prepara as s
 import { ARMI } from './armi.js';
 import { RIGHE, prepara as avvia, scrivi, esegui, mostra as prova, largo } from './codice.js';
 import { PIENA, INDOLI, indole, forza as forzaCrea, futura, dipingi, anima, agisce, ritocca, rammenda } from './tela.js';
+import { ARMI_K } from './coppia.js';
 const C = { f: 'colpo' }, T = { f: 'tecnica' }, D = { f: 'dono' }, A = (b, n) => b ? b.a(n) : Math.round(n), al = v => (/^(8|11$)/.test(v) ? 'all\'' : 'al ') + v;
 
 // Le due mosse che i pittori hanno in comune
@@ -353,3 +354,4 @@ export const SUE = {
     },
   },
 };
+Object.assign(SUE, ARMI_K); // la Cartomante e l'Astrologo

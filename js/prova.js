@@ -25,7 +25,7 @@ import { QUI as INFERNO } from './inferno.js';
 import { QUI as PARADISO } from './paradiso.js';
 
 // Attrezza qualcuno come chi arriva davvero a quel piano, con le cose che stanno bene insieme. A parità di personaggio, piano e nemico è sempre uguale: così le prove si confrontano.
-const PUNTA = { garzone: 'brace', diva: 'sete', dottore: 'bottaio', zolfo: 'brina', ctrlz: 'lampo', tempera: 'muffa' };
+const PUNTA = { garzone: 'brace', diva: 'sete', dottore: 'bottaio', zolfo: 'brina', ctrlz: 'lampo', tempera: 'muffa', cartomante: 'topo', astrologo: 'lampo' };
 const fisso = (...c) => { let h = 7; for (const x of c.join('.')) h = (h * 31 + x.charCodeAt(0)) >>> 0; return h % 1e6; };
 export function attrezza(P, piano = 7, strada) {
   if (strada) P.strada = strada; P.noti ||= P.spiriti.slice(); if (!P.punta) punta(P, PUNTA[P.chi] || 'brace');
@@ -76,6 +76,8 @@ export function apri(gioco, salva) {
     lettino: ['Vai dal dottore', 'Piano 5, già attrezzato: da qui si libera il Dottor Innesto', () => { const P = garzone(5); P.stat.duri = 2; P.ultimi = ['talpa', 'botte', 'ragna']; P.manca = ['dottore']; G.entraPiano(P); davanti('lettino'); }],
     tela: ['Vai alla signora nel quadro', 'Piano 5, già attrezzato, con due quadri già dritti: da qui si libera Madama Tempera', () => { const P = garzone(5); P.quadri = 2; P.manca = ['tempera']; G.entraPiano(P); davanti('tela'); }],
     server: ['Vai alla stanza dei server', 'Piano 5, già attrezzato, con due muri già rotti: da qui si libera Ctrl+Z', () => { const P = garzone(5); P.vittorie = 1; P.glitch = 2; P.manca = ['ctrlz']; G.entraPiano(P); davanti('server'); }],
+    tavolino: ['Vai al tavolino', 'Piano 5, già attrezzato, dopo tre scontri di fila senza un graffio: da qui si libera la Cartomante', () => { const P = garzone(5); P.puliti = 3; P.manca = ['cartomante']; G.entraPiano(P); davanti('tavolino'); }],
+    fondopozzo: ['Vai al pozzo asciutto', 'Piano 7, già attrezzato: da qui si libera l\'Astrologo', () => { const P = garzone(7); P.manca = ['astrologo']; G.entraPiano(P); davanti('fondopozzo'); }],
     muro: ['Vai al muro di Nana', 'Piano 7, già attrezzato: da qui si libera la Primadonna', () => { const P = garzone(7); P.nana = 1; P.manca = ['diva']; G.entraPiano(P); davanti('muro'); }],
   };
   azioni.prova = () => foglio(`<div class="spazio"></div><h2>Stanza di prova</h2><p>Qui è tutto sbloccato. La tua partita vera è al sicuro: quando esci la ritrovi com'era. Che cosa ti sei portato lo vedi nella Scheda.</p><p class="nota">Versione del ${VERSIONE}</p><div class="opz"><button class="tasto" data-a="prepara">Scegli chi provare<small>Adesso: ${PERSONAGGI[S.M.chi]?.n || PERSONAGGI.garzone.n}. Tutti i personaggi, le armi e le Tecniche</small></button><button class="tasto" data-a="provaNemici">Scegli chi affrontare<small>Tutti i boss e i nemici. Parti attrezzato come chi arriva lì, sempre allo stesso modo</small></button><button class="tasto" data-a="camerino">Il camerino<small>Metti e togli doni, cimeli e mutazioni, e guarda come cambi. Poi ci giochi</small></button>${Object.entries(SCENE).map(([k, [n, e]]) => `<button class="tasto" data-a="provaScena:${k}">${n}<small>${e}</small></button>`).join('')}</div><button class="tasto forte" data-a="esciProva">Torna alla partita vera</button><button class="tasto piano" data-a="tornaOsteria">Indietro</button><div class="spazio"></div>`);

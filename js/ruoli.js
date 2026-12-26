@@ -11,6 +11,7 @@ import { nanaFa } from './personaggi.js';
 import { lancia, versa } from './ricette.js';
 import { scrivi, esegui } from './codice.js';
 import { agisce, dipingi, PIENA } from './tela.js';
+import { RUOLI_K, SCAFFALI_K } from './coppia.js';
 
 const D = { f: 'dono' };
 export const tratti = P => P.ruolo === 'ritrattista' ? N('ritrattista', 'tratti', grado(P)) : 0;
@@ -47,7 +48,7 @@ export const RUOLI = {
     t: g => `A ogni turno il nemico con più vita prende Brucia ${N('strega', 'brucia', g)}. Se un nemico muore mentre Brucia, ti curi di ${N('strega', 'cura', g)}.`,
     h: { inizioTurno(b, g) { let m = -1; for (const i of b.vivi()) if (m < 0 || b.foes[i].hp > b.foes[m].hp) m = i; if (m >= 0) b.stato(m, 'brucia', N('strega', 'brucia', g)); }, ucciso(b, g, i, e) { if (e.st.brucia > 0) b.cura(N('strega', 'cura', g)); } },
     roba: { arma: ['candelabro', 'pugnale', 'registro'], cimelio: ['vedova', 'velo', 'nera', 'specchietto', 'ciocco', 'polvere', 'lumino'], mano: ['scatola', 'campanello', 'moccolo', 'mantello'], incanto: ['acciarino', 'ampolla', 'vipera'] } },
-  cartomante: { di: 'diva', n: 'Cartomante', col: '#fbc447', d: 'Le carte non mentono mai. Al massimo esagerano.',
+  cartomante: { di: 'diva', n: 'Sibilla', col: '#fbc447', d: 'Le carte non mentono mai. Al massimo esagerano.',
     t: g => `A ogni turno peschi una carta: ${Object.values(CARTE).map(c => `${c.n} (${c.t(g)})`).join(', ')}.`, breve: 'A ogni turno peschi una carta che cambia il turno: Fiato, Guardia, danni, cura, nemici deboli o un Colpo che vale doppio.',
     h: { inizioTurno(b, g) { const k = uno(b.P.R, Object.keys(CARTE).filter(x => x !== b.g.carta)); b.g.carta = k; b.evento({ t: 'carta', k, g }); CARTE[k].fa(b, g); } },
     roba: { arma: ['cucite', 'porcellana', 'tremaschere', 'dadi'], cimelio: ['regina', 'arlecchino', 'velo', 'vetro', 'moneta', 'bottone', 'conchiglia'], mano: ['campanello', 'pesciolino', 'specchio', 'borsello'], incanto: ['clessidra', 'occhio', 'corno'] } },
@@ -109,6 +110,7 @@ export const RUOLI = {
     roba: { arma: ['dittico', 'cavalletto', 'ignoto'], cimelio: ['modella', 'carminio', 'doratura', 'specchietto', 'conchiglia'], mano: ['cornice', 'gommapane', 'tavolozza', 'specchio'], incanto: ['clessidra', 'fischio'] } },
 };
 function scossa(b, g) { if (b.fine) return; if ((b.f.scosse || 0) < 3) { b.f.scosse = (b.f.scosse || 0) + 1; b.fulmine(N('rianimatore', 'fulmine', g)); } if (!b.g.rianimato && b.P.hp > 0 && b.P.hp * 2 < b.P.hpMax) { b.g.rianimato = 1; b.cura(Math.ceil(b.P.hpMax * N('rianimatore', 'cura', g) / 100)); } }
+Object.assign(RUOLI, RUOLI_K);
 for (const k in RUOLI) { const R = RUOLI[k]; R.id = k; R.tutto = new Set(Object.values(R.roba).flat()); }
 export const ruoliDi = chi => Object.keys(RUOLI).filter(k => RUOLI[k].di === (chi || 'garzone'));
 export const delRuolo = (P, id) => !!P?.ruolo && RUOLI[P.ruolo].tutto.has(id);
@@ -146,4 +148,5 @@ export const SCAFFALI = {
     cartone: { n: 'Cartoni pronti', ico: 'doratura', per: 'falsaria', t: v => `Le tue creature hanno il ${15 * v}% di vita in più.` },
   },
 };
+Object.assign(SCAFFALI, SCAFFALI_K);
 for (const c in SCAFFALI) for (const k in SCAFFALI[c]) SCAFFALI[c][k].id = k;

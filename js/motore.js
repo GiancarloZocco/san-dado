@@ -173,6 +173,7 @@ export class Scontro {
     if (dir) this.chiama('colpito', i, d - g, o);
     if (d0.subito && e.hp > 0) d0.subito(this, e, i, d - g, o);
     if (e.hp <= 0) this.muore(i, o); else if (dir && this.contro && this.contra('riccio', e) && (this.f.punte || 0) < REGOLE.contro.punte) { this.f.punte = (this.f.punte || 0) + 1; this.scattaC('riccio', this.vero(costoRiccio(this)), i); }
+    if (d > g) this.chiama('ferisce', i, d - g, o); // chi ha la stessa sorte
     return r;
   }
   // lo stesso conto di colpisci, senza far succedere niente: serve per i numeri sulle carte

@@ -20,7 +20,7 @@ export function ago(P) { // quante probabilità ha ognuna di aprirsi, adesso. In
 // ---------- durante il piano ----------
 export function primaDelloScontro(P) { patti(P).sub = P.stat.subiti; }
 export function dopoLoScontro(P, g) { // restituisce true se l'ultimo rimasto si arrende
-  const q = patti(P), pulito = P.stat.subiti === q.sub; if (g.tipo === 'boss') sposta(P, X.boss, 'Un boss battuto'); if (pulito) sposta(P, [g.tipo === 'normale' ? X.pulito : X.pulitoDuro, 0], 'Uno scontro senza un graffio');
+  const q = patti(P), pulito = P.stat.subiti === q.sub; if (g.tipo === 'boss') sposta(P, X.boss, 'Un boss battuto'); if (pulito) sposta(P, [g.tipo === 'normale' ? X.pulito : X.pulitoDuro, 0], 'Uno scontro senza un graffio'); P.puliti = (P.puliti || 0) >= 3 ? P.puliti : pulito ? (P.puliti || 0) + 1 : 0;
   if (P.hp < P.hpMax / 2) rompi(P, 'meta');
   return g.tipo === 'normale' && !g.scena && caso(P.Rb) < X.resa;
 }

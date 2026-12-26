@@ -1,6 +1,6 @@
 // TUTTI I NUMERI DEL BILANCIAMENTO, in un posto solo. Per ritoccare la difficoltà o i premi si cambia questo file e basta.
 // Prova una variante senza toccarlo:  cd prova/scena && node curva.mjs 60 - garzone,zolfo "exp.normale=12 livello.vita=3"
-export const VERSIONE = '26 dicembre, 02:15'; // si legge in fondo alle Impostazioni e nella stanza di prova
+export const VERSIONE = '26 dicembre, 07:40'; // si legge in fondo alle Impostazioni e nella stanza di prova
 export const REGOLE = {
   // i piani: quanti scontri ci sono per forza fino alle scale e quanti in tutto (primo e secondo piano di ogni posto), quanti prima del boss, quanto è lunga la strada (passaggi)
   piano: { minimo: [3, 4], tutto: [5, 6], primaDelBoss: 2, lung: [8, 11] },
@@ -18,13 +18,17 @@ export const REGOLE = {
   rarita: { pesi: [[1, 0.5, 0.12, 0.02], [1, 0.75, 0.32, 0.1], [1, 0.85, 0.5, 0.26], [1, 0.9, 0.6, 0.4]], presto: [0.35, 0.7, 1, 1] },
   libera: { dono: 34, cimelio: 30, primoIncanto: 34, incanto: 9, mancina: 9, arma: 6, potenzia: 12 },
   // ogni arma: [quanto vale il Colpo, quanto vale la Tecnica]. Il Colpo prepara, la Tecnica incassa. Misurati con prova/scena/armi.mjs
-  armi: { falcetto: [1.2, 1.2], cavatappi: [0.8, 1.6], registro: [1.05, 1.1], scudone: [1, 2], campanaccio: [0.95, 2], mazzuolo: [0.95, 1.5], balestra: [0.9, 1.1], nocche: [1, 1], lancetta: [0.65, 1], dadi: [0.95, 1.9], scopa: [0.85, 1.9], rabdomante: [0.85, 1.5], cassetta: [0.95, 1.8], primo: [0.8, 1.4], maschere: [0.9, 1.6], pugnale: [0.95, 2], bacchetta: [0.95, 1.6], candelabro: [1, 2.2], cucite: [0.95, 1.6], piuma: [0.9, 1.8], tremaschere: [0.65, 2.2], porcellana: [0.85, 2.7], pistoni: [0.65, 1.2], bisturi: [1, 2.6], trapano: [0.75, 2], defibrillatore: [0.8, 2.5], flebo: [1.05, 2.2], vapore: [0.55, 1.9], braccio: [0.75, 1.2], becher: [0.85, 1.5], contagocce: [0.95, 1.6], pentola: [0.65, 1.3], gemelli: [0.95, 1.8], beuta: [0.75, 1.5], alambicco: [0.85, 1.1], athanor: [0.6, 1], terminale: [0.9, 1.1], mouse: [1, 1.4], chiavetta: [1, 1.4], assistente: [0.9, 1], portatile: [0.9, 1.1], rack: [0.85, 1.4], falena: [0.7, 1], pennello: [0.75, 1.1], spatola: [0.85, 1.1], bomboletta: [0.8, 1.1], cavalletto: [0.9, 1.1], carboncino: [0.65, 1.1], dittico: [0.85, 1.1], ignoto: [0.7, 1] },
+  armi: { mazzo: [0.8, 0.9], segnata: [0.85, 1.25], sfera: [0.68, 1.42], ultima: [0.78, 0.95], astrolabio: [1.15, 1.4], lungavista: [1.05, 1.95], effemeridi: [1.15, 2.05], eclissi: [1.1, 1.45], falcetto: [1.2, 1.2], cavatappi: [0.8, 1.6], registro: [1.05, 1.1], scudone: [1, 2], campanaccio: [0.95, 2], mazzuolo: [0.95, 1.5], balestra: [0.9, 1.1], nocche: [1, 1], lancetta: [0.65, 1], dadi: [0.95, 1.9], scopa: [0.85, 1.9], rabdomante: [0.85, 1.5], cassetta: [0.95, 1.8], primo: [0.8, 1.4], maschere: [0.9, 1.6], pugnale: [0.95, 2], bacchetta: [0.95, 1.6], candelabro: [1, 2.2], cucite: [0.95, 1.6], piuma: [0.9, 1.8], tremaschere: [0.65, 2.2], porcellana: [0.85, 2.7], pistoni: [0.65, 1.2], bisturi: [1, 2.6], trapano: [0.75, 2], defibrillatore: [0.8, 2.5], flebo: [1.05, 2.2], vapore: [0.55, 1.9], braccio: [0.75, 1.2], becher: [0.85, 1.5], contagocce: [0.95, 1.6], pentola: [0.65, 1.3], gemelli: [0.95, 1.8], beuta: [0.75, 1.5], alambicco: [0.85, 1.1], athanor: [0.6, 1], terminale: [0.9, 1.1], mouse: [1, 1.4], chiavetta: [1, 1.4], assistente: [0.9, 1], portatile: [0.9, 1.1], rack: [0.85, 1.4], falena: [0.7, 1], pennello: [0.75, 1.1], spatola: [0.85, 1.1], bomboletta: [0.8, 1.1], cavalletto: [0.9, 1.1], carboncino: [0.65, 1.1], dittico: [0.85, 1.1], ignoto: [0.7, 1] },
   // i ritratti di Madama Tempera: forza, e quanta ne usano appena scesi dalla tela
   ritratti: { forza: 1.35, subito: 0.5 },
+  // la Cartomante: quanta parte del danno sentono i nemici con la stessa carta (normale, con il ventaglio), e quanta ne riprende chi è rimasto solo. L'Astrologo: quanto vale ogni stella accesa. lascia e riparo: danni e Guardia della stella che cade per il compagno, e quanto crescono ogni tre piani
+  coppia: { meta: 0.5, largo: 0.7, solo: 0.5, stella: 0.01, due: 2, lascia: [7, 4], riparo: [4, 2],
+    legami: { pausa: [4, 1], placebo: 2, figure: 25, naso: [5, 2], diagnosi: 2, botti: [3, 2], cielo: 5 } }, // i loro legami con gli altri, in coppia.js
   // l'ascensione: a che livello si sceglie il ruolo, e quanto pesa di più la roba del ruolo quando si trova qualcosa
   ascesa: { livello: 5, peso: 2.5 }, // 99: spenta
   // i numeri di ogni ruolo: [base, in più per ogni grado]. Il grado è 1 all'ascensione e cresce di 1 ogni 4 livelli
   ruoli: {
+    mazziera: { colpo: [2, 2] }, iettatrice: { male: [4, 4] }, veggente: { meno: [8, 6], guardia: [2, 1] }, oroscopista: { guardia: [2, 1] }, osservatore: { danni: [10, 8] }, lunatico: { piu: [30, 10] },
     derattizzatore: { topi: [1, 0.5], morso: [3, 4] }, rabdomante_r: { colpo: [1.5, 2.3] }, capocantina: { guardia: [0, 1], colpo: [0, 2] },
     strega: { brucia: [5, 5], cura: [4, 2] }, cartomante: { torre: [2, 2], regina: [1, 2], stella: [1, 1] }, gattara: { graffio: [2, 3] },
     meccanico: { guardia: [1, 0.5] }, chirurgo: { crepa: [1, 0.5], cura: [2, 1] }, rianimatore: { fulmine: [7, 8], cura: [20, 0] },
