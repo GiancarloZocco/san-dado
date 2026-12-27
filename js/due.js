@@ -19,7 +19,7 @@ const zitta = (o, k, v) => Object.defineProperty(o, k, { value: v, writable: tru
 // ================= LA COPPIA =================
 // Cosa è di ognuno. Tutto il resto (mappa, monete, fiaschetta, porte, tempo...) è della coppia, e sta sul primo.
 export const SUOI = new Set(('mae chi nome poi hp hpMax liv exp ruolo suoi arma mano incanto fatti forme doni cimeli innesti montati rifiutati presta note lanciate righe opere capolavoro costumi anime ' +
-  'daSalire appena bottega arrivati ultimaC punta aspetto ricambio subentrato ripreso salvato _h uno').split(' '));
+  'daSalire appena bottega arrivati ultimaC punta aspetto ricambio subentrato ripreso salvato punti daDare zaino fusa _h _car uno').split(' '));
 export function compagno(P1, dati) { // il secondo: di suo ha quello che è scritto qui sopra, e per il resto guarda il primo
   const io = {}; for (const k in dati) if (SUOI.has(k)) io[k] = dati[k]; zitta(io, 'uno', P1);
   return new Proxy(io, {
@@ -139,7 +139,7 @@ export class Lotta {
   copia() { // per le anteprime e per il bot: tutti e due, con gli stessi nemici copiati una volta
     const { bs, foes, ...r } = this, D = new Lotta({ ...r, bs: {}, foes: foes.map(e => ({ ...e, st: { ...e.st }, m: { ...e.m } })) }); D.ev = null; const P0 = bs[0].P, R = { s: P0.R.s }, stat = { ...P0.stat };
     for (const k in bs) {
-      const a = bs[k], P2 = Object.assign({}, a.P.uno, a.P); P2.fatti = null; P2.R = R; P2.stat = stat; zitta(P2, '_h', a.P._h); const b = new ScontroD(P2); zitta(b, 'L', D); zitta(b, 'muto', 0); b.ev = null;
+      const a = bs[k], P2 = Object.assign({}, a.P.uno, a.P); P2.fatti = null; P2.R = R; P2.stat = stat; zitta(P2, '_h', a.P._h); if (a.P._car) zitta(P2, '_car', a.P._car); const b = new ScontroD(P2); zitta(b, 'L', D); zitta(b, 'muto', 0); b.ev = null;
       for (const q in a) { const v = a[q]; if (q === 'foes') b.foes = D.foes; else if (q === 'f') b.f = sciolto({ su: {}, dadi: [], ...v }); else if (q === 'g') b.g = sciolto({ eco: [], ...v }); else if (q === 'st') b.st = { ...v }; else b[q] = v; }
       D.bs[k] = b;
     }

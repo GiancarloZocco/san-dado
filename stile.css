@@ -480,7 +480,9 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pix
 
 #gioco:has(#ver) #attesa{top:41px}#gioco:has(#ver) #contro{top:76px}#gioco:has(#ver) #contro1{top:111px}
 /* insieme.js: quanto cresce un potere con la sua famiglia, e che cosa impara una mutazione */
-.gradini{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:3px;align-items:stretch;margin-top:8px}.gradini i{display:inline-flex;align-items:center;gap:4px;padding-right:6px;color:var(--f);font-style:normal;font-size:16px;line-height:1.1}.gradini b{display:flex;flex-direction:column;align-items:center;padding:3px 0 4px;background:#120a18;color:#8f8291;font-weight:600;font-size:19px;line-height:1.05}.gradini b.si{color:var(--f);box-shadow:inset 0 3px 0 var(--f)}.gradini small{font-size:13.5px;letter-spacing:-.2px;white-space:nowrap;color:#a596a6;font-weight:400}
+.cresce{display:inline-flex;align-items:center;gap:3px;padding:1px 4px 1px 3px;vertical-align:-3px;background:#120a18;color:var(--f)}.cresce::after{content:"";width:0;height:0;border:4px solid #0000;border-top:0;border-bottom:7px solid var(--f)}
+.eti .cons{margin-left:auto;padding:2px 6px 3px;font:600 15px/1 Pixel,monospace;letter-spacing:0;text-decoration:none;text-transform:none;color:#1c1326;background:var(--oro)}
+.usa>b{color:var(--d);font-weight:600}.tacche{display:inline-flex;gap:4px;margin-left:auto}.tacche i{padding:1px 6px 2px;font:600 15px/1.1 Pixel,monospace;color:#8f8291;background:#0000004d}.tacche .si{color:#1c1326;background:var(--d)}
 #foglio p.impara{margin-top:7px;padding:6px 9px 7px;background:#120a18;color:#b5a8b5;font-size:calc(17.5px*var(--fl))}.impara b,.muta .impara b{color:#b5a8b5;font-size:inherit}#foglio p.impara.si{color:var(--chiaro,#efe6dc);box-shadow:inset 3px 0 0 var(--f)}.impara.si b,.muta .impara.si b{color:var(--f)}.chiaveC{color:var(--oro)!important}
 /* i trofei */
 .menu{grid-template-columns:repeat(12,minmax(0,1fr))}.menu>.tasto{grid-column:span 3}.menu>.grande,.menu>.scorc,.menu>[data-a^="porta"]{grid-column:1/-1}

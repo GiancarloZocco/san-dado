@@ -19,7 +19,7 @@ import { Scontro, aggancia, valore, nomeMossa, mossaDi, CALDO, peggiore } from '
 import { DIR, cella, cosaA, guardiaA, guarda, strada, svelaScale } from './mappa.js';
 import { ATL } from './atlante.js';
 import { Vista, carica, disegnaSu, AMB } from './vista.js';
-import { esc, ico, gli, tip, colora, scheda, chipFam, chipSua, lezione, quantaPara, percheNo, schedaArma, schedaChi, riga, stelle, cartaPotere, tessera, finto, TIPI, GLOSSARIO, INTENTI, PREMI, GUIDA } from './testi.js';
+import { conosci, esc, ico, gli, tip, colora, scheda, chipFam, chipSua, lezione, quantaPara, percheNo, schedaArma, schedaChi, riga, stelle, cartaPotere, tessera, finto, TIPI, GLOSSARIO, INTENTI, PREMI, GUIDA } from './testi.js';
 import { palco as metti3d, vivo3d, figura as corpo3d } from './scheda3d.js';
 import { REGOLE, VERSIONE } from './regole.js';
 import { patti, ago, sposta, attivo, rompi, STANZE, FIORETTI, chiede, entraPorta, prendiPatto, esciPorta } from './patti.js';
@@ -104,13 +104,13 @@ function prendiPartita(P) {
   if (P.due) { P.due = compagno(P, P.due); P.due.fatti ||= []; P.due.forme ||= []; P.manca = []; P.cerca = 0; } for (const p of squadra(P)) G.aLivelli(p);
   try { for (const p of squadra(P)) aggancia(p); S.P = chiDavanti(P); } catch (e) { console.error(e); S.P = null; }
 }
-const registra = subito => { if ((S.P?.quadri || 0) > (S.M.quadri || 0)) S.M.quadri = S.P.quadri; TRO.guarda(); if (!LIN.conserva(subito)) salva.scrivi(S.M, S.stato === 'finita' ? null : radice(S.P), subito); }; // una discesa finita non si riprende
+const registra = subito => { if ((S.P?.quadri || 0) > (S.M.quadri || 0)) S.M.quadri = S.P.quadri; TRO.guarda(); conosci(S.M.tro?.c?.forme); if (!LIN.conserva(subito)) salva.scrivi(S.M, S.stato === 'finita' ? null : radice(S.P), subito); }; // una discesa finita non si riprende
 function misura() { const r = el.scena.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return; vista.misura(r.width, r.height); if (S.stato === 'scontro' && S.vis) { for (const a of vista.att.values()) a.x = 0; vista.disponi(S.vis.foes); hudNemici(); } }
 new ResizeObserver(() => { misura(); if (S.stato === 'esplora' && S.P) mini(); }).observe(el.scena);
 
 let prec = 0, viste = 0, lente = 0;
 function giro(t) {
-  requestAnimationFrame(giro); const i = S.M.imp, passato = t - prec; if (i.fps === 30 && passato < 28) return;
+  requestAnimationFrame(giro); const i = S.M.imp, passato = t - prec; if (passato < (i.fps === 30 || vista.diLato && vista.lato.leggero > 1 ? 28 : 14)) return; // sugli schermi a 120 ne basta uno su due: più regolare, e il telefono scalda la metà
   if (vista.R === 2 && !vista.diLato && !vista.tre && !i.scelto && i.fps !== 30 && viste < 500 && passato < 400) { viste++; if (passato > 34) lente++; if (viste > 90 && lente > viste * 0.45) { viste = 500; lenta = true; vesti(); dici('Il telefono faticava: sono tornato ai pixel grossi.', 3200); } }
   const dt = Math.min(60, passato || 16); prec = t; vista.t += dt;
   if (document.hidden || !vista.W) return;
@@ -131,7 +131,12 @@ function giro(t) {
 // Lo scontro visto di lato: si prepara mentre lo schermo lampeggia. Se i modelli non arrivano o il telefono non ce la fa, si guarda dai propri occhi come sempre.
 let rigaL = 0, frenaL = 0, medioL = 0, pesaL = 0;
 function dagliOcchi() { vista.diLato = false; for (const a of vista.att.values()) { a.x = 0; a.va = 0; } if (S.stato === 'scontro' && S.vis) { vista.disponi(S.vis.foes); hudNemici(); } }
-function lentoLato(ms) { if (ms > 400 || rigaL > 240 || pesaL || S.M.imp.lato === 2) return; rigaL++; if (ms > 60) frenaL++; if (ms > (S.M.imp.fps === 30 ? 45 : 30)) medioL++; if (rigaL > 50 && medioL > rigaL * 0.6 && AMB[vista.zona]?.stile > 2 && (vista.lato.taglia || 1) > 0.5) { vista.lato.taglia = (vista.lato.taglia || 1) * 0.7; rigaL = frenaL = medioL = 0; return; } /* prima si prova con meno punti */ if (rigaL > 60 && frenaL > rigaL * 0.6) { pesaL = 1; dagliOcchi(); dici('Il telefono faticava: guardo dai tuoi occhi.', 3000); } }
+function lentoLato(ms) { // il telefono sta al passo? Se no si toglie peso un po' alla volta, e solo all'ultimo si torna a guardare dagli occhi
+  const L = vista.lato; if (ms > 400 || pesaL || S.M.imp.lato === 2) return; rigaL++; if (ms > 60) frenaL++; if (ms > (S.M.imp.fps === 30 || L.leggero > 1 ? 45 : 24)) medioL++; if (rigaL < 70) return;
+  if (medioL > rigaL * 0.35 && L.leggero < 2) { L.leggero++; if (AMB[vista.zona]?.stile > 2) L.taglia = Math.max(0.5, (L.taglia || 1) * 0.75); } else if (medioL > rigaL * 0.6 && AMB[vista.zona]?.stile > 2 && (L.taglia || 1) > 0.5) L.taglia = Math.max(0.5, (L.taglia || 1) * 0.75);
+  else if (frenaL > rigaL * 0.6) { pesaL = 1; dagliOcchi(); dici('Il telefono faticava: guardo dai tuoi occhi.', 3000); } rigaL = frenaL = medioL = 0;
+}
+vista.lato.tornato = async () => { if (S.stato !== 'scontro' || !S.vis || !S.M.imp.lato || pesaL) return; const b = S.b; await mettiDiLato(); if (S.vis && S.b === b && vista.diLato) hudNemici(); }; // la scheda grafica è tornata: si riprende da dov'era
 async function mettiDiLato() {
   const b = S.b, g = S.g, P = S.P; vista.diLato = false; if (!S.M.imp.lato || pesaL) return; const SC = scenaDi(g), zona = SC ? SC.zona : P.mappa.amb ?? posto(P).amb, l = squadra(P);
   try { const ok = await Promise.race([vista.lato.prepara(P, S.vis.foes, zona, (P.piano * 131 + (g.x + 9) * 17 + (g.y + 9) * 7) | 0, l), new Promise(r => setTimeout(r, 4500, false))]); if (!ok || S.b !== b && !b.L || S.stato !== 'scontro') return; } catch (e) { console.error(e); return; }
@@ -548,7 +553,7 @@ azioni.rinuncia = () => { const q = $('[data-a="rinuncia"]'); if (q && !q.datase
 azioni.ripensa = () => { const P = S.P, pr = S.foglio.pr; P.ripensa--; const n = G.preparaPremio(P, { t: pr.t, sp: pr.sp, liv: pr.liv, v: pr.v }, pr.extra || 0); if (pr.ev) { n.ev = pr.ev; n.esito = pr.esito; } if (P.sospeso?.due) { P.sospeso.due[P.chi] = n; P.sospeso.pr = n; } else P.sospeso = { tipo: 'premio', pr: n }; registra(); mostraPremio(n); };
 function fattoPremio(ruolo) { S.P.sospeso = null; S.foglio = null; chiudi(); registra(true); barraAlta(); pannelloEsplora(); mini(); const poi = () => annunciaForme(seguito); if (ruolo) MEST.diventa(ruolo, poi); else poi(); }
 function seguito() { // i livelli saliti si scelgono uno alla volta, quando non c'è altro in sospeso
-  let P = S.P; if (!P || P.sospeso || S.stato !== 'esplora') return; const o = altro(P); if (aBivio(P) || aBivio(o)) return annunciaForme(seguito); if (!P.daSalire?.length && daMettere(P) && CARV.chiede()) return CARV.punti(seguito);
+  let P = S.P; if (!P || P.sospeso || S.stato !== 'esplora') return; const o = altro(P); if (aBivio(P) || aBivio(o)) return annunciaForme(seguito); if (!P.daSalire?.length && !LIN.insieme()) { const q = [P, o].find(p => p && !p.daSalire?.length && CARV.chiede(p)); if (q) { if (q !== P) { S.torna ??= P.chi; DUE.cambia(q, 1); } return CARV.punti(seguito); } } // in due, prima uno e poi l'altro. Da due telefoni ognuno li mette sul suo
   if (!P.daSalire?.length) { if (o?.daSalire?.length) { S.torna ??= P.chi; DUE.cambia(o, 1); P = S.P; } else { if (S.torna && S.torna !== P.chi && o) DUE.cambia(o, 1); S.torna = null; return; } } const pr = G.preparaPremio(P, { t: 'sali', ...P.daSalire.shift() }); P.sospeso = { tipo: 'premio', pr }; registra(true); mostraPremio(pr);
 }
 const lei = s => /^(La|Nonna|Comare|L'Eco)/.test(SPIRITI[s].n), arrivi = P => { const s = P?.arrivati?.shift(); if (!s) return; registra(true); mini(); setTimeout(() => { suono.fx('raro'); dici(`${SPIRITI[s].n} ti ha sentito: da adesso scende con te anche ${lei(s) ? 'lei' : 'lui'}.`, 4200); }, 500); }; // uno spirito che non c'era ti raggiunge
@@ -597,7 +602,7 @@ azioni.scelta = i => {
 };
 
 // ================= COMBATTIMENTO =================
-const CARV = carVista({ S, el, azioni, foglio, chiudi: () => chiudi(), ritratto, suono, vibra, G, registra: x => registra(x), aggiorna: () => { barraAlta(); if (S.stato === 'esplora') { pannelloEsplora(); mini(); } }, dici, seguito: () => seguito(), metti3d, vista });
+const CARV = carVista({ S, el, azioni, foglio, chiudi: () => chiudi(), ritratto, suono, vibra, G, registra: x => registra(x), aggiorna: () => { barraAlta(); if (S.stato === 'esplora') { pannelloEsplora(); mini(); } }, dici, seguito: () => seguito(), metti3d, vista, squadra, corto, perChi: t => DUE.perChi(t), linea: () => LIN });
 const TRO = trofei({ S, azioni, foglio, esc, ico, prova: () => salva.inProva() ? salva.quellaVera()?.M || S.M : null, avviso: l => medaglie(l) });
 const MEST = mestieri({ S, G, vista, foglio, ritratto, volto, suono, azioni, vibra, el, numero, registra: x => registra(x), metti3d });
 const PORTA = porta({ S, G, foglio, suono, azioni, salva, misura, nomePiano, adotta: n => { S.M = n.M; prendiPartita(n.P); vesti(); S.foglio = null; chiudi(); S.frase = ''; osteria('«Bentornato. Il conto è rimasto aperto.»'); registra(true); } }); salva.quandoSo(() => PORTA.mostra());
@@ -605,8 +610,8 @@ const TAC = taccuino({ S, G, vista, foglio, suono, azioni, dici, targa, salva, n
 let DUE; // in due: si riempie qui sotto
 const MAE = maestriaVista({ S, azioni, foglio, suono, dici: (...a) => dici(...a), hud: () => hud() });
 const COMP = compagni({ dici: (...a) => dici(...a), S, vista, foglio, ritratto, suono, numero, attendi, vibra, el, azioni, hud: () => hud(), cen: i => cen(i), scossa: ms => scossa(ms) });
-DUE = inDue({ S, vista, suono, numero, attendi, vibra, azioni, foglio, cartello, dici, el, COMP, ritratto, sincronizza: () => sincronizza(), hud: () => hud(), barraAlta, pannelloEsplora, registra: x => registra(x), mostraPremio, mostraEvento, bottega, mostraPatto, zaino: () => azioni.zaino(), prepara: () => azioni.prepara() });
-const LIN = linea({ S, vista, el, azioni, foglio, chiudi, dici, suono, salva, DUE, passo, gira, osteria, entra, prendiPartita, attendi, cartello, pannelloEsplora, mini, finePartita, hud: () => hud(), sincronizza: () => sincronizza(), registra: x => registra(x), tenuto: () => tenuto, combo: id => MAE.combo(id), svolta: () => NUM.svolta(), parte: () => TRO.parte(), durezza: k => REGOLE.difficolta[k]?.n }); // in due da due telefoni
+DUE = inDue({ oste: k => CARV.oste(k), S, vista, suono, numero, attendi, vibra, azioni, foglio, cartello, dici, el, COMP, ritratto, sincronizza: () => sincronizza(), hud: () => hud(), barraAlta, pannelloEsplora, registra: x => registra(x), mostraPremio, mostraEvento, bottega, mostraPatto, zaino: () => azioni.zaino(), prepara: () => azioni.prepara() });
+const LIN = linea({ chiede: p => CARV.chiede(p), punti: () => CARV.punti(), S, vista, el, azioni, foglio, chiudi, dici, suono, salva, DUE, passo, gira, osteria, entra, prendiPartita, attendi, cartello, pannelloEsplora, mini, finePartita, hud: () => hud(), sincronizza: () => sincronizza(), registra: x => registra(x), tenuto: () => tenuto, combo: id => MAE.combo(id), svolta: () => NUM.svolta(), parte: () => TRO.parte(), durezza: k => REGOLE.difficolta[k]?.n }); // in due da due telefoni
 const stesso = b => S.b === b || !!b?.L && S.b?.L === b.L; // è ancora questo scontro? In due, chi sta davanti può cambiare
 function combatti(g) {
   const P = S.P; S.passi = null; S.g = g; impara(S.M.appunti); S.b = G.iniziaScontro(P, g); if (g.x >= 0) P.gIdx = P.mappa.guardie.indexOf(g); else { P.gIdx = -1; P.gFuori = { ids: g.ids, tipo: g.tipo, premio: g.premio, teatro: g.teatro, scena: g.scena }; }

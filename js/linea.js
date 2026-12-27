@@ -14,6 +14,8 @@ import { CASA, pulito } from './porta.js';
 import { caso } from './caso.js';
 import { VERSIONE } from './regole.js';
 import { esc, ico } from './testi.js';
+import { CAR, acceso, daMettere, metti } from './car.js';
+import { scambia } from './oste.js';
 
 export const SITO = 'feccia.giancarlo-zocco00.workers.dev';
 const sigla = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
@@ -41,7 +43,8 @@ function stanza({ arriva, cambia }) {
   }
   const butta = () => { const w = ws; ws = null; if (aperta) { aperta = false; gente.clear(); cambia(); } try { w?.close(); } catch { } collega(); }; // una linea morta non sempre se ne accorge: si lascia lì e se ne apre un'altra
   setInterval(() => { if (!aperta) return; const z = performance.now() - sentito; if (z > 9000) butta(); else if (z > 4000) try { ws.send('ping'); } catch { } }, 1500);
-  const torna = () => { if (!codice || document.hidden) return; prove = 0; if (!aperta) return collega(); const t = performance.now(); try { ws.send('ping'); } catch { } setTimeout(() => { if (aperta && sentito < t) butta(); }, 2500); }; // si torna sul gioco dopo aver guardato altro: la linea c'è ancora davvero? addEventListener('online', torna); document.addEventListener('visibilitychange', torna); addEventListener('pageshow', torna);
+  const torna = () => { if (!codice || document.hidden) return; prove = 0; if (!aperta) return collega(); const t = performance.now(); try { ws.send('ping'); } catch { } setTimeout(() => { if (aperta && sentito < t) butta(); }, 2500); }; // si torna sul gioco dopo aver guardato altro: la linea c'è ancora davvero?
+  addEventListener('online', torna); document.addEventListener('visibilitychange', torna); addEventListener('pageshow', torna);
   return {
     get codice() { return codice; }, get aperta() { return aperta; }, get io() { return io; }, get link() { return codice ? `${location.origin}/?stanza=${codice}` : ''; }, gente,
     async apri(c) { this.chiudi(); codice = c || nuovoCodice(); io = sigla(12); oste = true; const ok = new Promise(r => { risposta = r; setTimeout(() => r(null), 9000); }); collega(); const v = await ok; if (!v) { this.chiudi(); throw new Error(v == null ? 'linea' : 'altrui'); } return codice; },
@@ -68,8 +71,8 @@ const mescolato = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) 
 // Un'azione nuova del gioco funziona da sola se sta su un foglio aperto per tutti e due: la decide l'oste e la rifanno tutti e due. Se è solo da leggere va messa in LETTURE,
 // se serve l'ok dell'altro in INSIEME, se si fa in combattimento in LOTTA. I conti che cambiano la partita usano caso(P.R) o caso(P.Rb), mai Math.random
 const LOTTA = new Set(['usa', 'combo', 'lume', 'bevi', 'fine']); // in combattimento il resto si legge e basta, ognuno per conto suo
-const SUE = new Set(['miraForma', 'aspetto']); // cose del proprio personaggio: si fanno quando si vuole
-const LETTURE = new Set('opzioni cambia mappa zaino linguetta guarda zittisci niente porte ruolo forma miao spiega leggi leggiRuolo tarocco comboInfo trofei vetrina registro appunti copiaAppunti porta portaCopia portaApri portaSi mandaLink titolo lasciato'.split(' '));
+const SUE = new Set(['miraForma', 'aspetto', 'punto', 'scambia']); // cose del proprio personaggio: si fanno quando si vuole
+const LETTURE = new Set('opzioni cambia mappa zaino linguetta guarda zittisci niente porte ruolo forma miao spiega leggi leggiRuolo tarocco comboInfo trofei vetrina registro appunti copiaAppunti porta portaCopia portaApri portaSi mandaLink titolo lasciato caratteristiche puntiPoi gradinoOk'.split(' '));
 const INSIEME = new Set(['prendi', 'rinuncia', 'scelta', 'patto', 'giu', 'strada', 'oltre', 'torna', 'mollaSi']); // le cose che valgono per tutti e due: serve l'ok dell'altro
 const APRONO = new Set('opzioni mappa zaino porte ruolo forma spiega tarocco comboInfo trofei vetrina registro appunti porta titolo lasciato'.split(' ')); // queste coprirebbero una scelta aperta per tutti e due
 const DUE_TOCCHI = new Set(['rinuncia', 'patto', 'ruba']);
@@ -101,14 +104,14 @@ export function linea(T) {
   const piano = (nome, v) => { if (nome === 'gira') return true; const P = S.P, m = P.mappa, d = DIR[P.pos.d], x = P.pos.x + d[0] * v, y = P.pos.y + d[1] * v, k = cosaA(m, x, y), c = cella(m, x, y); return c === 1 || c === 0 && !guardiaA(m, x, y) && (!k || k.t === 'decoro'); }; // un passo qualunque: niente porte, nemici, barili o muri
   const adatto = m => { const [nome] = m.a; if (S.stato[0] !== m.s || !libero()) return false; if (nome === 'passo' || nome === 'gira') return !comune(); if (nome === 'mollaSi' || SUE.has(nome) || LOTTA.has(nome)) return true; return comune() && !!tasto(scritto(m.a)); };
   function valida(k, a, x) { // lo decide l'oste, un attimo prima di farla
-    const [nome, ...r] = a; if (!orig[nome] && nome !== 'passo' && nome !== 'gira') return false; if (nome === 'mollaSi') return S.stato === 'esplora' || lotta(); if (SUE.has(nome)) return true;
+    const [nome, ...r] = a; if (!orig[nome] && nome !== 'passo' && nome !== 'gira') return false; if (nome === 'mollaSi') return S.stato === 'esplora' || lotta(); if (nome === 'punto') return CAR.includes(r[0]) && daMettere(sq()[k]) > 0; if (nome === 'scambia') return S.stato === 'esplora' && !comune() && !!sq()[k].zaino; if (SUE.has(nome)) return true;
     if (lotta()) { const b = S.b.L.bs[k]; if (!b || b.fine || S.b.L.fine || !LOTTA.has(nome)) return false; if (nome === 'usa') return ['colpo', 'tecnica', 'mano', 'incanto'].includes(r[0]) && S.b.foes[x?.tg]?.hp > 0 && conMira(x.tg, () => b.puo(r[0])); if (nome === 'bevi') return b.P.fiasca.n > 0 && b.P.hp < b.P.hpMax; return true; }
     if (S.stato !== 'esplora') return false; if (nome === 'passo' || nome === 'gira') return k === guida && !comune() && Math.abs(+r[0]) === 1; if (nome === 'bevi') return !comune(); return comune() && !!tasto(scritto(a)) && !divieto(k, nome);
   }
   const conMira = (i, f) => { const D = S.b.L, t = D._tg; D._tg = i; try { return f(); } finally { D._tg = t; } };
   function divieto(k, nome) { // di chi è la scelta aperta adesso. '' se può
     const f = S.foglio, d = S.P === sq()[k]; if (nome === 'chiudi' || nome === 'perChi' || d) return ''; if (nome === 'prendi' && S.P.sospeso?.due) return `Così la prende ${corto(S.P.chi)}. Per vedere le tue scelte tocca la tua faccia.`;
-    return f?.pr && !S.P.sospeso?.due && S.P.sospeso?.tipo === 'premio' || f?.bivio || nome === 'innesta' || nome === 'tavolo' ? `Questa la sceglie ${corto(S.P.chi)}.` : '';
+    return f?.pr && !S.P.sospeso?.due && S.P.sospeso?.tipo === 'premio' || f?.bivio || f?.posto || nome === 'innesta' || nome === 'tavolo' || nome === 'osteFa' ? `Questa la sceglie ${corto(S.P.chi)}.` : '';
   }
   // Ogni tocco passa di qui. Se è una cosa da leggere resta su questo telefono, se cambia la partita la decide l'oste
   function smista(nome, f, a) {
@@ -132,8 +135,8 @@ export function linea(T) {
   function conDavanti(k, f) { // per un momento davanti c'è k
     const p = sq()[k] || S.P; if (lotta() && S.vis?.altro) { const k0 = S.b.k; D0.mostraDi(k); try { return f(); } finally { D0.mostraDi(k0); } } const P0 = S.P, b0 = S.b; if (p !== S.P) { S.P = p; if (lotta()) S.b = S.b.L.bs[k]; } try { return f(); } finally { S.P = P0; S.b = b0; }
   }
-  const preziosa = i => { const P = S.P, o = S.foglio?.pr?.opz[+i]; return ({ arma: ARMI[P.arma?.id], mano: MANI[P.mano?.id], incanto: INCANTI[P.incanto?.id] }[o?.k]?.r || 0) > 2; }, nomeAltro = () => S.P ? nome(1 - io) : altro?.chi && PERSONAGGI[altro.chi] ? corto(altro.chi) : 'l\'altro';
-  const perMe = f => { const d = S.foglio?.di ?? (lotta() ? fronte() : -1); locale++; try { return conDavanti(d, f); } finally { locale--; } };
+  const preziosa = i => { const P = S.P, o = S.foglio?.pr?.opz[+i]; if (o?.k === 'arma' && acceso(P)) return false; /* quella che lasci va nello zaino, e si chiede dopo */ return ({ arma: ARMI[P.arma?.id], mano: MANI[P.mano?.id], incanto: INCANTI[P.incanto?.id] }[o?.k]?.r || 0) > 2; }, nomeAltro = () => S.P ? nome(1 - io) : altro?.chi && PERSONAGGI[altro.chi] ? corto(altro.chi) : 'l\'altro';
+  const perMe = f => { const d = S.foglio?.di ?? (lotta() ? fronte() : -1); locale++; try { return conDavanti(d, f); } finally { locale--; if (d >= 0 && S.foglio?.loc) S.foglio.di ??= d; } };
   function faccia(k) { // toccare le facce: la propria apre la Scheda, l'altra fa vedere la sua
     if (S.occupato || comune() || !sq()[k]) return; locale++; try { conDavanti(k, () => orig.zaino()); } finally { locale--; } if (S.foglio) S.foglio.di = k;
   }
@@ -151,7 +154,9 @@ export function linea(T) {
     const { k, a: [nome, ...r], x } = m, p = sq()[k], P0 = S.P; nota('fa', m.n, k, scritto(m.a), S.stato[0] + (S.occupato ? '!' : '') + (S.mov ? '~' : '') + (aperto() ? '#' : '')); aspettaR = -9e9; let v;
     const chiama = f => { const ap = S.M.appunti; if (k !== io && ap) S.M.appunti = structuredClone(ap); dentro++; try { return f(); } catch (e) { console.error(e); nota('errore', String(e)); } finally { dentro--; if (k !== io && ap) S.M.appunti = ap; } }; // la cantina impara solo da come giochi tu
     if (nome === 'mollaSi') { if (aperto()) { S.foglio = null; chiudi(); } return chiama(() => orig.mollaSi()); }
-    if (SUE.has(nome)) { if (k === io && S.foglio?.scheda && (S.foglio.di ?? io) === io) chiama(() => conDavanti(io, () => orig[nome](...r))); else { if (nome === 'miraForma') puntaSu(p, r[0]); else p.aspetto = r[0]; T.registra(); } return; }
+    if (SUE.has(nome)) { // sul suo telefono si vede sul foglio, sull'altro si segna e basta
+      const f = S.foglio; if (k === io && f?.[nome === 'punto' ? 'punti' : 'scheda'] && (f.di ?? io) === io) { if (f.loc) locale++; try { chiama(() => conDavanti(io, () => orig[nome](...r))); } finally { if (f.loc) locale--; } }
+      else { if (nome === 'miraForma') puntaSu(p, r[0]); else if (nome === 'punto') { if (metti(p, r[0])) G.riaggancia(p); } else if (nome === 'scambia') scambia(p); else p.aspetto = r[0]; T.registra(); } return; }
     if (lotta()) {
       const D = S.b.L, b = D.bs[k], tg = D._tg; if (!b || b.fine) return; if (!S.vis) sincronizza(); attore = k; D0.mostraDi(k); if (x?.tg != null) D._tg = x.tg; D.ora = k; v = chiama(() => orig[nome](...r)); if (nome === 'fine') pronti = [0, 0];
       if (S.b?.L === D && S.stato === 'scontro') { if (k !== io) D._tg = D.bs[io].ok(tg); if (S.vis) S.vis.tg = D._tg; if (!S.occupato) { attore = null; D0.mostraDi(fronte()); sincronizza(); hud(); } } return v;
@@ -228,7 +233,9 @@ export function linea(T) {
     riposa(); disegna();
   }
   const conti = { si: 0, no: 0, stati: 0 };
-  function riposa() { if (S.stato !== 'esplora' || !libero() || aperto() || sola || coda.length || S.P === mio() || S.P.sospeso) return; DUE.cambia(mio(), 1); T.mini(); } // finito tutto, ognuno si ritrova davanti il suo
+  function riposa() { // finito tutto, ognuno si ritrova davanti il suo. E se ha un punto da mettere, lo mette: da solo, l'altro intanto cammina
+    if (S.stato !== 'esplora' || !libero() || aperto() || sola || coda.length || attesa || S.P.sospeso) return; if (S.P !== mio()) { DUE.cambia(mio(), 1); T.mini(); } if (performance.now() - (S.linPunti || 0) < 700 || sq().some(p => p.daSalire?.length || p.appena?.length) || !T.chiede(mio())) return; S.linPunti = performance.now(); locale++; try { T.punti(); } finally { locale--; }
+  }
   function rimetti() { if (lotta()) { inLotta(); sincronizza(); hud(); } else if (S.stato === 'esplora' && !aperto() && S.P !== mio()) DUE.cambia(mio(), 1); }
 
   // ================= LA PARTITA INTERA =================
@@ -362,7 +369,7 @@ export function linea(T) {
   // ================= GLI AGGANCI PER LA PAGINA =================
   const conta1 = (p, f, vuoto = []) => { if (!insieme() || squadra(p).length < 2 || p === mio()) return f(S.M); const M = ombra ||= G.nuovoMeta(); f(M); return vuoto; }; let ombra = null; // i passi avanti dell'altro li segna il suo telefono
   const API = {
-    spia: null, muove, pannello, inLotta, dopo, regia, conserva, conta: conta1, fuori: () => fase, stato: () => ({ fase, ruolo, io, n, sola, guida, pronti: [...pronti], vuole, coda: coda.length, attesa, conti: { ...conti }, altro: !!altro, aperta: ST.aperta, salto, mio: S.P && S.P.due !== undefined ? S.P === mio() : null }), ST, diario, impronta: () => impronta(), testo: () => riassunto(radice(S.P)) + (lotta() ? riassunto(S.b.L) : ''),
+    spia: null, muove, pannello, inLotta, dopo, regia, conserva, conta: conta1, insieme, fuori: () => fase, stato: () => ({ fase, ruolo, io, n, sola, guida, pronti: [...pronti], vuole, coda: coda.length, attesa, conti: { ...conti }, altro: !!altro, aperta: ST.aperta, salto, mio: S.P && S.P.due !== undefined ? S.P === mio() : null }), ST, diario, impronta: () => impronta(), testo: () => riassunto(radice(S.P)) + (lotta() ? riassunto(S.b.L) : ''),
     copia: () => JSON.parse(JSON.stringify({ P: radice(S.P), L: lotta() ? S.b.L : null })),
     foglio: o => { if (on() && !sola && (locale || lotta() || S.stato !== 'esplora')) o.loc = 1; }, // un foglio aperto per leggere resta su questo telefono
     mioDi: P => insieme() ? mio() : P, caso: P => insieme() ? caso(radice(P).Rb) : Math.random(),

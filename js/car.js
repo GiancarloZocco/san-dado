@@ -5,7 +5,7 @@ import { REGOLE } from './regole.js';
 import { NEMICI } from './nemici.js';
 
 export const CAR = ['for', 'des', 'cos', 'int', 'sag', 'car'];
-export const acceso = P => !!REGOLE.car.on && !!P && !(P.uno || P).due; // in due, per adesso, tutto come prima
+export const acceso = P => !!REGOLE.car.on && !!P && !!(REGOLE.car.due || !(P.uno || P).due);
 // Cosa danno i cimeli, oltre al loro effetto
 export const DANNO = {
   un_incudine: { for: 1 }, un_peso: { for: 2 }, cinghia: { for: 1 }, contratto: { for: 2 }, un_guantone: { for: 1 }, ferro: { for: 1 }, cuneo: { for: 1 }, un_tamburo: { for: 1 },

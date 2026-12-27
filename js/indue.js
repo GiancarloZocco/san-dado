@@ -47,7 +47,7 @@ export function inDue(T) {
   };
   azioni.perChi = i => { // sopra un foglio: il premio, l'incontro, il banco o la scheda passano all'altro
     const p = squadra(S.P)[+i]; if (!p || p === S.P) return; const f = S.foglio || {}, y = el.foglio.scrollTop; cambia(p); const s = p.sospeso;
-    if (f.pr && s?.due) { s.pr = s.due[p.chi]; registra(); mostraPremio(s.pr); } else if (f.ev) mostraEvento(f.ev, f.x, f.y); else if (f.banco) bottega(); else if (f.scheda) zaino(); else if (f.patto !== undefined || f.angolo) mostraPatto(f.patto); el.foglio.scrollTop = y;
+    if (f.pr && s?.due) { s.pr = s.due[p.chi]; registra(); mostraPremio(s.pr); } else if (f.ev) mostraEvento(f.ev, f.x, f.y); else if (f.banco) bottega(); else if (f.scheda) zaino(); else if (f.oste) T.oste(f.oste); else if (f.patto !== undefined || f.angolo) mostraPatto(f.patto); el.foglio.scrollTop = y;
   };
   const perChi = t => { const l = squadra(S.P); return l.length < 2 ? '' : `<div class="perchi">${t ? `<p>${esc(t)}${t === 'A chi va?' ? ' <small>Le scelte cambiano, e se ne prende una sola.</small>' : ''}</p>` : ''}<div>${l.map((p, i) => `<button data-a="perChi:${i}" aria-pressed="${p === S.P}">${faccia(p.chi, 34)}<b>${esc(corto(p.chi))}</b></button>`).join('')}</div></div>`; };
   // ---------- durante lo scontro ----------

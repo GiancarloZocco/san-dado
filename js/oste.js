@@ -23,7 +23,7 @@ export const mitica = id => (ARMI[id]?.r || 0) > 3;
 export const fondibili = P => { if (!acceso(P) || !P.zaino) return null; const l = [P.arma.id, P.zaino.id]; return Object.keys(FUSIONI).find(k => FUSIONI[k].di === P.chi && FUSIONI[k].da.every(x => l.includes(x))) || null; };
 export const manca = P => { if (!acceso(P)) return null; const l = [P.arma.id, P.zaino?.id]; for (const k in FUSIONI) { const F = FUSIONI[k]; if (F.di !== P.chi || l.includes(k)) continue; const h = F.da.filter(x => l.includes(x)); if (h.length === 1) return { mitica: k, ha: h[0], serve: F.da.find(x => x !== h[0]) }; } return null; }; // hai già una metà
 export const spintaArma = (P, id) => { // quanto più spesso esce: la metà che manca a una mitica, e le armi che vanno con quello su cui stai puntando
-  if (!acceso(P)) return 1; const m = manca(P), k = [].concat(carDi(id)), top = puntaSu(P); return (m && m.serve === id ? 14 : 1) * (top && k.includes(top) ? REGOLE.car.tua : 1);
+  if (!acceso(P)) return 1; const m = manca(P), k = [].concat(carDi(id)), top = puntaSu(P); return (m && m.serve === id ? (P.uno || P).due ? 28 : 14 : 1) * (top && k.includes(top) ? REGOLE.car.tua : 1);
 };
 
 // ---------- lo zaino ----------
