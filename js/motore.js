@@ -600,8 +600,8 @@ export class Scontro {
     for (const k in this) {
       const v = this[k];
       if (k === 'foes') b.foes = v.map(e => ({ ...e, st: { ...e.st }, m: { ...e.m } }));
-      else if (k === 'f') b.f = { ...v, su: { ...v.su }, dadi: v.dadi ? v.dadi.slice() : [] };
-      else if (k === 'g') b.g = { ...v, eco: v.eco ? v.eco.slice() : [] };
+      else if (k === 'f') b.f = sciolto({ su: {}, dadi: [], ...v });
+      else if (k === 'g') b.g = sciolto({ eco: [], ...v });
       else if (k === 'st') b.st = { ...v };
       else b[k] = v;
     }
@@ -609,3 +609,5 @@ export class Scontro {
   }
 }
 export { intero, uno };
+// Gli appunti del turno e dello scontro, copiati anche dentro: se no una prova su una copia (i numeri sulle carte) segna come fatte cose che non lo sono
+export function sciolto(v) { const o = { ...v }; for (const k in o) { const x = o[k]; if (Array.isArray(x)) o[k] = x.map(y => y && typeof y === 'object' ? { ...y } : y); else if (x && Object.getPrototypeOf(x) === Object.prototype) o[k] = { ...x }; } return o; }

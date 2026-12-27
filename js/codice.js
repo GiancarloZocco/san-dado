@@ -14,9 +14,9 @@ export const RIGHE = {
   ruba: { c: 'ruba(vita)', g: 'cuore', p: 0.8, t: b => `${N(b, 3)} danni, e ti curi di 1.`, fa(b, i) { b.colpisci(i, N(b, 3), T); b.cura(1); } },
   sabota: { c: 'sabota(nemico)', g: 'debole', p: 0.8, t: () => 'Debole 1 e Crepa 1 al nemico scelto.', fa(b, i) { b.stato(i, 'debole', 1); b.stato(i, 'crepa', 1); } },
   conta: { c: 'danni++', g: 'conta', p: 0.9, t: b => `${N(b, 3)} danni, e ${N(b, 2)} in più ogni volta che riparte in questo scontro.`, fa(b, i) { const k = b.g.conta || 0; b.g.conta = Math.min(8, k + 1); b.colpisci(i, N(b, 3) + N(b, 2) * k, T); } },
-  incolla: { c: v => `incolla(attacco: ${v})`, g: 'incolla', p: 0, t: (b, v) => v ? `${Math.round(v * (b?.g.fr || 1))} danni al nemico scelto: è un attacco copiato.` : 'Fa i danni di un attacco copiato.', fa(b, i, v) { b.colpisci(i, Math.round(v * (b.g.fr || 1)), T); if (b.mod('cifrata')) b.dai(b.a(4)); } },
+  incolla: { c: v => `incolla(attacco: ${v})`, g: 'incolla', p: 0, t: (b, v) => v > 0 ? `${Math.round(v * (b?.g.fr || 1))} danni al nemico scelto: è un attacco copiato.` : 'Fa i danni di un attacco copiato.', fa(b, i, v) { b.colpisci(i, Math.round(v * (b.g.fr || 1)), T); if (b.mod('cifrata')) b.dai(b.a(4)); } },
 };
-export const pezzi = l => { const [k, v] = l.split(':'); return [k, v ? +v : 0]; };
+export const pezzi = l => { const [k, v] = l.split(':'); return [k, v === '?' ? '?' : v ? +v : 0]; };
 export const testo = l => { const [k, v] = pezzi(l), c = RIGHE[k].c; return typeof c === 'function' ? c(v) : c; };
 // Quando una riga ha un Bug succede una di queste cose al posto suo. Una sola è inutile.
 export const BUG = {

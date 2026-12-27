@@ -1,6 +1,6 @@
 // La discesa in due: due personaggi contro gli stessi nemici, col motore di sempre. Ognuno ha il suo Scontro, i nemici e la regola del posto sono in comune.
 // Una cosa per volta: tocca a uno dei due finché non passi all'altro, e quello che uno lascia lo trova l'altro sulla sua prima mossa.
-import { Scontro, aggancia, peggiore } from './motore.js';
+import { Scontro, aggancia, peggiore, sciolto } from './motore.js';
 import { NEMICI } from './nemici.js';
 import { ARMI } from './armi.js';
 import { PERSONAGGI } from './personaggi.js';
@@ -140,7 +140,7 @@ export class Lotta {
     const { bs, foes, ...r } = this, D = new Lotta({ ...r, bs: {}, foes: foes.map(e => ({ ...e, st: { ...e.st }, m: { ...e.m } })) }); D.ev = null; const P0 = bs[0].P, R = { s: P0.R.s }, stat = { ...P0.stat };
     for (const k in bs) {
       const a = bs[k], P2 = Object.assign({}, a.P.uno, a.P); P2.fatti = null; P2.R = R; P2.stat = stat; zitta(P2, '_h', a.P._h); const b = new ScontroD(P2); zitta(b, 'L', D); zitta(b, 'muto', 0); b.ev = null;
-      for (const q in a) { const v = a[q]; if (q === 'foes') b.foes = D.foes; else if (q === 'f') b.f = { ...v, su: { ...v.su }, dadi: v.dadi ? v.dadi.slice() : [] }; else if (q === 'g') b.g = { ...v, eco: v.eco ? v.eco.slice() : [] }; else if (q === 'st') b.st = { ...v }; else b[q] = v; }
+      for (const q in a) { const v = a[q]; if (q === 'foes') b.foes = D.foes; else if (q === 'f') b.f = sciolto({ su: {}, dadi: [], ...v }); else if (q === 'g') b.g = sciolto({ eco: [], ...v }); else if (q === 'st') b.st = { ...v }; else b[q] = v; }
       D.bs[k] = b;
     }
     return D;

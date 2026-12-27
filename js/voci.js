@@ -112,6 +112,7 @@ export const VOCI = {
 };
 export const OSTE = {
   primo: 'Sei quello nuovo? Bene. La scopa è lì. La cantina pure. Se senti masticare, non è il vino.',
+  molla: [n => `${n} è risalito coi piedi suoi. Qui dentro fa notizia.`, 'Già su? La cantina ci è rimasta male.', 'Tornare indietro non è vigliaccheria. È che l\'aceto lo paghi lo stesso.'],
   morto: [n => `${n} non è tornato. Peccato, mi doveva due caffè. Avanti il prossimo.`, n => `Ho sentito urlare ${n}. Poi più niente. Tu urla meno, che ho clienti.`, n => `Se laggiù incontri ${n}, digli che è licenziato.`, n => `${n} aveva detto «torno subito». Lo dicono tutti.`, n => `Ho messo la giacca di ${n} tra gli oggetti smarriti. Ti sta?`],
   vinto: ['Ah, sei tornato. Hai preso il vino? No? E allora riscendi.', 'Il Re è andato? Ne arriva sempre un altro. È il problema dei fondi.'],
   grotte: { fine: nome => `Sua Cecità non ha visto arrivare la fine. ${nome} risale nove piani a tentoni, con una bottiglia impolverata sotto il braccio. La stappa davanti all'oste. È aceto.`, dice: ['Hai battuto il Re dei Talponi? E lui lo sa? Perché secondo me non se n\'è accorto.', 'Sei tornato con la terra fin nelle orecchie. Pulisciti, che ho clienti.'] },

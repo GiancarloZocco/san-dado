@@ -25,11 +25,11 @@ export const TROFEI = {
   cliente: ['b', 'Il cliente ha sempre torto', 'Compra qualcosa da un mercante.', 1, c1('spesa')],
   mia: ['b', 'Questa resta mia', 'Tieni per sempre un attrezzo trovato in cantina.', 1, M => si(attrezzi(M))],
   fase: ['b', 'Non è una fase', 'Prendi la tua prima mutazione.', 1, (M, c) => si(c.forme)],
-  carriera: ['b', 'Fare carriera', 'Scegli un ruolo.', 1, (M, c, P) => si(Object.keys(M.ruoli || {}).length || inSquadra(P, p => p.ruolo))],
-  solo: ['b', 'Non sei solo', 'Libera qualcuno rinchiuso in cantina.', 1, M => si(Object.keys(M.liberi).length)],
-  bere: ['b', 'Non berlo', 'Scopri una ricetta con Mastro Zolfo.', 1, M => si(M.ricette?.length)],
+  carriera: ['b', 'Fare carriera', `Arriva al livello ${REGOLE.ascesa.livello} e scegli un ruolo.`, 1, (M, c, P) => si(Object.keys(M.ruoli || {}).length || inSquadra(P, p => p.ruolo))],
+  solo: ['b', 'Non sei solo', 'Libera uno dei personaggi rinchiusi in cantina: c\'è sempre qualcuno di guardia.', 1, M => si(Object.keys(M.liberi).length)],
+  bere: ['b', 'Non berlo', 'Con Mastro Zolfo, mischia i reagenti e scopri una ricetta.', 1, M => si(M.ricette?.length)],
   caldo: ['b', 'Caldo, caldo', 'Nella Fornace, fai aprire il forno e vinci lo scontro.', 1, c1('caldo')],
-  banda: ['b', 'A tempo', 'Alla Festa, segui la banda tre volte nello stesso scontro.', 3, c1('banda')],
+  banda: ['b', 'A tempo', 'Alla Festa, comincia il turno con la mossa che chiama la banda. Tre volte nello stesso scontro.', 3, c1('banda')],
   sopra: ['b', 'Occhio sopra', 'Nelle Grotte, fai cadere una stalattite addosso a un nemico.', 1, c1('stal')],
   campana: ['b', 'La campana', 'Nelle Fosse, lascia che la campana si prenda un pezzo di un nemico.', 1, c1('campana')],
   piove: ['b', 'Piove sul bagnato', 'Colpisci con un fulmine un nemico Bagnato.', 1, c1('piove')],
@@ -43,14 +43,14 @@ export const TROFEI = {
   forte: ['a', 'Un po\' più forte', 'Vinci a Difficile, o più su.', 1, vinta(2, 3, 4)],
   indue: ['a', 'In due si porta meglio', 'Vinci una discesa in due.', 1, M => si(Object.keys(M.coppie || {}).length)],
   tavolata: ['a', 'Aggiungi una sedia', 'Libera cinque personaggi.', 5, M => Object.keys(M.liberi).length],
-  tappi: ['a', 'Collezionista di tappi', 'Porta su 500 tappi in tutto.', 500, tappi],
+  tappi: ['a', 'Collezionista di tappi', 'Porta su 300 tappi in tutto.', 300, tappi],
   vetrina: ['a', 'Vetrina piena', 'Tieni 25 attrezzi trovati in cantina.', 25, attrezzi],
   cronista: ['a', 'So chi siete', 'Batti 80 nemici diversi.', 80, M => Object.keys(M.visti.nemici).filter(id => NEMICI[id] && M.visti.nemici[id] > 0).length],
-  mille: ['a', 'Disinfestazione', 'Batti 1000 nemici.', 1000, M => M.uccisi],
+  mille: ['a', 'Disinfestazione', 'Batti 600 nemici.', 600, M => M.uccisi],
   ricettario: ['a', 'Scritto a mano', 'Scopri 15 ricette con Mastro Zolfo.', 15, M => M.ricette?.length || 0],
   album: ['a', 'Album di famiglia', 'Prendi 10 mutazioni diverse, anche in più discese.', 10, (M, c) => Object.keys(c.forme || {}).length],
   piazza: ['a', 'Si è sentito fino in piazza', 'Fai 400 danni con un colpo solo.', 400, c1('botta')],
-  svelto: ['a', 'Neanche il tempo di sedersi', 'Batti un nemico duro in due turni.', 1, c1('svelto')],
+  svelto: ['a', 'Neanche il tempo di sedersi', 'Batti in due turni un nemico duro: sulla mappa è il segno arancione.', 1, c1('svelto')],
   pulito: ['a', 'Prego, dopo di te', 'Batti un boss senza perdere vita.', 1, c1('bossNetto')],
   meta: ['a', 'Sotto metà, sopra tutti', 'Batti un boss con meno di metà vita. In due, tutti e due.', 1, c1('meta')],
   combo: ['a', 'Tutto insieme', 'Usa la mossa combo di un personaggio.', 1, c1('combo')],
@@ -65,7 +65,7 @@ export const TROFEI = {
   feccia: ['o', 'Uno di loro', 'Vinci alla difficoltà Feccia.', 1, vinta(4)],
   sete: ['o', 'Senza fiaschetta', 'Vinci una discesa senza bere mai.', 1, c1('sete')],
   build: ['o', 'Build perfetta', 'Batti il boss del nono piano, o uno più in là, con quattro mutazioni addosso.', 1, c1('build')],
-  combina: ['o', 'La combinazione', 'In un solo scontro: stendi un nemico con un colpo solo, fai lavorare per te la regola del posto e vinci con meno di metà vita.', 1, c1('combina')],
+  combina: ['o', 'La combinazione', 'In un solo scontro: stendi un nemico con un colpo solo, usa a tuo favore la regola del posto (il forno, la banda, le stalattiti, la campana) e vinci con meno di metà vita.', 1, c1('combina')],
   serio: ['o', 'Collezionista serio', 'Tieni 100 attrezzi trovati in cantina.', 100, attrezzi],
   mestiere: ['o', 'Maestro del mestiere', 'Porta un personaggio al terzo livello di maestria.', 1, M => si(Object.values(M.mae || {}).some(x => x.l > 2))],
   nessuno: ['o', 'Nessuno cade', 'Vinci una discesa in due senza che nessuno finisca a terra.', 1, c1('nessuno')],
@@ -123,7 +123,7 @@ export function trofei({ S, azioni, foglio, esc, ico, prova, avviso }) {
   };
   const persa = P => squadra(P).reduce((a, p) => a + (p.stat?.subiti || 0), 0);
   const data = t => t ? new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) : 'da prima';
-  const riga = (M, id, P) => { const [g, n, t, q] = TROFEI[id], preso = presi(M)[id], k = quanto(M, id, P); return `<div class="trofeo ${preso != null ? 'preso' : ''}" style="--g:${GRADI[g][2]}">${ico(coppa(id), 48)}<div><b>${esc(n)}</b><p>${esc(t)}</p>${preso != null ? `<small>${GRADI[g][0]}, ${data(preso)}</small>` : q > 1 ? `<div class="passi"><i style="width:${100 * k / q}%"></i><span>${k} su ${q}</span></div>` : ''}</div></div>`; };
+  const riga = (M, id, P) => { const [g, n, t, q] = TROFEI[id], preso = presi(M)[id], k = quanto(M, id, P); return `<div class="trofeo ${preso != null ? 'preso' : ''}" style="--g:${GRADI[g][2]}">${ico(coppa(id), 48)}<div><b>${esc(n)}</b><p>${esc(t)}</p>${preso != null ? `<small>${GRADI[g][0]}, ${data(preso)}</small>` : q > 1 ? `<div class="passi"><i style="width:${100 * k / q}%"></i><span>${k} su ${q}</span></div>` : ''}${preso == null ? `<small>${GRADI[g][0]}</small>` : ''}</div></div>`; };
   azioni.trofei = q => {
     if (['fare', 'presi'].includes(q)) scheda = q; const M = prova() || S.M, P = prova() ? null : radice(S.P), p = presi(M), n = quantiPresi(M), quota = g => { const l = ALTRI.filter(id => TROFEI[id][0] === g); return `<span style="color:${GRADI[g][2]}">${ico('coppa' + g, 32)}${l.filter(id => p[id] != null).length}/${l.length}</span>`; };
     const mancano = ALTRI.filter(id => p[id] == null), noti = mancano.filter(id => !TROFEI[id][5]), segreti = mancano.filter(id => TROFEI[id][5]), a = id => TROFEI[id][3] > 1 ? quanto(M, id, P) / TROFEI[id][3] : 0;
