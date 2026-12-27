@@ -51,15 +51,15 @@ export function numeri({ S, vista, el, cen, gli, segni, sotto }) {
   function numero(x, y, t, colore, cls = '') {
     const q = chi(x, y), c = prendi(q), m = String(t).match(CONTA), ico = m && m[1].trim();
     if (m && q.k !== 'c') { const mio = !ico && m[2] !== '+'; return riga(c, m[1] + m[2] + (mio ? '' : cls), mio ? c.g : c.m, r => { r.n += +m[3]; r.e.className = mio ? cls + ' tuo' : ''; r.e.style.color = colore; r.e.innerHTML = m[1] + m[2] + r.n; }).e; }
-    const r = riga(c, 'p' + t, c.p, r => { r.e.className = cls; r.e.style.color = colore; r.e.innerHTML = t + (r.q > 1 ? ` <small>x${r.q}</small>` : ''); }); while (c.p.childElementCount > 3) c.p.firstChild.remove(); sistema(); return r.e;
+    const r = riga(c, 'p' + t, c.p, r => { r.e.className = cls; r.e.style.color = colore; r.e.innerHTML = t + (r.q > 1 ? ` <small>x${r.q}</small>` : ''); }); while (c.p.childElementCount > (giu(c) ? 1 : 2)) { const v = c.p.firstChild; for (const [k, r] of c.r) if (r.e === v) c.r.delete(k); v.remove(); } /* una parola per volta */ sistema(); return r.e;
   }
   // il danno a un nemico: e è l'evento «ferita»
   function danno(e) {
     const [x, y] = cen(e.i), c = prendi({ k: 'n' + e.i, i: e.i, x, y: petto(e.i, y) }), f = e.k || e.f, mio = !e.f || MOSSE.has(e.f);
     riga(c, mio ? 'mio' : 'd' + (segni[f] || (e.f === 'stato' ? 'stato' : '')), mio ? c.g : c.m, r => {
-      r.n += e.n; r.g = (r.g || 0) + (e.g || 0); r.c ||= e.crit; const scudo = r.g ? `<small class="par">${gli('guardia', 1.3)}${r.g}</small>` : '';
+      r.n += e.n; r.g = (r.g || 0) + (e.g || 0); r.c ||= e.crit; r.f = e.ferma || r.f; const scudo = r.g ? `<small class="par">${gli('guardia', 1.3)}${r.g}</small>` : '';
       r.e.className = mio && r.c ? 'crit' : r.n ? '' : 'picc'; r.e.style.color = !r.n ? '#aab6b8' : e.f === 'stato' ? '#a7cf55' : e.f === 'fulmine' ? '#ffe45c' : '#fffbe6';
-      r.e.innerHTML = !r.n ? 'parato' : (segni[f] ? gli(segni[f], 1.7) : '') + r.n + (r.c ? '!' : '') + scudo;
+      r.e.innerHTML = !r.n ? r.f && !r.g ? gli(r.f === 'scorza' ? 'duro' : 'percento', 2.4) : gli('guardia', 2.2) : (segni[f] ? gli(segni[f], 1.7) : '') + r.n + (r.c ? '!' : '') + scudo;
     });
   }
   // un malanno messo a un nemico

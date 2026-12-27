@@ -1,6 +1,6 @@
 // TUTTI I NUMERI DEL BILANCIAMENTO, in un posto solo. Per ritoccare la difficoltà o i premi si cambia questo file e basta.
 // Prova una variante senza toccarlo:  cd prova/scena && node curva.mjs 60 - garzone,zolfo "exp.normale=12 livello.vita=3"
-export const VERSIONE = '27 dicembre, 21:09'; // si legge in fondo alle Impostazioni e nella stanza di prova
+export const VERSIONE = '27 dicembre, 21:50'; // si legge in fondo alle Impostazioni e nella stanza di prova
 export const REGOLE = {
   // i piani: quanti scontri ci sono per forza fino alle scale e quanti in tutto (primo e secondo piano di ogni posto), quanti prima del boss, quanto è lunga la strada (passaggi)
   piano: { minimo: [3, 4], tutto: [5, 6], primaDelBoss: 2, lung: [8, 11] },
@@ -71,14 +71,20 @@ export const REGOLE = {
     { id: 'normale', n: 'Normale', hp: 1.04, mo: 1.03, boss: 1.04, tappi: 1, sorso: 0.3, furia: 0 },
     { id: 'difficile', n: 'Difficile', hp: 1.28, mo: 1.2, boss: 1.24, tappi: 1.4, sorso: 0.3, furia: 0 },
     { id: 'aceto', n: 'Aceto', hp: 1.45, mo: 1.36, boss: 1.38, tappi: 2, sorso: 0.15, furia: 4 },
-    { id: 'feccia', n: 'Feccia', hp: 1.12, mo: 1.13, boss: 1.12, tappi: 3, sorso: 0.2, furia: 6, mente: 1 },
+    { id: 'feccia', n: 'Feccia', hp: 1.06, mo: 1.06, boss: 1.06, tappi: 3, sorso: 0.2, furia: 6, mente: 1 },
   ],
   // Feccia: quanto devono essere sicuri per aspettarsi una tua mossa, e quanta Guardia prendono se indovinano (parte della vita: normali, duri, boss, e l'ultimo boss che le indovina tutte)
   // mosse: da quante pescano (normali e duri; piani 1-3, 4-6, 7-9; per i duri la contromossa conta). riposo: ogni quanti turni torna la mossa forte. pazienza: quanta parte del colpo deve andare a segno per tirarla, e quanto cala ogni turno d'attesa
-  feccia: { sicuri: 0.4, scudo: [0.09, 0.06, 0.03, 0.018], mosse: [[2, 3, 4, 4], [3, 4, 4, 4]], riposo: 4, pazienza: [0.8, 0.12] },
-  // Le contromosse di Feccia: solo nemici duri, boss e l'ultimo boss (piani 1-3, 4-6, 7-9). quante: se ne portano dietro; usi: quante volte ognuna; soglia: quanto ti devono dare fastidio per usarle (cala: ogni turno si accontentano di meno).
+  feccia: { sicuri: 0.4, scudo: [0.09, 0.06, 0.03, 0.018], mosse: [[2, 3, 4, 4], [3, 4, 4, 4]], riposo: 4, pazienza: [0.8, 0.12],
+    tetto: 0.62, letto: [99, 3, 3, 2] }, // tetto: quanta vita può toglierti al massimo un nemico solo in un turno. letto: dopo quante volte di fila che ci prendono ti fanno perdere Fiato (piani 1-3, 4-6, 7-9, 10-12)
+  // le Tecniche dei nemici (tecniche.js). Quattro numeri: piani 1-3, 4-6, 7-9, 10-12. quanti: nemici normali che ne hanno una (duri e boss sempre); insieme: quante ne partono in un turno; riposo: turni di ricarica
+  // barriera: quanti colpi para (0: tutto il turno, e allora la ricarica è di 3); scorza: sotto che parte della sua vita un colpo rimbalza; specchio: quanto torna indietro, e il massimo in un turno; rigenera: quanta vita
+  tecniche: { quanti: [1, 2, 4, 9], insieme: [1, 2, 3, 4], riposo: { carica: 1, provoca: 1, barriera: 2, velo: 1, scorza: 2, furtivo: 1, specchio: 2, rigenera: 2, corsa: 2 }, barriera: [1, 3, 6, 0], scorza: [6, 4, 3, 3], specchio: [15, 20, 25, 30], specchioTetto: 0.15, rigenera: [8, 9, 10, 12], carica: 1.75, rotta: 0.6, rompi: [16, 18, 20, 22] },
+  // il gelo. soglia: di quanto cresce dopo ogni volta (normali, boss). fermo: quanti turni deve giocare prima di poter gelare ancora
+  gelo: { soglia: [4, 6], fermo: [1, 1] },
+  // Le contromosse di Feccia (piani 1-3, 4-6, 7-9): nemici normali (uno solo per scontro), duri, boss e l'ultimo boss. quante: se ne portano dietro; usi: quante volte ognuna; soglia: quanto ti devono dare fastidio per usarle (cala: ogni turno si accontentano di meno).
   // Poi quanto fanno: passi e riccio in parte della tua vita, punte: quante volte al massimo, duro: quanta vita gli toglie al massimo un colpo (duri, boss), testamento: cura e Forza agli altri
-  contro: { quante: [[0, 0, 0, 0], [0, 1, 1, 2], [1, 1, 2, 2], [2, 2, 2, 3]], usi: [[0, 0, 0, 0], [1, 1, 1, 1], [1, 1, 1, 2], [2, 2, 2, 2]], soglia: [6, 5, 4, 4], cala: 0.85, passi: 0.03, riccio: 0.012, punte: 4, duro: [0.14, 0.03], testamento: [0.3, 2.5] },
+  contro: { quante: [[0, 1, 1, 1], [0, 1, 2, 2], [1, 2, 3, 3], [2, 2, 3, 3]], usi: [[1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 2], [2, 2, 2, 2]], soglia: [3.5, 3, 2.5, 2.5], cala: 0.85, passi: 0.03, riccio: 0.012, punte: 4, duro: [0.14, 0.03], testamento: [0.3, 2.5] },
   // quante mosse e quante discese deve vedere la cantina prima di conoscerti: poi si apre l'ultima difficoltà
   appunti: { mosse: 500, discese: 3 },
   // le porte a fine piano (vedi patti.js). base: da dove partono rossa e bianca, in punti su cento; tetto: quanto possono fare insieme al massimo. Cosa le sposta: uno scontro senza perdere vita (normale, duro o boss), un boss battuto [rossa, bianca],

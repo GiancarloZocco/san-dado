@@ -184,7 +184,7 @@ export class Lotta {
     if (this._furia && this.turno > this._furia) { if (this.turno === this._furia + 1) l[0].dici('I nemici si infuriano!'); for (const e of this.foes) if (e.hp > 0) l[0].potenzia(e, 'forza', Math.max(1, Math.round(this.morso * 0.7))); }
     for (const e of this.foes.slice()) {
       if (e.hp <= 0 || this.fine) continue; if (!NEMICI[e.id].tiene) e.guardia = 0; const i = this.foes.indexOf(e), b = this.bersaglio(e); if (!b) break;
-      if (e.st.congelato || e.st.stordito) { b.evento({ t: 'salta', i, k: e.st.congelato ? 'congelato' : 'stordito' }); e.st.congelato = 0; e.st.stordito = 0; e.m.fatto = null; NEMICI[e.id].interrotto?.(b, e); continue; }
+      if (e.st.congelato || e.st.stordito) { b.evento({ t: 'salta', i, k: e.st.congelato ? 'congelato' : 'stordito' }); if (e.st.congelato) e.m.sgelo = this.turno + REGOLE.gelo.fermo[NEMICI[e.id].boss ? 1 : 0]; e.st.congelato = 0; e.st.stordito = 0; e.m.fatto = null; NEMICI[e.id].interrotto?.(b, e); continue; }
       const anche = tutti(e), m = b.mossa(e); b.agisci(e, i);
       if (anche && m) for (const c of this.vivi()) if (c !== b && e.hp > 0) { const x = typeof m.x === 'function' ? m.x(c, e) : m.x || 1; if (m.d != null) for (let q = 0; q < x && c.fine !== 'perso' && e.hp > 0; q++) c.subisci(typeof m.d === 'function' ? m.d(c, e) : m.d, e, m); if (c.fine !== 'perso' && m.fx && m.t === 'mal') m.fx(c, e, i, 1); }
     }

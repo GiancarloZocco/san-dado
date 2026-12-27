@@ -53,7 +53,7 @@ export const DISPENSA = {
 };
 export const DI_BASE = ['falcetto', 'mazzuolo', 'cavatappi', 'coperchio', 'maschere', 'carezza', 'pistoni', 'siero', 'becher', 'annusa', 'terminale', 'annulla', 'pennello', 'cornice', 'portachiavi', 'forcina', 'pertica', 'fiammiferi', 'mazzo', 'mescola', 'astrolabio', 'oroscopo', 'forbici', 'rammendo']; // quello che si ha dal primo giorno
 export const APRE_SPIRITI = { sete: 3, pioggia: 4, topo: 5, vento: 6, eco: 7 }; // piano da raggiungere
-export const IMPOSTAZIONI = { musica: 3, suoni: 3, veloce: 0, vibra: 0, testo: 'chiaro', grande: 0, disegni: 2, luci: 1, lume: 1, effetti: 1, crt: 0, fps: 60, lato: 1, v: 2 };
+export const IMPOSTAZIONI = { musica: 3, suoni: 3, veloce: 0, vibra: 0, testo: 'chiaro', grande: 0, disegni: 2, luci: 1, lume: 1, effetti: 1, crt: 0, fps: 60, lato: 1, comandi: 1, v: 2 };
 export function nuovoMeta() {
   return { v: 1, tappi: 0, garzoni: 0, vittorie: 0, record: 0, uccisi: 0, sblocchi: {}, imprese: {}, maestria: {}, mae: {}, scelte: {}, spiriti: ['brace', 'muffa', 'brina', 'bottaio', 'lampo'],
     dispensa: { vita: 0, fiasca: 0, ripensa: 0, vite: 0, naso: 0, borsa: 0 }, visti: { nemici: {}, doni: {}, cimeli: {}, armi: { falcetto: 1, mazzuolo: 1, cavatappi: 1 } },

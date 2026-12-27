@@ -12,7 +12,8 @@ import { RUOLI, SCAFFALI, grado } from './ruoli.js';
 import { FORME, CREDITO, conteggio } from './forme.js';
 import { PEZZI } from './pezzi.js';
 import { REGOLE } from './regole.js';
-import { pensa, ripensa, giudica, prossima, prepara, trama } from './cervello.js';
+import { pensa, ripensa, giudica, prossima, prepara, trama, grado as rango } from './cervello.js';
+import { spinta, guarda, rompi, insegna, lancia, filtra, scansa, rimbalza, dirotta, coda } from './tecniche.js';
 import { tettoDi, costoPassi, costoRiccio } from './contro.js';
 import { soffia, tira, raffica, spazza } from './campanile.js';
 import { apreRata, rossa, costoRata, PIU } from './inferno.js';
@@ -96,7 +97,7 @@ export class Scontro {
     b.foes.forEach(e => b.pianifica(e));
     if (opz.sorpresa === 'loro') { b.dici('Ti hanno preso alle spalle!'); b.nuovoTurno(true); b.fiato = Math.max(1, b.fiato - 1); }
     else b.nuovoTurno(true);
-    if (opz.mente) { b.mente = 1; prepara(b); pensa(b); }
+    if (opz.mente) { b.mente = 1; insegna(b, rango); lancia(b); prepara(b); pensa(b); }
     return b;
   }
   aggiungi(id, muto) {
@@ -132,7 +133,7 @@ export class Scontro {
     if (!this.contro) return null; for (const c of this.contro) if (c.id === id && (e ? c.u === e.uid : this.foes.some(x => x.uid === c.u && x.hp > 0))) return c; return null;
   }
   scattaC(id, n, i) { this.evento({ t: 'contrato', id, n, i }); } // una contromossa ha fatto effetto
-  verso(a, i = this.tg) { const q = this.contro && this.contra('mezzo'); return this.ok(q && this.mirata(a) ? this.foes.findIndex(x => x.uid === q.u) : i); } // dove va davvero una mossa mirata
+  verso(a, i = this.tg) { if (this.mente && this.mirata(a)) i = dirotta(this, this.ok(i)); const q = this.contro && this.contra('mezzo'); return this.ok(q && this.mirata(a) ? this.foes.findIndex(x => x.uid === q.u) : i); } // dove va davvero una mossa mirata
   mod(id) { return this.P.arma.mod.includes(id); }
   pc(v) { return Math.max(1, Math.round(v * (ARMI[this.P.arma.id].pc ?? 1))); } // bonus fissi, a misura di arma
   a(n) { return Math.round(n * (1 + 0.25 * (this.P.arma.lv || 0)) * (this.ka || 1) * (this.P._car?.k || 1)); }   // numeri dell'arma: livello, taratura, caratteristica
@@ -168,7 +169,7 @@ export class Scontro {
     const grezzo = d; // prima delle regole di chi lo prende
     if (o.f !== 'stato' && e.st.crepa) d += e.st.crepa; if (o.f !== 'stato' && e.st.acceso > 0) d *= quantaLuce(this);
     if (e.st.congelato && dir) d = this.modifica('suCongelato', d, i);
-    if (d0.riceve) d = d0.riceve(this, e, d, o);
+    if (d0.riceve) d = d0.riceve(this, e, d, o); let ferma; if (this.mente) { this.f.ferma = 0; d = filtra(this, e, d, o); ferma = this.f.ferma || undefined; }
     if (this.contro && d > 0) { if (this.f.att && this.f.att === this.f.ultima && this.contra('disco')) { d *= 0.5; if (!this.f.vuoto) { this.f.vuoto = 1; this.scattaC('disco', 0, i); } } else if (this.contra('duro', e) && d > tettoDi(this, e)) { d = tettoDi(this, e); if (!this.f.duro) { this.f.duro = 1; this.scattaC('duro', 0, i); } } }
     const curato = d < 0; d = Math.max(0, Math.floor(d)); // chi si cura con il colpo risponde con un numero negativo
     let g = 0;
@@ -177,9 +178,9 @@ export class Scontro {
     if (this.f.vola && d > 0 && (dir || o.f === 'incanto')) this.f.volato[i] = (this.f.volato[i] || 0) + grezzo; // la mossa presa dal vento
     e.hp -= d - g;
     const S = this.P.stat, fo = 'f_' + (o.k || o.f || 'altro'); S.danni += r; S[fo] = (S[fo] || 0) + r; if (d > S.record) S.record = d;
-    this.evento({ t: 'ferita', i, n: d - g, g, crit, curato, f: o.f, k: o.k, hp: Math.max(0, e.hp), gd: e.guardia });
+    this.evento({ t: 'ferita', i, n: d - g, g, crit, curato, f: o.f, k: o.k, hp: Math.max(0, e.hp), gd: e.guardia, ferma });
     if (crit) this.chiama('dopoCrit', i, d);
-    if (dir) this.chiama('colpito', i, d - g, o);
+    if (dir) this.chiama('colpito', i, d - g, o); if (this.mente) { guarda(this, e, d - g, o); rompi(this, e, d); if (dir) rimbalza(this, e, d); }
     if (d0.subito && e.hp > 0) d0.subito(this, e, i, d - g, o);
     if (e.hp <= 0) this.muore(i, o); else if (dir && this.contro && this.contra('riccio', e) && (this.f.punte || 0) < REGOLE.contro.punte) { this.f.punte = (this.f.punte || 0) + 1; this.scattaC('riccio', this.vero(costoRiccio(this)), i); }
     if (d > g) this.chiama('ferisce', i, d - g, o); // chi ha la stessa sorte
@@ -193,7 +194,7 @@ export class Scontro {
     if (e.st.vuoto > 0) d *= 1 + REGOLE.maestria.vuoto[1] / 100;
     if (e.st.crepa && !o.senzaCrepa) d += e.st.crepa; if (f !== 'stato' && e.st.acceso > 0) d *= quantaLuce(this);
     if (e.st.congelato && DIRETTI[f]) d = this.modifica('suCongelato', d, i);
-    const r = NEMICI[e.id].riceve; if (r && !o.grezzo) d = r(this, e, d, { f, finto: true, ...o });
+    const r = NEMICI[e.id].riceve; if (r && !o.grezzo) d = r(this, e, d, { f, finto: true, ...o }); if (this.mente) d = filtra(this, e, d, { f }, 1);
     if (this.contro && this.contra('duro', e)) d = Math.min(d, tettoDi(this, e));
     return Math.max(0, Math.floor(d));
   }
@@ -215,7 +216,7 @@ export class Scontro {
   stato(i, k, n, come) {
     const e = this.foes[i];
     if (!e || e.hp <= 0 || !n || this.fine) return;
-    if (NEMICI[e.id].immune?.includes(k)) { this.evento({ t: 'immune', i, k }); return; }
+    if (NEMICI[e.id].immune?.includes(k)) { this.evento({ t: 'immune', i, k }); return; } if (this.mente && scansa(this, e, k, n)) return;
     n = this.modifica('dai_' + k, n, i);
     if (k === 'gelo' && n > 0 && e.st.bagnato > 0) n++; // chi è Bagnato si gela meglio
     elemento(this, i, k); // il Vuoto di Zolfo tiene il conto
@@ -225,8 +226,9 @@ export class Scontro {
     if (this.contro && n > 0 && (this.f.presi || 0) < 6 && this.contra('contagio')) { const q = { brucia: 'brucia', muffa: 'muffa', crepa: 'crepa', debole: 'debole' }[k], v = Math.min(6 - (this.f.presi || 0), Math.ceil(n / 2)); if (q) { this.f.presi = (this.f.presi || 0) + v; this.prendi(q, v); } }
     if (k === 'gelo') {
       const s = Math.max(3, this.modifica('sogliaGelo', e.soglia, i));
-      if (e.st.gelo >= s) {
-        e.st.gelo = 0; e.st.congelato = 1; e.soglia += NEMICI[e.id].boss ? 4 : 3;
+      if (e.st.gelo >= s && (e.st.congelato || (e.m.sgelo || 0) >= this.turno )) { if (!e.st.congelato && e.m.tiepido !== this.turno) { e.m.tiepido = this.turno; if (e.m.sgelo >= this.turno) this.evento({ t: 'tiepido', i }); } e.st.gelo = Math.max(1, Math.ceil(s) - 1); } // appena scongelato: prima deve giocare
+      else if (e.st.gelo >= s) {
+        e.st.gelo = 0; e.st.congelato = 1; e.soglia += REGOLE.gelo.soglia[NEMICI[e.id].boss ? 1 : 0];
         this.evento({ t: 'congelato', i });
         this.chiama('congela', i);
       }
@@ -251,7 +253,7 @@ export class Scontro {
   statoTutti(k, n) { for (const i of this.vivi()) this.stato(i, k, n); }
   stordisci(i) {
     const e = this.foes[i]; if (!e || e.hp <= 0) return;
-    if (NEMICI[e.id].boss) { e.st.debole = (e.st.debole || 0) + 1; this.evento({ t: 'stato', i, k: 'debole', n: 1, tot: e.st.debole }); }
+    if (this.mente && scansa(this, e, 'debole', 1)) return; if (NEMICI[e.id].boss) { e.st.debole = (e.st.debole || 0) + 1; this.evento({ t: 'stato', i, k: 'debole', n: 1, tot: e.st.debole }); }
     else { e.st.stordito = 1; this.evento({ t: 'stato', i, k: 'stordito', n: 1, tot: 1 }); }
   }
   fulmine(n, i) {
@@ -350,12 +352,12 @@ export class Scontro {
     this.fine = 'perso'; this.evento({ t: 'perso' });
   }
   dannoDi(e, n) { // quanto farà davvero un colpo di questo nemico
-    let d = n * this.morso + (e.st.forza || 0);
+    let d = n * this.morso + (e.st.forza || 0); if (e.m.mezza) d *= 0.5; if (this.mente) d *= spinta(this, e);
     d -= Math.floor((e.st.gelo || 0) / 2);
     d = this.modifica('dannoNemico', d, e);
     if (e.st.debole > 0) d *= 0.7; if (e.st.ombra > 0 || e.m.tastoni) d *= inOmbra(this);
     d += this.st.crepa || 0;
-    d = this.modifica('subisco', d, e);
+    d = this.modifica('subisco', d, e); if (this.mente) { const m = this.mossa(e), x = m && (typeof m.x === 'function' ? m.x(this, e) : m.x) || 1; d = Math.min(d, Math.max(4, this.P.hpMax * REGOLE.feccia.tetto / x)); } // a Feccia nessuno ti stende da solo in un turno se stavi bene
     return Math.max(0, Math.floor(d));
   }
 
@@ -394,7 +396,7 @@ export class Scontro {
     const c = this.costo(a) - Math.max(0, this.fiato); if (c <= 0) return 0; if (!this.P.forme?.includes('diavolo') || (this.f.credito || 0) + c > 3) return Infinity; const n = c * CREDITO(this.P.hpMax); return n < this.P.hp ? n : Infinity;
   }
   usa(a, i = this.tg) {
-    const mio = this.ok(i); i = this.contro ? this.verso(a, i) : mio; if (i < 0 || !this.puo(a, i)) return false;
+    const mio = this.ok(i); i = this.contro || this.mente ? this.verso(a, i) : mio; if (i < 0 || !this.puo(a, i)) return false;
     this.tg = i;
     const d = this.def(a), ro = !!this.rata && rossa(this, a), c = this.costo(a), deve = this.credito(a);
     if (ro) { this.rata = { a, f: 1 }; this.paga(costoRata(this)); this.f.rossa = 1; }
@@ -416,7 +418,7 @@ export class Scontro {
     if (this.calore != null && !this.fine) this.scalda(a === 'tecnica' ? 1 : a === 'mano' ? (this.foes.some(e => e.hp > 0 && NEMICI[e.id].mangia) ? -2 : -1) : 0);
     if (!this.fine) for (const e of this.foes) if (e.hp > 0) NEMICI[e.id].tuaMossa?.(this, e, a); // chi reagisce a quello che fai
     this.f.ultima = a;
-    this.tg = this.ok(this.contro ? mio : this.tg);
+    this.tg = this.ok(this.contro || this.mente ? mio : this.tg);
     if (this.contro && this.f.azioni > 4 && (this.f.passi || 0) < 3 && !this.fine && this.contra('passi')) { this.f.passi = (this.f.passi || 0) + 1; this.scattaC('passi', this.subisci(costoPassi(this), null)); }
     if (this.mente) { ripensa(this); trama(this, a); prossima(this); }
     return true;
@@ -522,11 +524,11 @@ export class Scontro {
       const i = this.foes.indexOf(e);
       if (e.st.congelato || e.st.stordito) {
         this.evento({ t: 'salta', i, k: e.st.congelato ? 'congelato' : 'stordito' });
-        e.st.congelato = 0; e.st.stordito = 0; e.m.fatto = null;
+        if (e.st.congelato) e.m.sgelo = this.turno + REGOLE.gelo.fermo[NEMICI[e.id].boss ? 1 : 0]; e.st.congelato = 0; e.st.stordito = 0; e.m.fatto = null;
         NEMICI[e.id].interrotto?.(this, e);
         continue;
       }
-      this.agisci(e, i);
+      this.agisci(e, i); if (this.mente) coda(this, e, i);
     }
     if (this.fine) return;
     for (const e of this.foes) if (e.hp > 0) { if (e.st.debole > 0) e.st.debole--; }
@@ -537,7 +539,7 @@ export class Scontro {
     if (this.st.crepa > 0) this.st.crepa--;
     if (this.fine) return;
     for (const e of this.foes) if (e.hp > 0) this.pianifica(e);
-    this.nuovoTurno(); if (this.mente && !this.fine) pensa(this);
+    this.nuovoTurno(); if (this.mente && !this.fine) { lancia(this); pensa(this); }
   }
   malanno(k, n) {
     n = this.modifica('malanno', n, k); if (n <= 0) { if (n < 0) this.cura(-n); return; }

@@ -53,9 +53,9 @@ const scudo = (b, e, q) => { const n = Math.max(2, Math.round(e.max * q)); e.gua
 const tuoi = b => ['brucia', 'muffa', 'debole', 'crepa', 'buio'].filter(k => b.st[k] > 0); // prima ti sporcano, poi ne approfittano
 export const IMPARATE = {
   x_buca: { n: 'Trova il punto scoperto', t: 'buca', perf: 1, d: (b, e) => forzaDi(e.id) * 0.62 }, // la Guardia non la ferma
-  x_varco: { n: 'Ti aspetta al varco', t: 'dif', dice: 'Si copre parecchio.', fx: (b, e) => scudo(b, e, NEMICI[e.id].boss ? 0.045 : 0.16) },
+  x_varco: { n: 'Ti aspetta al varco', t: 'dif', dice: 'Si copre parecchio.', fx: (b, e) => scudo(b, e, NEMICI[e.id].boss ? 0.04 : 0.1) },
   x_scarta: { n: 'Sa dove colpirai', t: 'sot', dice: 'Picchia piano, e schiva il primo colpo dopo.', d: (b, e) => forzaDi(e.id) * 0.5, fx: (b, e) => b.potenzia(e, 'schiva', 1) },
-  x_copre: { n: 'Copre il compagno', t: 'dif', dice: 'Dà tanta Guardia al compagno messo peggio.', fx(b, e) { const v = b.foes.filter(x => x !== e && x.hp > 0).sort((p, q) => p.hp - q.hp)[0]; if (v) scudo(b, v, 0.3); } },
+  x_copre: { n: 'Copre il compagno', t: 'dif', dice: 'Dà tanta Guardia al compagno messo peggio.', fx(b, e) { const v = b.foes.filter(x => x !== e && x.hp > 0).sort((p, q) => p.hp - q.hp)[0]; if (v) scudo(b, v, NEMICI[v.id].boss ? 0.06 : 0.14); } },
   x_forte: { n: (b, e) => FORTI[e?.id]?.[0] || 'Quella che teneva da parte', t: 'forte', dice: 'Se hai malanni addosso fa un quarto di danni in più per ognuno, e te li porta via.', d: (b, e) => (FORTI[e.id]?.[1] || 14) * (1 + 0.25 * tuoi(b).length), fx(b, e) { for (const k of tuoi(b)) b.st[k] = 0; const f = FORTI[e.id]; e.m.pronta = b.turno + REGOLE.feccia.riposo; if (f?.[2]) b.prendi(f[2], f[3]); } }, // una sola, e la tiene da parte
   x_finta: { n: 'Fa una finta', t: 'mal', dice: 'Picchia piano, ma resti Debole.', d: (b, e) => forzaDi(e.id) * 0.45, fx(b) { b.prendi('debole', 1); } },
 };
@@ -134,7 +134,8 @@ function attendi(b) { const q = aspetta(b); b.attesa = !q ? null : q.p >= (letto
 export function prossima(b) { if (lettore(b) && !b.fine) attendi(b); } // dopo ogni mossa si aspetta già quella dopo
 // La prima mossa di ogni turno: se è quella che si aspettavano si coprono, se no restano di sasso
 export function giudica(b, a) {
-  const q = b.attesa; if (!b.f.azioni) b.g.prime = ((b.g.prime || '') + 'ctmi'[AZ.indexOf(a)]).slice(-6); if (!q || q.f) return; const ok = q.a === a; b.attesa = { ...q, f: !q.a ? 3 : ok ? 1 : 2 }; b.evento({ t: 'attesa', q: b.attesa }); if (!q.a) return; if (!ok && !b.f.azioni) b.respira(1); // sorpresi: ne approfitti
+  const q = b.attesa; if (!b.f.azioni) b.g.prime = ((b.g.prime || '') + 'ctmi'[AZ.indexOf(a)]).slice(-6); if (!q || q.f) return; const ok = q.a === a; b.attesa = { ...q, f: !q.a ? 3 : ok ? 1 : 2 }; b.evento({ t: 'attesa', q: b.attesa }); if (!q.a) return; if (!b.f.azioni) { // la prima mossa del turno: se li sorprendi ne approfitti, se ci prendono sempre te la fanno pagare
+    const P = b.P, L = REGOLE.feccia.letto[Math.min(3, zona(b))]; if (!ok) { P.letto = Math.max(0, (P.letto || 0) - 2); b.respira(1); } else { P.letto = Math.min(L + 2, (P.letto || 0) + 1); if (P.letto >= L && b.fiato > 0) { b.fiato--; b.evento({ t: 'perdifiato', tot: b.fiato, letto: 1 }); } } }
   const F = REGOLE.feccia; for (const e of b.foes) { if (e.hp <= 0) continue; const D = NEMICI[e.id]; const i = b.foes.indexOf(e); if (ok) scudo(b, e, D.legge ? F.scudo[3] : D.boss ? F.scudo[2] : D.elite ? F.scudo[1] : F.scudo[0]); else if (!D.legge) b.stato(i, 'debole', 1); D.sorpresa?.(b, e, i, ok); }
 }
 function decidi(b, e, k) { if (e.int === k || chiusa(e, k)) return; e.int = k; e.m.ult = k; b.evento({ t: 'intento', i: b.foes.indexOf(e), k }); }
@@ -155,10 +156,10 @@ function provaC(b, q, n, inizio) { // «se la uso adesso, come ti va il turno?»
 export function prepara(b) { // a inizio scontro si scelgono quelle che ti darebbero più fastidio, per come sei armato
   const inizio = { hp: b.P.hp }, base = provaC(b, null, 10, inizio); armano(b, q => CONTRO[q.id].subito ? 5 : provaC(b, { i: b.foes.indexOf(q.e), id: q.id, a: q.a }, 10, inizio) - base);
 }
-const rango = e => { const D = NEMICI[e.id]; return D.legge ? 3 : D.boss ? 2 : D.elite ? 1 : 0; };
+const rango = e => { const D = NEMICI[e.id]; return D.legge ? 3 : D.boss ? 2 : D.elite ? 1 : 0; }; export const grado = rango;
 export function trama(b, a) { // a: la mossa che hai appena fatto; niente: il tuo turno comincia adesso
-  const F = REGOLE.contro; if (b.fine || (b.f.contro || 0) >= (lettore(b) ? 2 : 1)) return; const l = [], inizio = { hp: b.P.hp };
+  const F = REGOLE.contro; if (b.fine || !a && b.turno < 2 || (b.f.contro || 0) >= (lettore(b) ? 2 : 1)) return; /* al primo turno prima guardano che cosa fai */ const l = [], inizio = { hp: b.P.hp };
   b.foes.forEach((e, i) => { if (e.hp <= 0 || e.st.congelato || e.st.stordito || rango(e) === 2 && b.turno - (e.m.giocata ?? -9) < 2) return; for (const [id, n] of carte(e)) { const C = CONTRO[id]; if (n < 1 || C.ora && !C.ora(b, e, a) || !C.subito && b.contro?.some(c => c.id === id)) continue; for (const x of C.quali?.(b) || [null]) l.push({ i, id, a: x }); } });
-  if (!l.length) return; const n = a ? 10 : 16, base = provaC(b, null, n, inizio); let m = null; for (const q of l) { const v = provaC(b, q, n, inizio) - base; if (!m || v > m.v) m = { ...q, v }; }
+  if (!l.length) return; const n = a ? 10 : 16, base = provaC(b, null, n, inizio); let m = null; for (const q of l) { const v = (provaC(b, q, n, inizio) - base) * (CONTRO[q.id].comune ? 0.6 : 1); /* quelle che andrebbero bene sempre devono valere di più */ if (!m || v > m.v) m = { ...q, v }; }
   const e = b.foes[m.i]; if (m.v >= Math.max(2.5, F.soglia[rango(e)] * F.cala ** (b.turno - 1)) * (e.hp < e.max * 0.35 ? 0.6 : 1)) usaContro(b, m);
 }

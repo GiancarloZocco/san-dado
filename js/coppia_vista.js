@@ -1,11 +1,18 @@
 // La Cartomante e L'Astrologo: quello che si vede. Il loro pannello nello scontro, le spiegazioni e come si raccontano le loro cose.
 import { REGOLE } from './regole.js';
 import { esc, gli, colora } from './testi.js';
-import { SEMI, prossime, PREVISIONI, DISEGNI, FASI, crescita, legati, ARMI_K } from './coppia.js';
+import { SEMI, inMano, prossime, PREVISIONI, DISEGNI, FASI, crescita, legati, ARMI_K } from './coppia.js';
 
 const carta = (s, cls = '', k = 1.7) => `<i class="ct ${s || ''} ${cls}">${gli(s ? SEMI[s].g : 'carta', k)}</i>`, COLORI = { coppe: [87, 86], denari: [85, 90], spade: [88, 35], bastoni: [89, 23] };
+// sui nemici: la carta che hanno addosso, e il filo tra quelli legati. dove: per ogni nemico, il punto dello schermo in cui sta la carta
+export const cartaDi = e => { const s = inMano(e); return s ? `<span class="sua">${carta(s, '', 1.35)}${e.st[s] > 1 ? `<em>${e.st[s]}</em>` : ''}</span>` : ''; };
+export function fili(foes, dove, { tutte, uniti, tira }) {
+  const l = foes.map((e, i) => ({ i, s: e.hp > 0 && dove[i] ? inMano(e) : null })).filter(q => q.s).sort((a, b) => dove[a.i][0] - dove[b.i][0]); let h = '';
+  for (const s of tutte ? ['*'] : [...new Set(l.map(q => q.s))]) { const g = tutte ? l : l.filter(q => q.s === s); for (let k = 1; k < g.length; k++) { const [x, y] = dove[g[k - 1].i], [X, Y] = dove[g[k].i], in_ = dove.filter((q, j) => q && foes[j].hp > 0 && q[0] > x + 6 && q[0] < X - 6), c = in_.length ? 2 * (Math.min(...in_.map(q => q[2])) - 5) - (y + Y) / 2 : Math.max(y, Y) + 16, d = `M${x | 0} ${y | 0}Q${(x + X) / 2 | 0} ${c | 0} ${X | 0} ${Y | 0}`; /* se in mezzo c'è uno che non c'entra, il filo gli passa sopra la testa */ h += `<path class="f0" d="${d}"/><path class="f1" d="${d}"/>`; } }
+  return h ? `<svg class="fili${uniti ? ' uniti' : ''}${tira ? ' tira' : ''}" aria-hidden="true">${h}</svg>` : '';
+}
 export function coppiaVista(A, E, T, voce) { // A: i pannelli, E: gli eventi raccontati, T: gli attrezzi della pagina
-  const { S, vista, foglio, ritratto, suono, numero, attendi, hud, cen, vibra, dici } = T, stelleDi = n => `<b class="st">${gli('stella', 1.5)}${n}${n ? `<small>+${perc(S.P)}%</small>` : ''}</b>`;
+  const { S, vista, foglio, ritratto, suono, numero, attendi, hud, hudNemici, cen, vibra, dici } = T, stelleDi = n => `<b class="st">${gli('stella', 1.5)}${n}${n ? `<small>+${perc(S.P)}%</small>` : ''}</b>`;
   const perc = P => Math.round((crescita(P) - 1) * 100);
   // ---------- La Cartomante ----------
   A.cartomante = {
@@ -13,13 +20,13 @@ export function coppiaVista(A, E, T, voce) { // A: i pannelli, E: gli eventi rac
     html: v => `<button class="acc mazzo ${v.uniti ? 'uniti' : ''}" data-a="spiega" aria-label="${v.segnata ? 'Carta segnata' : 'Prossime carte'}: ${v.v.map(s => SEMI[s]?.n.toLowerCase()).join(', ')}${v.uniti ? '. Tutti uniti' : ''}">${v.v.slice().reverse().map((s, j, l) => carta(s, j === l.length - 1 ? 'pross' : 'dopo', j === l.length - 1 ? 2 : 1.35)).join('')}</button>`,
     spiega(b) {
       const v = b && A.cartomante.stato(b), q = Math.round((S.P.cimeli.includes('ventaglio') ? REGOLE.coppia.largo : REGOLE.coppia.meta) * 100); suono.fx('carta');
-      foglio(`<div class="testa">${ritratto('mondo', 'cartomante', 1.5)}<div><h2>Le carte</h2><p>Ogni Colpo dà la prossima carta al nemico scelto. Chi ha la stessa carta sente il ${q}% di quello che prende l'altro: danni e malanni.</p></div></div>
+      foglio(`<div class="testa">${ritratto('mondo', 'cartomante', 1.5)}<div><h2>Le carte</h2><p>Ogni Colpo dà la prossima carta al nemico scelto. Se due hanno la stessa carta un filo li lega: il ${q}% di quello che prende uno arriva anche all'altro, danni e malanni.</p></div></div>
       <h3>I quattro semi</h3>${Object.entries(SEMI).map(([k, d]) => `<div class="voce ${v?.v[0] === k ? 'adesso' : ''}">${carta(k, '', 2.4)}<div><b>${d.n}</b><p>${colora(d.t(b))}.</p></div></div>`).join('')}
-      ${voce('pot', 'Se dai a un nemico la carta che ha già è una coppia: l\'effetto vale doppio. Un tris vale triplo.')}${voce('tutti', 'La Tecnica dà a tutti la stessa carta, e fino a fine turno sentono ogni danno per intero.')}${voce('mira', 'Quando resta un nemico solo, la sorte ricade su di lui: prende un quarto di danni in più. La metà, dopo la Tecnica.')}
+      ${voce('pot', 'Se dai a un nemico la carta che ha già è una coppia: l\'effetto vale doppio. Un tris vale triplo.')}${voce('tutti', 'La Tecnica li lega tutti, per intero, fino a fine turno. Usala per prima: poi ogni botta a uno è una botta a tutti.')}${voce('mira', 'Quando resta un nemico solo e ha una carta, prende un quarto di danni in più. La metà, dopo la Tecnica.')}
       <div class="piede"><button class="tasto piano" data-a="chiudi" autofocus>Chiudi</button></div>`);
     },
     zaino: P => ({ og: 'mazzo', nome: 'Il mazzo', testo: `<p>${Object.values(SEMI).map(d => `${gli(d.g, 1.6)} <b>${d.n}.</b> ${colora(d.t({ a: n => Math.round(n * (1 + 0.25 * (P.arma.lv || 0))) }))}`).join('.</p><p>')}.</p><p class="nota">In questa discesa hai dato ${P.calate || 0} carte e fatto ${P.coppie || 0} coppie.</p>`, coda: '<button class="tasto piano" data-a="spiega">Come funzionano</button>' }),
-    guida: () => ['Primo consulto', voce('', 'Ogni Colpo dà una carta al nemico scelto. Sopra le tue mosse vedi le prossime.', `<span class="mix">${carta('coppe', '', 2)}${carta('denari', '', 2)}${carta('spade', '', 2)}${carta('bastoni', '', 2)}</span>`) + voce('tutti', 'Due nemici con la stessa carta hanno la stessa sorte: quello che prende uno, lo sente a metà anche l\'altro.') + voce('pot', 'Se invece gli dai la carta che ha già, fa coppia e l\'effetto raddoppia. Decidi tu a chi darla.') + voce('stella', 'La stessa sorte unisce tutti fino a fine turno, e per intero. Prima unisci, poi picchia.'), 'Lo sapevo'],
+    guida: () => ['Primo consulto', voce('', 'Ogni Colpo dà una carta al nemico scelto. Le prossime le vedi sopra le tue mosse, e ogni seme fa una cosa sua.', `<span class="mix">${carta('coppe', '', 2)}${carta('denari', '', 2)}${carta('spade', '', 2)}${carta('bastoni', '', 2)}</span>`) + voce('tutti', 'Se due nemici hanno la stessa carta un filo li lega: metà di quello che prende uno arriva anche all\'altro.') + voce('pot', 'Se gli dai la carta che ha già fa coppia, e l\'effetto raddoppia. Decidi tu a chi darla.') + voce('stella', 'La Tecnica li lega tutti fino a fine turno, e per intero. Usala per prima: poi ogni botta a uno è una botta a tutti.'), 'Lo sapevo'],
   };
   // ---------- L'Astrologo ----------
   A.astrologo = {
@@ -42,9 +49,9 @@ export function coppiaVista(A, E, T, voce) { // A: i pannelli, E: gli eventi rac
   Object.assign(E, {
     async calata(e, v) {
       acc('cartomante', v, { v: ARMI_K[S.P.arma.id]?.segnata ? [e.s] : e.resto.slice(0, 3) }); hud(); const [x, y] = cen(e.i); suono.fx(e.n > 1 ? 'coppia' : 'carta', e.n); const d = document.createElement('div'); d.className = 'volante'; d.style.cssText = `left:${x * vista.px}px;top:${y * vista.px}px`; d.innerHTML = carta(e.s, 'gira', 3); T.el.sopra.append(d); setTimeout(() => d.remove(), 620); scia(x, y, COLORI[e.s]);
-      if (e.n > 1) numero(x, y - 26, e.n > 2 ? 'Tris!' : 'Coppia!', '#fbc447', e.n > 2 ? 'crit' : ''); else if (S.b && !S.b.fine) { const l = legati(S.b, e.i); if (l.length) for (const j of [e.i, ...l]) numero(...cen(j).map((q, k) => q - 26 * k), 'Stessa carta', '#fbc447', 'picc'); } await attendi(e.n > 1 ? 260 : 170);
+      if (e.n > 1) numero(x, y - 26, e.n > 2 ? 'Tris!' : 'Coppia!', '#fbc447', e.n > 2 ? 'crit' : ''); else if (S.b && !S.b.fine) { if (legati(S.b, e.i).length) { S.filo = performance.now() + 500; suono.fx('coppia', 2); hudNemici(); } } await attendi(e.n > 1 ? 260 : 170);
     },
-    async uniti(e, v) { const [cx, cy] = centro(); acc('cartomante', v, { uniti: true }); hud(); suono.fx('uniti'); vibra(40); lampo([255, 214, 120], 0.45, 520); for (const f of v.foes) if (f.hp > 0) { const [x, y] = cen(v.foes.indexOf(f)); vista.spruzzo(x, y, 26, [85, 90, 87], { v: 0.13, r: 22, vita: 900 }); } numero(cx, cy - 34, v.foes.filter(f => f.hp > 0).length > 1 ? 'La stessa sorte' : 'La sua sorte', '#fbc447', 'crit'); await attendi(430); },
+    async uniti(e, v) { const [cx, cy] = centro(); acc('cartomante', v, { uniti: true }); hud(); suono.fx('uniti'); vibra(40); lampo([255, 214, 120], 0.45, 520); for (const f of v.foes) if (f.hp > 0) { const [x, y] = cen(v.foes.indexOf(f)); vista.spruzzo(x, y, 26, [85, 90, 87], { v: 0.13, r: 22, vita: 900 }); } S.filo = performance.now() + 900; hudNemici(); await attendi(430); },
     async mescola(e, v) { acc('cartomante', v, { v: e.resto.slice(0, 3) }); hud(); suono.fx('mescola'); const m = document.querySelector('.mazzo'); m?.classList.add('mischia'); await attendi(260); },
     async scopa() { const [x, y] = centro(); suono.fx('mescola'); numero(x, y - 30, 'Scopa!', '#fbc447', 'crit'); vibra(30); await attendi(260); },
     async detto(e) { const [x, y] = cen(e.i); suono.fx('uniti'); lampo([150, 170, 255], 0.35, 420); numero(x, y - 28, 'Te l\'avevo detto', '#c9b8ff', ''); await attendi(300); },

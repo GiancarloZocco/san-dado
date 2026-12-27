@@ -28,16 +28,16 @@ export const CONTRO = {
   passi: { n: 'Conta i passi', g: 'passi', q: 'E cinque.', t: b => `Dalla quinta mossa del turno in poi ogni mossa ti costa ${mia(b, Q.passi)} danni, tre volte al massimo. La Guardia li ferma.`, s: b => `Dalla quinta ${mia(b, Q.passi)} danni` },
   disco: { n: 'Disco rotto', g: 'disco', q: 'Questa l\'hai già fatta.', t: () => 'Se fai la stessa mossa due volte di fila, la seconda fa metà danni.', s: () => 'Le ripetute fanno metà' },
   duro: { n: 'Fa il duro', g: 'duro', q: 'Tutto qui?', t: (b, e) => `Nessun colpo gli toglie più di ${b && e ? tettoDi(b, e) : 'pochi'} punti vita.`, s: (b, e) => `Al massimo ${tettoDi(b, e)} a colpo` },
-  contagio: { n: 'Contagioso', g: 'contagio', q: 'Metà per uno.', t: () => 'Metà dei malanni che dai ai nemici te li prendi anche tu.', s: () => 'I malanni tornano a te', va: b => malanni(b) },
+  contagio: { comune: 5, n: 'Contagioso', g: 'contagio', q: 'Metà per uno.', t: () => 'Metà dei malanni che dai ai nemici te li prendi anche tu.', s: () => 'I malanni tornano a te', va: b => malanni(b) },
   tappo: { n: 'Ti chiude il becco', g: 'tappo', q: 'Niente bere.', t: () => 'In questo turno non ti curi in nessun modo. Nemmeno con la fiaschetta.', s: () => 'Niente cure' },
   bulloni: { n: 'Allenta i bulloni', g: 'bulloni', q: 'Questo balla.', t: () => 'La Guardia che prendi in questo turno vale la metà.', s: () => 'Guardia a metà' },
   piedi: { n: 'Ti pesta i piedi', g: 'senzafiato', q: 'Scusa. No, non è vero.', t: () => 'In questo turno il Fiato in più non arriva.', s: () => 'Niente Fiato in più' },
   mezzo: { n: 'Si mette in mezzo', g: 'mezzo', q: 'Prima parli con me.', t: () => 'Le mosse che vanno su un nemico scelto le prende tutte lui.', s: () => 'Colpisci solo lui', va: altri, ora: altri },
   testamento: { n: 'Fa testamento', g: 'testamento', q: 'Lascio tutto a loro.', t: () => 'Se lo stendi in questo turno, gli altri si curano e prendono Forza.', s: () => 'Se cade, aiuta gli altri', va: (b, e) => altri(b, e) && !NEMICI[e.id].boss, ora: altri },
-  lucchetto: { n: 'Ci mette il lucchetto', g: 'lucchetto', q: 'Questa la tengo io.', t: (b, e, a) => `${COSA[a] || 'Una delle tue mosse'} resta sotto chiave fino a fine turno.`, s: (b, e, a) => `${NOME[a]} sotto chiave`, quali: b => ['tecnica', 'mano', 'incanto'].filter(a => b.vivi().some(i => b.puo(a, i))) },
+  lucchetto: { comune: 11, n: 'Ci mette il lucchetto', g: 'lucchetto', q: 'Questa la tengo io.', t: (b, e, a) => `${COSA[a] || 'Una delle tue mosse'} resta sotto chiave fino a fine turno.`, s: (b, e, a) => `${NOME[a]} sotto chiave`, quali: b => ['tecnica', 'mano', 'incanto'].filter(a => b.vivi().some(i => b.puo(a, i))) },
   riccio: { n: 'Tira fuori gli aculei', g: 'spine', q: 'Tocca, tocca.', t: b => `Ogni volta che lo colpisci perdi ${mia(b, Q.riccio)} punti vita, fino a ${Q.punte} volte. La Guardia non serve.`, s: b => `Se lo tocchi −${mia(b, Q.riccio)} vita` },
   parafulmine: { n: 'Parafulmine', g: 'parafulmine', q: 'Qua, qua.', t: () => 'In questo turno i fulmini cadono tutti su un\'asta di ferro: niente danni.', s: () => 'Niente fulmini', va: b => ha(b, 'lampo') },
-  scrolla: { n: 'Si danno una scrollata', g: 'scrolla', q: 'Passato.', t: () => 'A fine turno i nemici si tolgono di dosso tutti i malanni, prima che facciano effetto.', s: () => 'Via i malanni a fine turno', va: b => malanni(b) },
+  scrolla: { comune: 2, n: 'Si danno una scrollata', g: 'scrolla', q: 'Passato.', t: () => 'A fine turno i nemici si tolgono di dosso tutti i malanni, prima che facciano effetto.', s: () => 'Via i malanni a fine turno', va: b => malanni(b) },
   soli: { n: 'Manda via la compagnia', g: 'soli', q: 'E voi, fuori.', t: () => 'A fine turno chi combatte per te resta fermo: i topi, Nana, i ritratti.', s: () => 'Nessuno ti aiuta', va: b => b.P.chi === 'diva' || b.P.chi === 'tempera' || ha(b, 'topo') },
   anticipo: { n: 'Gioca d\'anticipo', g: 'svelto', q: 'Tocca a me.', t: () => 'Fa la sua mossa adesso, invece che a fine turno: se non ti sei ancora coperto, la prendi tutta.', ora: (b, e, a) => a && b.fiato > 0 && !!b.previsto(e)?.[0], subito(b, e, i) { b.agisci(e, i, 1); e.int = null; } },
   sgambetto: { n: 'Sgambetto', g: 'stivale', q: 'Ops.', t: () => 'Perdi 1 Fiato, subito.', ora: (b, e, a) => a && b.fiato > 0, subito(b) { b.fiato = Math.max(0, b.fiato - 1); b.evento({ t: 'perdifiato', tot: b.fiato }); } },
@@ -73,12 +73,12 @@ export const carte = e => { const l = []; for (const k in e.m) if (k.startsWith(
 export const restano = e => carte(e).reduce((s, x) => s + x[1], 0);
 export function armano(b, stima) { // a inizio scontro ognuno si sceglie le sue. stima(q, e): quanto ti darebbe fastidio adesso
   const prese = new Set(), prima = b.P.contro || [], rango = e => { const D = NEMICI[e.id]; return D.legge ? 3 : D.boss ? 2 : D.elite ? 1 : 0; };
-  const z = Math.min(3, Math.floor(((b.P.piano || 1) - 1) / 3)); for (const e of b.foes.slice().sort((x, y) => rango(y) - rango(x))) {
-    const r = rango(e); if (e.hp <= 0 || !Q.quante[r][z]) continue; const l = Object.keys(CONTRO).filter(id => { const C = CONTRO[id]; return !prese.has(id) && (C.chi ? C.chi === b.P.chi && r > 0 : !C.va || C.va(b, e)); });
-    const voti = l.map(id => [id, Math.max(0, ...(CONTRO[id].quali?.(b) || [null]).map(a => stima({ e, id, a }))) * 0.6 + (GUSTO[e.id]?.[id] ? 4 : 0) + (CONTRO[id].chi ? 6 : 0) + (CONTRO[id].va ? 2.5 : 0) + b.caso() * 7 - (prima.includes(id) ? 9 : 0)]).sort((x, y) => y[1] - x[1]);
+  const z = Math.min(3, Math.floor(((b.P.piano || 1) - 1) / 3)); let comune = 0; for (const e of b.foes.slice().sort((x, y) => rango(y) - rango(x))) {
+    const r = rango(e); if (e.hp <= 0 || !Q.quante[r][z] || !r && comune++) continue; const l = Object.keys(CONTRO).filter(id => { const C = CONTRO[id]; return !prese.has(id) && (C.chi ? C.chi === b.P.chi && r > 0 : !C.va || C.va(b, e)); });
+    const voti = l.map(id => [id, Math.min(14, Math.max(0, ...(CONTRO[id].quali?.(b) || [null]).map(a => stima({ e, id, a })))) * 0.6 + (GUSTO[e.id]?.[id] ? 4 : 0) + (CONTRO[id].chi ? 6 : 0) + (CONTRO[id].va ? 1 : 0) + b.caso() * 8 - (prima.includes(id) ? 14 : 0) - (CONTRO[id].comune || 0)]).sort((x, y) => y[1] - x[1]);
     for (const [id] of voti.slice(0, Q.quante[r][z])) { e.m['c_' + id] = Q.usi[r][z]; prese.add(id); }
   }
-  b.P.contro = [...prese].slice(0, 6); // quelle appena viste, la prossima volta, escono meno
+  b.P.contro = [...prese, ...prima].slice(0, 7); // quelle viste da poco escono meno
 }
 // ---------- usarle ----------
 export function usaContro(b, q) { // q: {i chi la usa, id quale, a quale mossa tua}
