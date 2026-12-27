@@ -50,6 +50,7 @@ import { gamma } from './vista.js';
 import { Lato, precarica } from './lato.js';
 import { numeri } from './numeri.js';
 import { trofei } from './trofei.js';
+import { linea } from './linea.js';
 import { carVista } from './car_vista.js';
 import { acceso, daMettere } from './car.js';
 import { mitica, FUSIONI } from './oste.js';
@@ -95,7 +96,7 @@ async function avvia(caldo = {}) {
   if (!d.t && window.claude?.use) { $('#caricaT').textContent = 'Cerco la tua partita…'; await Promise.race([cerca, new Promise(r => setTimeout(r, 1600))]); }
   aperto = true; $('#bOpz').innerHTML = ico('ingranaggio', 32);
   misura(); if (caldo.dentro && S.P) entra(false); else osteria(); requestAnimationFrame(giro);
-  const c = $('#carica'); c.style.opacity = 0; setTimeout(() => c.remove(), 350);
+  LIN.avvio(); const c = $('#carica'); c.style.opacity = 0; setTimeout(() => c.remove(), 350);
 }
 function prendiPartita(P) {
   S.P = null; if (!P) return;
@@ -103,7 +104,7 @@ function prendiPartita(P) {
   if (P.due) { P.due = compagno(P, P.due); P.due.fatti ||= []; P.due.forme ||= []; P.manca = []; P.cerca = 0; } for (const p of squadra(P)) G.aLivelli(p);
   try { for (const p of squadra(P)) aggancia(p); S.P = chiDavanti(P); } catch (e) { console.error(e); S.P = null; }
 }
-const registra = subito => { if ((S.P?.quadri || 0) > (S.M.quadri || 0)) S.M.quadri = S.P.quadri; TRO.guarda(); salva.scrivi(S.M, S.stato === 'finita' ? null : radice(S.P), subito); }; // una discesa finita non si riprende
+const registra = subito => { if ((S.P?.quadri || 0) > (S.M.quadri || 0)) S.M.quadri = S.P.quadri; TRO.guarda(); if (!LIN.conserva(subito)) salva.scrivi(S.M, S.stato === 'finita' ? null : radice(S.P), subito); }; // una discesa finita non si riprende
 function misura() { const r = el.scena.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return; vista.misura(r.width, r.height); if (S.stato === 'scontro' && S.vis) { for (const a of vista.att.values()) a.x = 0; vista.disponi(S.vis.foes); hudNemici(); } }
 new ResizeObserver(() => { misura(); if (S.stato === 'esplora' && S.P) mini(); }).observe(el.scena);
 
@@ -174,7 +175,7 @@ function mostraMeda() {
   el.gioco.append(d); suono.fx('premione'); setTimeout(() => { d.remove(); mostraMeda(); }, lotta ? 2600 : 4200);
 }
 // ================= FOGLI =================
-function foglio(html, o = {}) { el.gioco.classList.add('sf'); el.foglio.classList.toggle('f3d', !!o.f3d); for (const e of [el.gioco, el.foglio]) e.classList.toggle('vivo', !!o.vivo); const q = $('.medaglia'); if (q) { q.remove(); if (performance.now() - q.t0 < 1500) meda.unshift(q.x); mostraMeda(); } el.foglio.innerHTML = html; el.foglio.hidden = false; el.foglio.scrollTop = 0; S.foglio = o; o.nato = performance.now(); const f = el.foglio.querySelector('[autofocus]'); f?.focus({ preventScroll: true }); }
+function foglio(html, o = {}) { el.gioco.classList.add('sf'); el.foglio.classList.toggle('f3d', !!o.f3d); for (const e of [el.gioco, el.foglio]) e.classList.toggle('vivo', !!o.vivo); const q = $('.medaglia'); if (q) { q.remove(); if (performance.now() - q.t0 < 1500) meda.unshift(q.x); mostraMeda(); } el.foglio.innerHTML = html; el.foglio.hidden = false; el.foglio.scrollTop = 0; S.foglio = o; LIN.foglio(o); o.nato = performance.now(); const f = el.foglio.querySelector('[autofocus]'); f?.focus({ preventScroll: true }); }
 function chiudi() { el.gioco.classList.remove('sf', 'vivo'); el.foglio.classList.remove('vivo', 'f3d'); el.foglio.hidden = true; el.foglio.innerHTML = ''; const f = S.foglio; S.foglio = null; f?.dopo?.(); }
 const azioni = {};
 el.gioco.addEventListener('click', e => { const t = e.target.closest('[data-a]'); if (!t || t.disabled) return; const [a, ...r] = t.dataset.a.split(':'); if (/^(prendi|scelta|strada|ramo|acquista)$/.test(a) && performance.now() - (S.foglio?.nato || 0) < 380) return; /* un foglio appena aperto non si prende un tocco dato prima */ if (azioni[a]) { suono.tocco(); azioni[a](...r, t); } });
@@ -211,7 +212,7 @@ function osteria(frase) {
   const grande = largo(), C0 = P ? null : G.sceltaDi(M, M.liberi?.[M.chi] ? M.chi : 'garzone'), chi0 = P ? P.chi : M.liberi?.[M.chi] ? M.chi : 'garzone';
   el.sotto.innerHTML = `${grande ? `<div class="palco oste"><div class="qui"></div><p class="ora">${P ? squadra(P).length > 1 ? `${squadra(P).map(p => esc(corto(p.chi))).join(' e ')} ti aspettano al ${nomePiano(P).toLowerCase()}` : `${esc(P.nome)} ti aspetta al ${nomePiano(P).toLowerCase()}` : `Scende ${esc(PERSONAGGI[chi0].n.replace(/^(Il|La) /, x => x.toLowerCase()))}`}</p></div>` : ''}<div class="vita"><span class="tappi">${ico('tappo', 32)}<span>${M.tappi} tappi</span></span><span class="nota" style="margin-left:auto">${M.vittorie ? `Vittorie: ${M.vittorie}` : M.record ? `Piano più basso: −${M.record}` : 'Garzone numero 1'}</span><button class="tondo" data-a="opzioni" aria-label="Opzioni">${ico('ingranaggio', 32)}</button></div>
   <div class="menu">${P ? `<button class="tasto forte grande" data-a="riprendi" autofocus>Riprendi la discesa<small>${esc(squadra(P).length > 1 ? squadra(P).map(p => corto(p.chi)).join(' e ') : P.nome)}, ${nomePiano(P).toLowerCase()}, ${esc(G.durezza(P).n)}</small></button>` : `<button class="tasto forte grande" data-a="scendi" autofocus>Scendi in cantina<small>scegli difficoltà e personaggio</small></button>`}
-  <button class="tasto piano" data-a="vetrina">${ico('scudone', 32)}Vetrina<small>le armi trovate</small></button><button class="tasto piano" data-a="dispensa">${ico('brodo', 32)}Dispensa<small>spendi i tappi</small></button><button class="tasto piano" data-a="registro">${ico('registro', 32)}Registro<small>chi hai visto</small></button><button class="tasto piano" data-a="trofei">${ico('coppao', 32)}Trofei<small>${TRO.quota()}</small></button>${salva.inProva() ? '<button class="tasto piano scorc" data-a="prova">Scorciatoie e uscita</button>' : PORTA.tasto()}</div>`;
+  <button class="tasto piano" data-a="vetrina">${ico('scudone', 32)}Vetrina<small>le armi trovate</small></button><button class="tasto piano" data-a="dispensa">${ico('brodo', 32)}Dispensa<small>spendi i tappi</small></button><button class="tasto piano" data-a="registro">${ico('registro', 32)}Registro<small>chi hai visto</small></button><button class="tasto piano" data-a="trofei">${ico('coppao', 32)}Trofei<small>${TRO.quota()}</small></button>${salva.inProva() ? '<button class="tasto piano scorc" data-a="prova">Scorciatoie e uscita</button>' : LIN.menu() + PORTA.tasto()}</div>`;
   misura(); if (grande) metti3d($('#sotto .palco .qui'), P || { chi: chi0, arma: { id: C0.arma, lv: 0, mod: [] }, mano: { id: C0.mano, lv: 0 }, incanto: C0.incanto ? { id: C0.incanto, lv: 0 } : null, doni: [], cimeli: [], forme: [], numero: M.garzoni + 1 }, { quieto: vista.quieto, giro: -0.35, nome: 'Chi scende' });
 }
 let colpetti = []; // cinque tocchi sul titolo aprono la stanza di prova
@@ -381,10 +382,12 @@ function pannelloEsplora() {
 }
 const muovi = (a, ms, o) => new Promise(r => { S.mov = { da: { ...S.cam }, a, t: 0, ms: ms * [1, 0.7, 0.5][S.M.imp.veloce], r, ...o }; });
 async function gira(v) {
+  const l0 = LIN.muove('gira', v); if (l0) return l0;
   if (S.occupato || S.stato !== 'esplora') return; S.occupato = true; const P = S.P; P.pos.d = (P.pos.d + v + 4) % 4; suono.fx('gira');
   await muovi({ a: S.cam.a + v * Math.PI / 2 }, 170); S.cam.a = P.pos.d * Math.PI / 2; mini(); S.occupato = false;
 }
 async function passo(v, auto) {
+  const l0 = LIN.muove('passo', v, auto); if (l0) return l0;
   if (S.occupato || S.stato !== 'esplora') return false; const P = S.P, m = P.mappa, q = DIR[P.pos.d], x = P.pos.x + q[0] * v, y = P.pos.y + q[1] * v; S.occupato = true;
   const c = cella(m, x, y), lib = async () => { S.occupato = false; };
   if (c === 2) { m.c[y * m.w + x] = 0; delete m._luce; Object.defineProperty(m, '_luce', { value: null, enumerable: false, configurable: true, writable: true }); vista.scossa = 260; vista.spruzzo(vista.W / 2, vista.H * 0.5, 60, [2, 3, 4, 5], { v: 0.12, r: 60, vita: 800 }); suono.fx('muro'); dici('Il muro era finto!'); TRO.segna('finto'); guarda(m, P.pos.x, P.pos.y); mini(); registra(); await attendi(420); await lib(); return true; }
@@ -395,7 +398,7 @@ async function passo(v, auto) {
   if (k && k.t !== 'decoro' && k.t !== 'barile') { S.occupato = false; if (v > 0 || k.t === 'uscita') tocca(k); return false; }
   suono.fx('passo'); P.pos.x = x; P.pos.y = y; m.passi++;
   await muovi({ x, y }, auto ? 135 : 185, { passo: 1, lin: auto });
-  if (k?.t === 'barile') { k.via = 1; suono.fx('rompi'); vista.spruzzo(...vista.tu(0.75), 26, [9, 10, 11, 12], { v: 0.1, r: 30 }); if (Math.random() < 0.6) { const n = G.monete(P, 2 + (Math.random() * 4 | 0)); suono.fx('oro'); dici(`Dentro c'erano ${n} monete.`); barraAlta(); } }
+  if (k?.t === 'barile') { k.via = 1; suono.fx('rompi'); vista.spruzzo(...vista.tu(0.75), 26, [9, 10, 11, 12], { v: 0.1, r: 30 }); if (LIN.caso(P) < 0.6) { const n = G.monete(P, 2 + (LIN.caso(P) * 4 | 0)); suono.fx('oro'); dici(`Dentro c'erano ${n} monete.`); barraAlta(); } }
   guarda(m, x, y); mini(); registra(); S.occupato = false; return true;
 }
 azioni.gira = v => { S.passi = null; gira(+v); };
@@ -451,7 +454,7 @@ azioni.strada = l => { if (!scelte(S.P)?.includes(+l)) return; prendiStrada(S.P,
 azioni.fonte = i => { const P = S.P, k = S.foglio.cosa, ok = tenta(P, FONTE[+i].car), t = ok ? FONTE[+i].fa(P) : sbaglia(P, FONTE[+i].car).s + ' E l\'acqua, intanto, è finita.'; k.via = 1; rompi(P, 'fontane'); suono.fx(ok ? 'cura' : 'no'); registra(); chiudi(); pannelloEsplora(); mini(); dici(t, 4200); avvisi(); };
 azioni.fontana = q => { const P = S.P, k = S.foglio.cosa; rompi(P, 'fontane'); if (q === 'vita') { let t = 0; for (const p of squadra(P)) if (!p.cimeli.includes('mantice')) { const n = Math.min(p.hpMax - p.hp, Math.ceil(p.hpMax * 0.35)); p.hp += n; t += n; } dici(`+${t} punti vita${squadra(P).length > 1 ? ' in due' : ''}.`); } else { P.fiasca.n++; dici('Fiaschetta riempita.'); } k.via = 1; suono.fx('cura'); registra(); chiudi(); pannelloEsplora(); mini(); avvisi(); };
 azioni.arrota = c => { const P = S.P, io = !+c && migliore(P, MOLA); if (io && !tenta(P, io.car)) { S.foglio.cosa.via = 1; S.foglio = null; const t = sbaglia(P, io.car).s; suono.fx('no'); registra(); chiudi(); barraAlta(); pannelloEsplora(); mini(); return dici(t + ' La mola si ferma.', 4200); } P.oro -= +c; if (+c) rompi(P, 'spese'); S.foglio.cosa.via = 1; suono.fx('oro'); S.foglio = null; chiudi(); barraAlta(); premia({ t: 'modifica' }); };
-azioni.giu = async () => { S.foglio = null; chiudi(); const P = S.P; S.occupato = true; const nuovi = G.alleScale(S.M, P); if (nuovi.length) setTimeout(() => medaglie(nuovi), 1900); suono.fx('scale'); vista.velo = { c: [8, 6, 13], f: 1, t: 0, su: 380, d: 2000 }; await muovi({ x: P.pos.x + DIR[P.pos.d][0] * 0.55, y: P.pos.y + DIR[P.pos.d][1] * 0.55 }, 420); P.piano++; G.entraPiano(P); registra(true); entra(true); setTimeout(avvisi, 2300); vista.velo = { c: [8, 6, 13], f: 1, t: 0, d: 500 }; };
+azioni.giu = async () => { S.foglio = null; chiudi(); const P = S.P; S.occupato = true; const nuovi = G.alleScale(S.M, LIN.mioDi(P)); if (nuovi.length) setTimeout(() => medaglie(nuovi), 1900); suono.fx('scale'); vista.velo = { c: [8, 6, 13], f: 1, t: 0, su: 380, d: 2000 }; await muovi({ x: P.pos.x + DIR[P.pos.d][0] * 0.55, y: P.pos.y + DIR[P.pos.d][1] * 0.55 }, 420); P.piano++; G.entraPiano(P); registra(true); entra(true); setTimeout(avvisi, 2300); vista.velo = { c: [8, 6, 13], f: 1, t: 0, d: 500 }; };
 
 // mappa
 const COLM = { forziere: '#fbc447', fontana: '#7df9ff', mercante: '#9db650', oste: '#f2ba90', arrotino: '#c98a4b', altare: '#cc86c6', scale: '#fffbe6', porta: '#ff2a1d', custode: '#cc86c6', piede: '#fbc447', uscita: '#fffbe6' };
@@ -603,6 +606,7 @@ let DUE; // in due: si riempie qui sotto
 const MAE = maestriaVista({ S, azioni, foglio, suono, dici: (...a) => dici(...a), hud: () => hud() });
 const COMP = compagni({ dici: (...a) => dici(...a), S, vista, foglio, ritratto, suono, numero, attendi, vibra, el, azioni, hud: () => hud(), cen: i => cen(i), scossa: ms => scossa(ms) });
 DUE = inDue({ S, vista, suono, numero, attendi, vibra, azioni, foglio, cartello, dici, el, COMP, ritratto, sincronizza: () => sincronizza(), hud: () => hud(), barraAlta, pannelloEsplora, registra: x => registra(x), mostraPremio, mostraEvento, bottega, mostraPatto, zaino: () => azioni.zaino(), prepara: () => azioni.prepara() });
+const LIN = linea({ S, vista, el, azioni, foglio, chiudi, dici, suono, salva, DUE, passo, gira, osteria, entra, prendiPartita, attendi, cartello, pannelloEsplora, mini, finePartita, hud: () => hud(), sincronizza: () => sincronizza(), registra: x => registra(x), tenuto: () => tenuto, combo: id => MAE.combo(id), svolta: () => NUM.svolta(), parte: () => TRO.parte(), durezza: k => REGOLE.difficolta[k]?.n }); // in due da due telefoni
 const stesso = b => S.b === b || !!b?.L && S.b?.L === b.L; // è ancora questo scontro? In due, chi sta davanti può cambiare
 function combatti(g) {
   const P = S.P; S.passi = null; S.g = g; impara(S.M.appunti); S.b = G.iniziaScontro(P, g); if (g.x >= 0) P.gIdx = P.mappa.guardie.indexOf(g); else { P.gIdx = -1; P.gFuori = { ids: g.ids, tipo: g.tipo, premio: g.premio, teatro: g.teatro, scena: g.scena }; }
@@ -611,7 +615,7 @@ function combatti(g) {
 }
 function riprendiScontro() { const P = S.P; S.g = P.gIdx >= 0 ? P.mappa.guardie[P.gIdx] : { ...P.gFuori, x: -9, y: -9 }; if (P.due) { const D = Lotta.riprendi(P.scontro, squadra(P)); D.ora = radice(P).davanti; S.b = D.bs[D.ora]; if (S.b.fine === 'perso' && D.vivi()[0]) { S.b = D.vivi()[0]; D.ora = radice(P).davanti = S.b.k; S.P = S.b.P; } } else { S.b = new Scontro(P, P.scontro); TAC.sveglia(S.b); } apriScontro(false); }
 const salvaScontro = () => { S.P.scontro = JSON.parse(JSON.stringify(S.b.L || S.b)); registra(); };
-async function apriScontro(nuovo) { S.loro = 0; S.coda = null; if (S.b.L) S.b.L.ora = S.b.k;
+async function apriScontro(nuovo) { LIN.inLotta(); S.loro = 0; S.coda = null; if (S.b.L) S.b.L.ora = S.b.k;
   const b = S.b, g = S.g; S.stato = 'scontro'; const SC = scenaDi(g); S.arena = SC ? null : vista.arena(S.P.mappa, S.P.pos.x, S.P.pos.y, S.P.pos.d); S.occupato = true; el.riga.classList.remove('su'); el.mini.hidden = true; el.sopra.innerHTML = ''; vista.att.clear(); vista.part = []; vista.stal = null;
   const ini = b.ev.splice(0); sincronizza(); if (S.M.imp.lato && !pesaL) vista.velo = { c: [14, 9, 20], f: 1, t: 0, su: 110, d: 6000 }; S.entra3 = 1; await mettiDiLato(); S.entra3 = 0; vista.velo = null; if (S.b !== b || S.stato !== 'scontro') return; suono.musica(SC ? SC.musica : posto(S.P)[g.tipo === 'boss' ? 'boss' : 'musica'], true);
   if (SC) { S.cam = { x: 3, y: 3.5, a: 0 }; if (nuovo) { const t = document.createElement('div'); t.className = SC.tende ? 'tende' : 'sfuma'; t.innerHTML = '<i></i><i></i>'; el.scena.append(t); setTimeout(() => t.remove(), 1700); suono.fx(SC.fx); } }
@@ -715,6 +719,7 @@ function carta(a) {
   return `<button class="mossa t-${a} ${ok ? '' : 'no'} ${mu ? 'uccide' : ''} ${deve ? 'rate' : ''} ${due || nota || folata || pari || vx > 1 ? 'doppio' : ''}" data-a="usa:${a}" data-m="${a}" aria-disabled="${!ok}" aria-label="${NOM[a]}: ${esc(d.n)}, costa ${c} Fiato${nota ? ', la chiama la banda' : ''}${mira ? ', sul nemico scelto' : ''}${mu ? ', uccide' : ''}">${tessera(a, P, d.fig?.(b)).replace(/<\/span>$/, mira + '</span>')}<span class="eti">${NOM[a]}${due ? `<u>${{ 3: 'triplo', 4: 'x4' }[ARMI[b.P.arma.id].per?.(b)] || 'doppio'}</u>` : ''}${folata && !due ? '<u>vento</u>' : ''}${pari && !due ? '<u>pari</u>' : ''}${vx > 1 ? `<u>v${vx}</u>` : ''}${ro && ok ? '<u class="rossa">rata</u>' : ''}${nota ? `<u>${B.p ? 'ora' : 'bis'}</u>` : ''}${nota || ro && ok ? '' : miei.map(s => gli(SPIRITI[s].cosa[0], 1.3)).join('')}</span><b>${esc(i >= 0 && m.n || d.n)}</b><div class="val">${v}</div><span class="costo">${deve ? `<em>${gli('cuore', 1.3)}−${deve}</em>` : c ? gli('fiato', 1.3).repeat(c) : ''}</span></button>`;
 }
 function hud() {
+  if (LIN.pannello()) return;
   const v = S.vis, b = S.b, P = S.P; if (S.stato !== 'scontro' || !v) return; hudNemici(); $('#oro').innerHTML = ico('oro', 24) + P.oro;
   const max = Math.max(3, v.fiato), arma = P.arma.id;
   const st = { ...v.st }; if (v.topi) st.topi = v.topi; if (arma === 'balestra') st.canna = b.g.canna;
@@ -748,8 +753,9 @@ azioni.combo = async id => { // la mossa combo: non costa niente e non chiude il
 };
 azioni.fine = async () => { const b = S.b; if (!b) return; if (S.occupato || b.fine) { S.fretta = true; coda('fine'); return; } S.occupato = true; S.fretta = false; S.coda = null; suono.fx('fineturno'); appunta(S.M, b, 'fine'); if (b.L) b.L.ora = b.k; b.fineTurno(); S.loro = 1; const q = $('[data-a="fine"]'); if (q) { q.textContent = 'Tocca a loro'; q.classList.remove('ora'); q.setAttribute('aria-disabled', 'true'); } if (await racconta()) { await dopo(); if (stesso(b) && !S.b.fine && (S.M.consigli.turno || 0) < 12) { S.M.consigli.turno = (S.M.consigli.turno || 0) + 1; numero(...vista.tu(0.86), 'Tocca a te', '#fbc447', 'picc'); } } };
 async function dopo() {
+  LIN.dopo();
   const D = S.b.L; if (D && S.b.fine === 'perso' && D.vivi()[0]) { S.b = D.vivi()[0]; S.P = S.b.P; D.ora = radice(S.P).davanti = S.b.k; }
-  const b = S.b; sincronizza(); S.occupato = false; S.fretta = false; for (const p of squadra(S.P)) medaglie(G.contaImprese(S.M, p));
+  const b = S.b; sincronizza(); S.occupato = false; S.fretta = false; for (const p of squadra(S.P)) medaglie(LIN.conta(p, M => G.contaImprese(M, p)));
   if (b.fine === 'vinto') return vittoria(); if (b.fine === 'perso') return sconfitta();
   hud(); salvaScontro(); const c = S.coda; S.coda = null; if (c && !S.loro && performance.now() - c[1] < 1500) { if (c[0] === 'fine') azioni.fine(); else if (b.puo(c[0])) azioni.usa(c[0]); }
 }
@@ -760,7 +766,7 @@ const cen = i => { const e = S.vis.foes[i]; if (!e) return [vista.W / 2, vista.H
 const GENERE = { tecnica: 'chiusa', mano: 'chiusa', incanto: 'chiuso' };
 const COLF = { fuoco: [85, 86, 48], veleno: [22, 23, 89], ghiaccio: [88, 35, 90], sangue: [15, 16, 87], luce: [90, 85, 92], pietra: [3, 4, 5], viola: [91, 41, 42], festa: [85, 87, 88, 89, 91, 90] };
 async function mostraEv(e) {
-  const aspetta = vista.diLato ? regia(e) : 0; if (S.b?.L && (await DUE.mio(e) || await DUE.altrui(e))) return; const v = S.vis, W = vista.W, H = vista.H, f = e.i >= 0 ? v.foes[e.i] : null, a = f ? vista.attore(f) : null;
+  const aspetta = vista.diLato ? LIN.regia(e, regia) : 0; if (S.b?.L && (await DUE.mio(e) || await DUE.altrui(e))) return; const v = S.vis, W = vista.W, H = vista.H, f = e.i >= 0 ? v.foes[e.i] : null, a = f ? vista.attore(f) : null;
   switch (e.t) {
     case 'azione': NUM.svolta(); v.fiato = e.fiato; { const id = e.a === 'mano' ? S.P.mano.id : e.a === 'incanto' ? S.P.incanto?.id : S.P.arma.id; suono.azione(e.a, id); if (e.a === 'incanto' && !vista.quieto) vista.velo = { c: [150, 80, 173], f: 0.35, t: 0, d: 240 }; } S.mossa = e.a; await attendi(aspetta || 60); break;
     case 'ferita': { if (!f) break; f.hp = e.hp; f.guardia = e.gd; const [x, y] = cen(e.i); a.lampo = 90; if (e.curato) { hudNemici(); await attendi(90); break; } a.scossa = 220;
@@ -852,7 +858,7 @@ async function mostraEv(e) {
 const scossa = ms => { if (!vista.quieto) vista.scossa = Math.max(vista.scossa, ms); };
 async function vittoria() {
   const P = S.P, g = S.g, b = S.b; S.occupato = true; hud(); await attendi(260); if (!stesso(b)) return; S.espPrima = { liv: P.liv, exp: P.exp }; TRO.vinto(P, g, b); const r = G.dopoScontro(P, g); P.scontro = null; suono.fx('vinto'); if (g.ids[0] === 'prima') { S.M.caduto = null; P.caduto = null; }
-  const SC = scenaDi(g); if (g.tipo === 'boss' || SC) for (const p of squadra(P)) medaglie(G.maestria(S.M, p)); if (SC) S.cam = { x: P.pos.x, y: P.pos.y, a: P.pos.d * Math.PI / 2 };
+  const SC = scenaDi(g); if (g.tipo === 'boss' || SC) for (const p of squadra(P)) medaglie(LIN.conta(p, M => G.maestria(M, p))); if (SC) S.cam = { x: P.pos.x, y: P.pos.y, a: P.pos.d * Math.PI / 2 };
   $('#oro').innerHTML = ico('oro', 24) + P.oro; dici(`+${r.exp} EXP, +${r.oro} monete${r.tappi ? `, +${r.tappi} tappi` : ''}${r.cura > 0 ? `, +${r.cura} vita` : ''}`, 2200); await attendi(g.tipo === 'boss' ? 900 : 480); if (!stesso(b)) return;
   if (g.tipo === 'boss' && P.piano >= FINE) { P.battuto = g.ids[0]; P.giaVinta = 1; if (P.piano >= G.PIANI) { S.espPrima = null; registra(true); return finePartita(true); } }
   S.stato = 'esplora'; S.arena = S.b = S.vis = null; S.g = null; S.occupato = false; vista.att.clear(); $('#nemiciHud')?.remove(); barraAlta(); pannelloEsplora(); guarda(P.mappa, P.pos.x, P.pos.y); mini(); musicaPiano(); misura(); riempiEsp(r.su > 0); annunciaPorta(G.porta(P)); const resta = svelaScale(P.mappa, P.pos.x, P.pos.y); if (resta != null) setTimeout(() => { if (S.P === P && S.stato === 'esplora') dici(resta ? 'Ne resta uno solo, e sorveglia le scale. Te l\'ho segnato sulla mappa.' : 'Qui non c\'è più nessuno. Le scale sono segnate sulla mappa.', 4600); }, 2600); libereLeScale(); mini(); if (P.avvisi?.length) setTimeout(avvisi, 900);
@@ -877,7 +883,7 @@ function consiglioDiff(P, r, vinta) { // a fine discesa: se era troppo facile o 
   if (!vinta && t < r.diff && P.piano < 4) return `<p class="consiglio">${ico('d_' + D[t].id, 48)}<span>A ${b(t)} si arriva più giù. Con i tappi riempi la dispensa, e poi ci riprovi.</span></p>`; return '';
 }
 function finePartita(vinta) {
-  const P = S.P, M = S.M, l = luogo(P), r = G.chiudiPartita(M, P, vinta), nome = P.nome, piano = P.piano, fin = vinta ? P.battuto || S.g?.ids[0] || 're' : ''; if (vinta) (M.finali ||= {})[l] = (M.finali[l] || 0) + 1; TRO.fine(P, vinta || !!P.giaVinta); S.P = null; S.stato = 'finita'; meda.length = 0; $('.medaglia')?.remove(); S.b = S.vis = null; S.occupato = false; registra(true); suono.musica(vinta ? 'osteria' : null); vista.velo = null;
+  const P = S.P, M = S.M, l = luogo(P), r = LIN.fine(M, P, vinta, () => G.chiudiPartita(M, P, vinta)), nome = P.nome, piano = P.piano, fin = vinta ? P.battuto || S.g?.ids[0] || 're' : ''; if (vinta) (M.finali ||= {})[l] = (M.finali[l] || 0) + 1; TRO.fine(P, vinta || !!P.giaVinta); S.P = null; S.stato = 'finita'; meda.length = 0; $('.medaglia')?.remove(); S.b = S.vis = null; S.occupato = false; registra(true); suono.musica(vinta ? 'osteria' : null); vista.velo = null;
   const armi = `${ico(P.arma.id, 48)}${ico(P.mano.id, 48)}${P.incanto ? ico(P.incanto.id, 48) : ''}`;
   const due = squadra(P).length > 1, suo = VOCI[P.chi], L = vinta ? OSTE.dopo[fin] || (fin === 'cecita' ? (suo || OSTE).grotte.dice : suo ? suo.vinta : OSTE.vinto) : suo ? suo.persa : OSTE.morto, fr0 = L[Math.random() * L.length | 0]; S.frase = typeof fr0 === 'function' ? fr0(nome) : fr0; S.parla = null;
   S.P = P; el.alto.hidden = true; if (r.maestria.some(x => x.dopo.l > x.prima.l)) setTimeout(() => suono.fx('premione'), 900);
@@ -925,12 +931,12 @@ el.scena.addEventListener('pointerup', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase();
-  if (!el.foglio.hidden) { if (k === 'escape' && el.foglio.querySelector('[data-a="chiudi"]')) { chiudi(); e.preventDefault(); } else if (/^[1-4]$/.test(k)) { el.foglio.querySelectorAll('.opz button')[+k - 1]?.click(); } return; }
+  if (!el.foglio.hidden) { if (k === 'escape' && el.foglio.querySelector('[data-a="chiudi"]')) { azioni.chiudi(); e.preventDefault(); } else if (/^[1-4]$/.test(k)) { el.foglio.querySelectorAll('.opz button')[+k - 1]?.click(); } return; }
   if (S.stato === 'esplora') { const m = { arrowup: () => passo(1), w: () => passo(1), arrowdown: () => passo(-1), s: () => passo(-1), arrowleft: () => gira(-1), a: () => gira(-1), arrowright: () => gira(1), d: () => gira(1), m: azioni.mappa, i: azioni.zaino, f: azioni.bevi }[k]; if (m) { e.preventDefault(); S.passi = null; m(); } }
   else if (S.stato === 'scontro') { if (/^[1-4]$/.test(k)) azioni.usa(AZ[+k - 1]); else if (k === ' ' || k === 'e') { e.preventDefault(); azioni.fine(); } else if (k === 'arrowleft' || k === 'arrowright') { const v = S.b.vivi(), q = v.indexOf(S.b.tg); if (v.length) punta(v[(q + (k === 'arrowright' ? 1 : v.length - 1)) % v.length]); } else if (k === 'f') azioni.bevi(); else if (k === 'l') azioni.lume?.(); else if (k === 'q') azioni.passa(1 - (radice(S.P).davanti || 0)); }
 });
 document.addEventListener('visibilitychange', () => { suono.pausa(document.hidden); if (document.hidden && S.M) registra(true); });
 // Quando esce una versione nuova mentre la pagina è aperta, si riparte da qui.
 window.claude?.hot?.snapshot?.(() => salva.inProva() ? { ...salva.quellaVera(), t: Date.now() } : ({ t: Date.now(), M: S.M, P: S.stato === 'finita' ? null : radice(S.P), dentro: S.stato === 'esplora' || S.stato === 'scontro' }));
-window.gioco = { S, G, vista, azioni, apriCosa: tocca, combatti, entra, libera, COMP, foglio, prendiPartita, osteria, annunciaForme, barraAlta, cartellino, finePartita, mostraPremio }; // comodo per le prove
+window.gioco = { LIN, S, G, vista, azioni, apriCosa: tocca, combatti, entra, libera, COMP, foglio, prendiPartita, osteria, annunciaForme, barraAlta, cartellino, finePartita, mostraPremio }; // comodo per le prove
 if (window.claude?.hot?.ready) window.claude.hot.ready(d => avvia(d || {})); else avvia(window.claude?.hot?.data || {});
