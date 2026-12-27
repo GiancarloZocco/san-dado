@@ -3,6 +3,7 @@
 import { CIMELI } from './cimeli.js';
 import { DONI } from './spiriti.js';
 import { famDi } from './bivio.js';
+import { MITICHE } from './mitiche.js';
 
 export const QUANTI = { segni: 3, mutato: 1 }; // quanti segni al massimo, da normale e con una mutazione addosso
 // Dove sta il segno di ogni dono, e quanto cambia chi lo porta. "arma": è l'effetto sull'arma e non conta. Chi non c'è si legge e basta
@@ -41,8 +42,12 @@ const OCCUPA = {
 // Il costume del ruolo sta sempre in vista: dove sta, e cosa della mutazione gli lascia il posto
 const RUOLO = { portinaia: 'collo petto', fabbraia: 'testa petto', scassinatrice: 'testa viso', accenditore: 'testa collo', notturno: 'testa petto', ladro: 'testa sopra spalle', modista: 'testa sopra', rammendatrice: 'testa petto', stilista: 'testa occhi collo', mazziera: 'testa collo', iettatrice: 'testa sopra petto', veggente: 'testa sopra spalle petto', oroscopista: 'testa orecchie petto', osservatore: 'testa sopra orecchie', lunatico: 'testa sopra spalle', cartomante: 'testa attorno sopra', gattara: 'testa spalle sopra', capocantina: 'testa bocca vita', meccanico: 'testa spalle', chirurgo: 'testa bocca naso', bombarolo: 'testa petto', alchimista: 'testa sopra bocca', speziale: 'testa occhi naso bocca petto', sistemista: 'testa collo sopra', hacker: 'testa occhi orecchie', ritrattista: 'testa collo', imbrattamuri: 'testa bocca naso', falsaria: 'testa occhi naso bocca', derattizzatore: 'testa schiena', acchiappabug: 'testa schiena' };
 export const CEDE = ['s_fetta', 's_chioma', 's_dritti', 's_neve', 's_orecchie']; // con un cappello in testa questi pezzi di mutazione non si mettono
+const domina = P => { const n = {}; let k = null; for (const d of P.doni || []) { const s = DONI[d.id]?.sp; if (s) n[s] = (n[s] || 0) + 1; } for (const s in n) if (n[s] > 1 && (!k || n[s] > n[k])) k = s; return k; }; // lo spirito di cui hai più doni, almeno due
 export const mostrata = P => { const f = P.forme || []; return f.includes(P.aspetto) ? P.aspetto : f[f.length - 1] || null; }; // la mutazione che si vede: l'ultima, o quella che hai scelto tu
+export const intera = P => MITICHE[P?.arma?.id] ? P.arma.id : null; // chi impugna una mitica non è più lui: si disegna tutta la figura
 export function stile(P) {
+  // Con una mitica addosso comanda lei: mutazione, doni e cimeli restano segni piccoli (il colore della corrente, gli occhi, due ciondoli) e niente la copre
+  if (intera(P)) { const f = mostrata(P); return { ...P.uno, ...P, doni: [], cimeli: (P.cimeli || []).filter(id => COSA[id] && !CIMELI[id].costume).slice(-2), corpo: [], forme: f ? [f] : [], incanto: null, innesti: [], ruolo: null, spirito: domina(P) }; }
   const f = mostrata(P), presi = new Set((OCCUPA[f] || '').split(' ')), doni = [], cimeli = [], corpo = [], v = []; let n = f ? QUANTI.mutato : QUANTI.segni; if (P.innesti?.length > 1) n = Math.min(n, 2);
   const D = P.doni || [], C = P.cimeli || [], ultimo = (l, i) => i === l.length - 1 ? 2.5 : 0; // l'ultima cosa presa si nota di più: così vedi subito cosa ti ha fatto
   if (P.ruolo) for (const d of (RUOLO[P.ruolo] || 'testa').split(' ')) presi.add(d);

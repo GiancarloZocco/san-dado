@@ -22,6 +22,19 @@ import { patti, primaDelloScontro, dopoLoScontro, tiraPorta, finePiano, rompi } 
 import { FONTI_M, PESI_M } from './meteo.js';
 import { TETTO, stato as statoMae, quantaXp, daiXp } from './maestria.js';
 import { forzierePieno, svela } from './custode.js';
+import { acceso, puntaSu, DANNO, U } from './car.js';
+import { graffio } from './personaggi.js';
+import { tuttaNana, inforna } from './armi_sue.js';
+import { versa, lancia, REAGENTI, prepara as stufa } from './ricette.js';
+import { scrivi, esegui, prepara as avvia, mostra as provaCodice } from './codice.js';
+import { dipingi, agisce, anima, ritocca, rammenda, forza } from './tela.js';
+import { cala, inMano, carteIn, cade, unisci, prossime, crescita, scrivi as stella } from './coppia.js';
+import { cuci, abito, strappo, strappa } from './sarta.js';
+import { allaLuce, alBuio, metti as lume, punta } from './lampionaio.js';
+import { gira, chiudi, totChiuse, chiusi } from './custode.js';
+import { nelloZaino, mitica } from './oste.js';
+
+Object.assign(U, { graffio, tuttaNana, stufa, inforna, avvia, provaCodice, strappa, versa, lancia, REAGENTI, scrivi, esegui, dipingi, agisce, anima, ritocca, rammenda, forza, cala, inMano, carteIn, cade, unisci, prossime, crescita, stella, cuci, abito, strappo, allaLuce, alBuio, lume, punta, gira, chiudi, totChiuse, chiusi }); // le mosse di ognuno, per i cambi della Tecnica e le mitiche
 export { serveExp, grande, aLivelli, livelloTipico } from './livelli.js';
 
 export const PIANI = 12; // gli ultimi tre solo per chi se li è guadagnati (vedi oltre in luoghi.js)
@@ -51,7 +64,7 @@ export function nuovoMeta() {
 export const sbloccato = (M, id) => DI_BASE.includes(id) || !!M.sblocchi[id];
 const ATTREZZI = { arma: ARMI, mano: MANI, incanto: INCANTI };
 // Cosa può portarsi giù un personaggio: solo roba della sua classe, e solo se è già sua.
-export const sceglibili = (M, chi, slot) => Object.keys(ATTREZZI[slot]).filter(id => diClasse(chi, ATTREZZI[slot][id]) && sbloccato(M, id) && !(PERSONAGGI[chi].arma && id === 'coperchio'));
+export const sceglibili = (M, chi, slot) => Object.keys(ATTREZZI[slot]).filter(id => diClasse(chi, ATTREZZI[slot][id]) && !((ATTREZZI[slot][id].r || 0) > 3) && sbloccato(M, id) && !(PERSONAGGI[chi].arma && id === 'coperchio'));
 export function sceltaDi(M, chi) { // l'ultima scelta fatta, ripulita da quello che non vale
   const C = PERSONAGGI[chi], s = M.scelte[chi] || {}, ok = (slot, id) => id && sceglibili(M, chi, slot).includes(id) ? id : null;
   const arma = ok('arma', s.arma) || C.arma || 'falcetto'; return { arma, tec: s.tec && M.maestria[arma] ? 1 : 0, mano: ok('mano', s.mano) || C.mano || 'coperchio', incanto: ok('incanto', s.incanto) };
@@ -73,7 +86,7 @@ export function avanza(M, id, k, v) {
 }
 export const quanto = (M, id) => { const q = impresaDi(id); return q.passi ? q.passi.filter((x, k) => fatto(M, id, k) >= x.n).length : Math.min(q.n, M.imprese[id] || 0); }; // a che punto è una missione
 export function alleScale(M, P) { // le cose comuni si tengono portandole fino alle scale
-  const nuovi = []; for (const o of [P.arma, P.mano, P.incanto]) if (o && impresaDi(o.id) === SCALE && !sbloccato(M, o.id)) { M.sblocchi[o.id] = 1; nuovi.push({ id: o.id }); } return nuovi;
+  const nuovi = []; for (const o of [P.arma, P.mano, P.incanto, P.zaino]) if (o && !mitica(o.id) && impresaDi(o.id) === SCALE && !sbloccato(M, o.id)) { M.sblocchi[o.id] = 1; nuovi.push({ id: o.id }); } return nuovi;
 }
 export function maestria(M, P) { const id = P.arma.id; if (P.chi === 'garzone') { (M.bossCon ||= {})[id] = 1; P.fatti?.push(['primo', Object.keys(M.bossCon).length, 2]); } if (M.maestria[id] || !ARMI[id].tecnica2) return []; M.maestria[id] = 1; return [{ id, tec: 1 }]; } // un boss battuto con quell'arma
 
@@ -117,8 +130,8 @@ export const TARA = REGOLE.tara;
 const CRESCIUTI = { 1: { 2: { normale: [1.28, 1.15], elite: [1.38, 1.07], boss: [1.4, 0.94] } }, 2: { 2: { normale: [1.1, 1.06], elite: [1.3, 1.24], boss: [1.06, 1.06] } } };
 export const durezza = P => REGOLE.difficolta[P.diff ?? 1]; // la difficoltà scelta per questa discesa
 export const difficolta = (P, tipo = 'normale', z = zona(P)) => {
-  const r = P.riserva || 0, D = durezza(P), t = TARA[tipo], k = P.piano - 1, [a, b] = CRESCIUTI[z]?.[zona(P)]?.[tipo] || [1, 1];
-  return { scala: (t.hp[k] || TARA.elite.hp[k]) * (1 + 0.14 * r) * a * (tipo === 'boss' ? D.boss : D.hp), morso: (t.mo[k] || TARA.elite.mo[k]) * (1 + 0.1 * r) * b * D.mo };
+  const r = P.riserva || 0, D = durezza(P), t = TARA[tipo], k = P.piano - 1, [a, b] = CRESCIUTI[z]?.[zona(P)]?.[tipo] || [1, 1], N = acceso(P) ? REGOLE.car.nemici[Math.min(3, zona(P))] : [1, 1];
+  return { scala: (t.hp[k] || TARA.elite.hp[k]) * (1 + 0.14 * r) * a * (tipo === 'boss' ? D.boss : D.hp) * N[0], morso: (t.mo[k] || TARA.elite.mo[k]) * (1 + 0.1 * r) * b * D.mo * N[1] };
 };
 export function iniziaScontro(P, g, sorpresa) {
   primaDelloScontro(P); const { scala, morso } = difficolta(P, g.tipo, g.scena || g.teatro || NEMICI[g.ids[0]].cresce || g.ids[0] === 'prima' ? null : NEMICI[g.ids[0]].z); // chi compare ovunque, o in una stanza segreta, ha già la sua misura
@@ -234,7 +247,7 @@ export function offriEquip(P, n) {
   }
   if (n >= 3) return out; const suo = P.punta && out.find(o => mira(P, famiglie(o.k, o.id))), l = mescola(P.Rb, out); return suo ? mescola(P.Rb, [suo, ...l.filter(o => o !== suo).slice(0, n - 1)]) : l.slice(0, n);
 }
-export const cimeliDi = (P, va, boss) => mescola(P.Rb, Object.keys(CIMELI).filter(id => !P.cimeli.includes(id) && !CIMELI[id].di && !!CIMELI[id].boss === !!boss && (boss || (CIMELI[id].r || 0) <= TETTO(P)) && va(id))).map(id => [{ k: 'cimelio', id }, raro(P, CIMELI[id].r) * (mira(P, famiglie('cimelio', id)) ? 1.8 : 1) * spinta(P, id) * (delRuolo(P, id) ? REGOLE.ascesa.peso : 1)]);
+export const cimeliDi = (P, va, boss) => mescola(P.Rb, Object.keys(CIMELI).filter(id => !P.cimeli.includes(id) && !CIMELI[id].di && !!CIMELI[id].boss === !!boss && (boss || (CIMELI[id].r || 0) <= TETTO(P)) && va(id))).map(id => [{ k: 'cimelio', id }, raro(P, CIMELI[id].r) * (mira(P, famiglie('cimelio', id)) ? 1.8 : 1) * (DANNO[id]?.[puntaSu(P)] ? REGOLE.car.suoi : 1) * spinta(P, id) * (delRuolo(P, id) ? REGOLE.ascesa.peso : 1)]);
 export function offriCimeli(P, n, boss) {
   let v = cimeliDi(P, () => 1, boss); if (!v.length) v = cimeliDi(P, () => 1);
   const o = [], prendi = l => { const x = pesato(P.Rb, l); o.push(x); v.splice(v.findIndex(q => q[0] === x), 1); }; const piu = !P.punta && n > 1 && !boss ? laSua(P) : null, suoi = P.punta || piu ? v.filter(([x]) => { const l = famiglie('cimelio', x.id); return P.punta ? mira(P, l) : l.includes(piu); }) : []; if (suoi.length) prendi(suoi); // uno che serve alla mutazione che insegui c'è sempre
@@ -269,7 +282,8 @@ export function applica(P, o) {
   if (o.k === 'ruolo') P.ruolo = o.id;
   else if (o.k === 'dono') { if (o.sost) P.doni = P.doni.filter(d => d.id !== o.sost); P.doni.push({ id: o.id, r: o.r, l: 0 }); }
   else if (o.k === 'livello') { const d = P.doni.find(x => x.id === o.id); if (d) d.l = (d.l || 0) + 1; }
-  else if (o.k === 'arma') { P.arma = { id: o.id, lv: o.lv, mod: o.mod.slice(), ...(o.tec ? { tec: 1 } : {}) }; if (o.eredita) P.fatti?.push(['primo', 1, 1]); }
+  else if (o.k === 'arma' && o.zaino) nelloZaino(P, o);
+  else if (o.k === 'arma') { if (acceso(P) && !o.butta) nelloZaino(P, P.arma); P.arma = { id: o.id, lv: o.lv, mod: o.mod.slice(), ...(o.tec ? { tec: 1 } : {}) }; if (o.eredita) P.fatti?.push(['primo', 1, 1]); }
   else if (o.k === 'mano') P.mano = { id: o.id, lv: o.lv };
   else if (o.k === 'incanto') P.incanto = { id: o.id, lv: o.lv };
   else if (o.k === 'cimelio') { if (CIMELI[o.id].costume) { P.cimeli = P.cimeli.filter(c => !CIMELI[c].costume); P.costumi = (P.costumi || 0) + 1; } P.cimeli.push(o.id); CIMELI[o.id].preso?.(P); if (o.id === 'talpa') P.mappa.visto.fill(1); }
@@ -281,6 +295,7 @@ export function applica(P, o) {
   const fam = ['dono', 'livello', 'cimelio', 'mano', 'incanto'].includes(o.k) ? famiglie(o.k, o.id).filter(f => FORME[f] && !FORME[f].di) : []; if (fam.length) P.ultimaFam = fam; // su cosa stai insistendo
   trasforma(P); aggancia(P);
 }
+export const riaggancia = P => aggancia(P);
 export const VAL_SALTO = 12; // monete se rinunci a un premio
 export function bevi(P, b) {
   if (P.fiasca.n <= 0 || P.hp >= P.hpMax || b?.contra('tappo')) return 0;

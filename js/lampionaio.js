@@ -81,6 +81,17 @@ export const ARMI_L = {
     },
     h: { inizioTurno(b) { if (b.mod('ringhiera') && b.g.piolo) b.dai(2 * b.g.piolo); } },
   },
+  barattolo: {
+    di: 'lampionaio', tipo: 'lumi', lumi: 1, r: 3, n: 'Barattolo di lucciole', proc: 0.9, pc: 0.6, stile: 'I buchi nel coperchio li ha fatti lui. Troppo grandi.', max: b => b?.mod?.('miele9') ? 9 : 6, ini(b) { b.g.lucc = b.mod('buchi9') ? 3 : 1; },
+    h: { fineTurno(b) { const n = b.g.lucc || 0; for (let k = 0; k < n && !b.fine; k++) { const j = b.aCaso(); if (j < 0) break; b.colpisci(j, b.a(1.2) + (b.mod('notte9') ? 1 : 0), { f: 'dono', k: 'lucciola' }); } } },
+    colpo: { n: 'Liberane una', uno: 1, c: 1, m: (b, i) => ({ d: b.stima(i, b.a(6), 'colpo'), gl: gl(b), s: `lucciole ${Math.min(ARMI_L.barattolo.max(b), (b.g.lucc || 0) + 1)}` }), t: b => `${A(b, 6)} danni, e una lucciola in più in giro, fino a ${ARMI_L.barattolo.max(b)}. A fine turno ognuna punge un nemico a caso: ${A(b, 1.2)} danni, che la luce fa crescere. ${FA(b)}`, usa(b, i) { b.colpisci(i, b.a(6), C); if (b.inEco) return; punta(b, i); b.g.lucc = Math.min(ARMI_L.barattolo.max(b), (b.g.lucc || 0) + 1); } },
+    tecnica: { n: 'Togli il coperchio', c: b => b.mod('fiato4') ? 0 : 1, unaVolta: true, puo: b => (b.g.lucc || 0) > 0, m: b => ({ d: b.stima(b.ok(b.tg), b.a(3) * (b.g.lucc || 0), 'tecnica'), tutti: 1, gl: ['acceso'] }), t: b => `Escono tutte: i nemici vanno alla luce, poi prendono ${A(b, 3)} danni a testa per ogni lucciola. Ne torna indietro ${b?.mod('coperchio9') ? 'tre quarti' : 'metà'}.`, usa(b) { const n = b.inEco ? 2 : b.g.lucc || 0; if (!b.inEco) for (const i of b.vivi()) metti(b, i, 'acceso'); b.tutti(b.a(3) * n, T); if (!b.inEco) b.g.lucc = Math.ceil(n * (b.mod('coperchio9') ? 0.75 : 0.5)); } },
+    tecnica2: { n: 'Lasciale dormire', c: 1, unaVolta: true, m: b => ({ g: b.a(3) + b.a(1.5) * (b.g.lucc || 0), gl: ['ombra'] }), t: b => `Copri il barattolo: ${A(b, 3)} Guardia, più ${A(b, 1.5)} per ogni lucciola, e tutti i nemici vanno in ombra.`, usa(b) { b.dai(b.a(3) + b.a(1.5) * (b.g.lucc || 0)); if (!b.inEco) for (const i of b.vivi()) metti(b, i, 'ombra'); } },
+    mod: {
+      buchi9: { n: 'Buchi nel coperchio', t: 'Cominci ogni scontro con 3 lucciole.' }, miele9: { n: 'Un dito di miele', t: 'Le lucciole possono arrivare a 9.' },
+      notte9: { n: 'Notte d\'estate', t: 'Ogni lucciola punge per 1 danno in più.' }, coperchio9: { t1: 1, n: 'Coperchio a molla', t: 'Dopo Togli il coperchio ne tornano indietro tre quarti.' },
+    },
+  },
   lampione: {
     di: 'lampionaio', tipo: 'lumi', lumi: 1, r: 3, n: 'L\'ultimo lampione', proc: 1, pc: 0.8, stile: 'Ne accendi uno, poi un altro. A metà via non sono più loro a guardare te.', ini(b) { b.g.via = b.mod('alba') ? 3 : 0; },
     colpo: { n: 'Palo di ghisa', uno: 1, c: 1, d: b => b.a(6) + b.a(1) * (b.g.via || 0), m: (b, i) => ({ d: b.stima(i, ARMI_L.lampione.colpo.d(b), 'colpo'), gl: gl(b), s: `via ${b.g.via || 0} su ${via(b)}` }), t: b => `${A(b, 6)} danni, più ${A(b, 1)} per ogni lampione della via. Ogni volta che un nemico va alla luce la via si allunga di un lampione, fino a ${via(b)}. ${FA(b)}`, usa(b, i) { b.colpisci(i, this.d(b), C); if (!b.inEco) punta(b, i); } },

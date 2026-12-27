@@ -23,6 +23,7 @@ import { quantaLuce, inOmbra, abituato, CANDELE } from './lampionaio.js';
 import { TIENE, usaCombo, elemento } from './maestria.js';
 import { riprova, rimedia } from './custode.js';
 import { vale, valeC, cresce, pieno, soffio } from './insieme.js';
+import { calcola } from './car.js';
 
 const MULT_RARO = [0, 1, 2];
 export function valore(dono, P, n) { // con P: quanto vale addosso a lui, con le cose di quella famiglia che ha (o con n)
@@ -46,7 +47,7 @@ export function aggancia(P) {
   for (const c of P.cimeli) metti(CIMELI[c], CIMELI[c].v ? valeC(CIMELI[c], P) : 0, c);
   for (const f of P.forme || []) { metti(FORME[f], 0, 'forma_' + f); if (cresce(f) && pieno(P, f)) metti(cresce(f), 0, 'poi_' + f); }
   for (const id in P.suoi || {}) metti(SCAFFALI[P.chi]?.[id], P.suoi[id], 'scaffale_' + id); // quello che ha comprato per sé in dispensa
-  if (P.ruolo) metti(RUOLI[P.ruolo], grado(P), 'ruolo');
+  if (P.ruolo) metti(RUOLI[P.ruolo], grado(P), 'ruolo'); for (const g of calcola(P)) metti(g, 0, 'gradino'); // quello che la caratteristica aggiunge alla Tecnica
   for (const id of [...(P.innesti || []), ...(P.presta || [])]) { const D = PEZZI[id]; if (D?.h) for (const k in D.h) (h[k] ||= []).push({ id: 'pz_' + id, v: 0, fn: (b, v, n, ...a) => { if (b.g?.spenti?.includes(id)) return n; const q = b.ev?.length, r = D.h[k](b, v, n, ...a); if (b.f && (b.ev && b.ev.length > q || b.f.att && r !== undefined && r !== n) && !b.f['in_' + id]) { b.f['in_' + id] = 1; b.f.scatti = (b.f.scatti || 0) + 1; } return r; } }); } // un innesto che fa qualcosa, in questo turno ha lavorato
   Object.defineProperty(P, '_h', { value: h, writable: true, enumerable: false, configurable: true });
   return h;
@@ -134,7 +135,7 @@ export class Scontro {
   verso(a, i = this.tg) { const q = this.contro && this.contra('mezzo'); return this.ok(q && this.mirata(a) ? this.foes.findIndex(x => x.uid === q.u) : i); } // dove va davvero una mossa mirata
   mod(id) { return this.P.arma.mod.includes(id); }
   pc(v) { return Math.max(1, Math.round(v * (ARMI[this.P.arma.id].pc ?? 1))); } // bonus fissi, a misura di arma
-  a(n) { return Math.round(n * (1 + 0.25 * (this.P.arma.lv || 0)) * (this.ka || 1)); }   // numeri dell'arma
+  a(n) { return Math.round(n * (1 + 0.25 * (this.P.arma.lv || 0)) * (this.ka || 1) * (this.P._car?.k || 1)); }   // numeri dell'arma: livello, taratura, caratteristica
   m(n) { return Math.round(n * (1 + 0.35 * (this.P.mano?.lv || 0))); }   // numeri della mancina
   c(n) { return Math.round(n * (1 + 0.35 * (this.P.incanto?.lv || 0))); } // numeri dell'incanto
   proc(v) { return Math.max(1, Math.round(v * (ARMI[this.P.arma.id].proc || 1))); }
@@ -404,7 +405,7 @@ export class Scontro {
     d.paga?.(this);
     if (a === 'colpo') { this.f.colpi = (this.f.colpi || 0) + 1; this.g.colpi++; }
     this.f.costo = c; this.f['n_' + a] = (this.f['n_' + a] || 0) + 1;
-    this.f.att = a; const nu = this.ver?.[a] || 0; if (nu > 1) { this.f.ver = valeV(nu); this.f.nuova = 1; } if (this.vento && tira(this)) { this.f.volato = {}; this.f.vola = 1; } this.esegui(a, i); this.f.att = null; this.f.rossa = 0; this.f.ver = 0; if (nu > 1) { usata(this, a); for (const e of this.foes.slice()) if (e.hp > 0 && !this.fine) NEMICI[e.id].novita?.(this, e, nu); }
+    this.f.att = a; const nu = this.ver?.[a] || 0; if (nu > 1) { this.f.ver = valeV(nu); this.f.nuova = 1; } if (this.vento && tira(this)) { this.f.volato = {}; this.f.vola = 1; } this.chiama('prima', a, i); this.esegui(a, i); this.f.att = null; this.f.rossa = 0; this.f.ver = 0; if (nu > 1) { usata(this, a); for (const e of this.foes.slice()) if (e.hp > 0 && !this.fine) NEMICI[e.id].novita?.(this, e, nu); }
     if (a === 'incanto') this.inc = Math.max(1, this.modifica('ricarica', INCANTI[this.P.incanto.id].ric));
     if (a === 'mano' && MANI[this.P.mano.id].ric) this.g.manoRic = MANI[this.P.mano.id].ric;
     this.f.azioni = (this.f.azioni || 0) + 1; this.g.azioni++; if (this.f.vola) raffica(this, i); if (this.bilancia && !this.fine) pende(this, a);
@@ -593,7 +594,7 @@ export class Scontro {
   // ---------- copia veloce, per le prove automatiche e le anteprime ----------
   copia() {
     const P2 = Object.assign({}, this.P); P2.fatti = null; P2.R = { s: this.P.R.s }; P2.stat = Object.assign({}, this.P.stat);
-    Object.defineProperty(P2, '_h', { value: this.P._h, writable: true, enumerable: false, configurable: true });
+    Object.defineProperty(P2, '_h', { value: this.P._h, writable: true, enumerable: false, configurable: true }); if (this.P._car) Object.defineProperty(P2, '_car', { value: this.P._car, writable: true, enumerable: false, configurable: true });
     const b = new Scontro(P2, {});
     b.ev = null;
     for (const k in this) {

@@ -4,6 +4,7 @@ import { DONI } from './spiriti.js';
 import { quale } from './forme.js';
 import { caso, uno, mescola } from './caso.js';
 import { REGOLE } from './regole.js';
+import { quanto, base, acceso } from './car.js';
 
 export const DOTI = {
   for: { n: 'Forza', col: '#ff8a5c' }, des: { n: 'Destrezza', col: '#b9e06a' }, cos: { n: 'Costituzione', col: '#ff7a8a' },
@@ -11,13 +12,14 @@ export const DOTI = {
 };
 const RARE = ['for', 'sag', 'car', 'des', 'int', 'cos'], memo = {}; // a parità vince quella che hanno in meno
 export const doti = chi => memo[chi] ||= RARE.map(k => [k, (PERSONAGGI[chi] || PERSONAGGI.garzone).car[k]]).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
-export const forte = (P, k) => doti(P.chi || 'garzone').includes(k);
+const sue = P => { const l = doti(P.chi || 'garzone'); return acceso(P) ? [...l, ...RARE.filter(k => !l.includes(k) && quanto(P, k) >= 16)].sort((a, b) => quanto(P, b) - quanto(P, a)) : l; }; // i due punti forti, più quelli che ti sei costruito
+export const forte = (P, k) => sue(P).includes(k);
 
 // Essere portati per una cosa non vuol dire che riesca sempre: più alta è la caratteristica, più spesso va bene
-export const valore = (P, k) => (PERSONAGGI[P.chi] || PERSONAGGI.garzone).car[k];
-export const riesce = (P, k) => { const X = REGOLE.prove; return Math.round(Math.max(X.min, Math.min(X.max, X.base + (valore(P, k) - 10) * X.punto + (P.liv || 1) * X.livello))); }; // su cento
+export const valore = (P, k) => quanto(P, k);
+export const riesce = (P, k) => { const X = REGOLE.prove; return Math.round(Math.max(X.min, Math.min(X.max, X.base + (base(P, k) - 10) * X.punto + (quanto(P, k) - base(P, k)) * X.piu + (P.liv || 1) * X.livello))); }; // su cento
 export const tenta = (P, k, R = P.Rb) => caso(R) * 100 < riesce(P, k);
-export const migliore = (P, l) => { for (const k of doti(P.chi || 'garzone')) { const x = l.find(o => o.car === k); if (x) return x; } return null; }; // una scelta sola: quella che ti viene meglio
+export const migliore = (P, l) => { for (const k of sue(P)) { const x = l.find(o => o.car === k); if (x) return x; } return null; }; // una scelta sola: quella che ti viene meglio
 const PERDE = { // quando va male, a seconda di cosa hai provato
   for: P => `Ti si blocca la schiena a metà strada. Resti piegato un minuto buono, a guardarti le scarpe: −${male(P, Math.ceil(P.hpMax * 0.12))} punti vita.`,
   des: P => { const n = Math.min(P.oro, 18), v = male(P, Math.ceil(P.hpMax * 0.07)); P.oro -= n; return `Una mano perfetta, l'altra no. Fai cadere tutto, dita comprese: −${v} punti vita${n ? `, e ${n} monete rotolano via` : ''}.`; },

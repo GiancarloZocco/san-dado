@@ -124,6 +124,17 @@ export const ARMI_Q = {
     },
     h: { sbatte(b, v, i) { if (b.mod('ruggine5') && b.foes[i].hp > 0) b.stato(i, 'crepa', 2); }, inizioTurno(b) { const n = b.mod('braccio5') ? totChiuse(b) : 0; if (n) b.dai(2 * n); } },
   },
+  batacchio: {
+    di: 'custode', tipo: 'chiavi', r: 3, n: 'Il batacchio col leone', proc: 1, pc: 0.8, stile: 'Stava su un portone che non c\'è più. Il leone, però, è rimasto di guardia.', max: b => b?.mod?.('catena9') ? 9 : 6, ini(b) { b.g.toc = 0; },
+    colpo: { n: 'Bussa forte', uno: 1, c: 1, m: (b, i) => ({ d: b.stima(i, b.a(9), 'colpo') + (((b.g.toc || 0) + 1) % (b.mod('fame9') ? 2 : 3) ? 0 : b.stima(i, b.a(18), 'colpo')), s: `toc ${(b.g.toc || 0) + 1}` }), t: b => `${A(b, 9)} danni, e un toc. Ogni ${b?.mod('fame9') ? 'due' : 'tre'} il leone si sveglia e morde: altri ${A(b, 18)} danni e Debole 1. ${SPIEGA(b)}`, usa(b, i) { b.colpisci(i, b.a(9), C); if (b.inEco) return; b.g.toc = (b.g.toc || 0) + 1; if (b.g.toc % (b.mod('fame9') ? 2 : 3) || b.fine) return; const j = b.ok(i); b.colpisci(j, b.a(18), C); if (!b.fine && b.foes[j].hp > 0) b.stato(j, 'debole', 1); } },
+    tecnica: { n: 'Aprite!', uno: 1, c: b => b.mod('fiato5') ? 0 : 1, unaVolta: true, puo: b => (b.g.toc || 0) > 0, d: b => b.a(12) + b.a(10) * Math.min(ARMI_Q.batacchio.max(b), b.g.toc || 0), m: (b, i) => ({ d: b.stima(i, ARMI_Q.batacchio.tecnica.d(b), 'tecnica'), gl: ['serra'], s: 'metà agli altri' }), t: b => `Tutti i toc insieme sul nemico scelto: ${A(b, 12)} danni, più ${A(b, 10)} per ogni toc, fino a ${ARMI_Q.batacchio.max(b)}. Gli altri ne prendono metà, e tutti un giro di chiave. Poi si ricomincia a bussare.`, usa(b, i) { const n = this.d(b); if (!b.inEco) b.g.toc = 0; b.colpisci(i, n, T); for (const j of b.vivi()) if (j !== i && !b.fine) b.colpisci(j, Math.round(n / 2), T); if (!b.inEco) for (const j of b.vivi()) gira(b, j); } },
+    tecnica2: { n: 'Attenti al leone', c: 1, unaVolta: true, m: b => ({ g: b.a(5) + b.a(1.5) * Math.min(6, b.g.toc || 0), s: 'chi ti tocca viene morso' }), t: b => `${A(b, 5)} Guardia, più ${A(b, 1.5)} per ogni toc. Fino al prossimo turno, chi ti attacca viene morso: ${A(b, 8)} danni.`, usa(b) { b.dai(b.a(5) + b.a(1.5) * Math.min(6, b.g.toc || 0)); b.f.cane = 1; } },
+    mod: {
+      fame9: { n: 'Leone a digiuno', t: 'Il leone morde ogni due toc.' }, catena9: { n: 'Catena più lunga', t: 'Aprite! conta fino a 9 toc.' },
+      ringhio9: { n: 'Ringhio', t: 'Ogni morso ti dà 5 Guardia.' }, fiato5: { t1: 1, n: 'Mano pesante', t: 'Aprite! è gratis.' },
+    },
+    h: { ferito(b, v, r, g, i) { if (b.f.cane && i >= 0 && b.foes[i]?.hp > 0) b.colpisci(i, b.a(8), D); }, colpo(b) { if (b.mod('ringhio9') && !b.inEco && b.g.toc && b.g.toc % (b.mod('fame9') ? 2 : 3) === 0) b.dai(5); } },
+  },
   ultimachiave: {
     di: 'custode', tipo: 'chiavi', r: 3, n: 'La chiave della cantina', proc: 1, pc: 0.8, stile: 'Ogni serratura che scatta è una porta in più nel corridoio. Poi le apri tutte.', ini(b) { b.g.porte = b.mod('socchiusa') ? 5 : 2; },
     colpo: { n: 'Toc toc', uno: 1, c: 1, d: b => b.a(7) + b.a(1) * (b.g.porte || 0), m: (b, i) => ({ d: b.stima(i, ARMI_Q.ultimachiave.colpo.d(b), 'colpo') }), t: b => `${A(b, 7)} danni, più ${A(b, 1)} per ogni porta del corridoio. Si comincia da 2. Chiudere una mossa ne aggiunge due, una testata una, fino a ${corridoio(b)}. ${SPIEGA(b)} Con questa in tasca, in ogni forziere c'è un cimelio.`, usa(b, i) { b.colpisci(i, this.d(b), C); } },

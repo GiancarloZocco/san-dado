@@ -30,8 +30,8 @@ function lavora(b, i, o, k = 1) { // usa il prossimo attrezzo e lo rimette in fo
 }
 const presente = b => new Set((b?.P?.doni || []).flatMap(d => DONI[d.id].duo || [DONI[d.id].sp])).size;
 const applausi = (b, n) => { b.g.plausi = Math.max(0, Math.min(b.mod('fuori') ? 12 : 8, (b.g.plausi || 0) + n)); };
-const tuttaNana = b => { for (const k of ['graffia', 'ruba', 'fusa']) if (!b.fine) nanaFa(b, k); };
-function inforna(b, i) { // un reagente nell'athanor: al terzo la ricetta parte da sola
+export const tuttaNana = b => { for (const k of ['graffia', 'ruba', 'fusa']) if (!b.fine) nanaFa(b, k); };
+export function inforna(b, i) { // un reagente nell'athanor: al terzo la ricetta parte da sola
   if (b.fine) return; versa(b); if (b.g.bec.length < 3 || b.fine) return; const k = b.g.bec; b.g.bec = ''; if (b.mod('soffietto')) b.g.forte = (b.g.forte || 1) * 1.25;
   b.g.infornate = (b.g.infornate || 0) + 1; const f = b.g.forte || 1; lancia(b, b.ok(i), { k, vera: 1 }); if (b.mod('lento') && b.g.infornate % 3 === 0 && !b.fine) { b.g.forte = f; lancia(b, b.ok(i), { k }); b.g.forte = 1; } if (b.mod('cenere') && !b.fine) b.dai(b.a(4));
 }
@@ -114,6 +114,16 @@ export const SUE = {
       svegli: { n: 'Tutti svegli', t: 'Con il Turno di notte i garzoni fanno il doppio dei danni.' },
       ciliegio: { n: 'Manico di ciliegio', t: 'Il Turno di notte fa +4 danni.' },
       memoria: { n: 'Buona memoria', t: 'Ogni Turno di notte ti dà 1 Guardia per ogni garzone.' },
+    },
+  },
+  caratello: {
+    di: 'garzone', tipo: 'servizio', r: 3, n: 'Il caratello', proc: 1, pc: 0.9, stile: 'Una botte piccola piccola. Quello che c\'è dentro è più vecchio dell\'oste.', max: b => b?.mod?.('cerchi9') ? 11 : 8, ini(b) { b.g.litri = 2; },
+    colpo: { n: 'Fallo rotolare', uno: 1, c: 1, d: b => b.a(5) + b.a(1) * (b.g.litri || 0), m: (b, i) => ({ d: b.stima(i, SUE.caratello.colpo.d(b), 'colpo'), g: b.mod('doghe9') ? 3 : 0, s: `${b.g.litri || 0} litri` }), t: b => `${A(b, 5)} danni, più ${A(b, 1)} per ogni litro che c'è dentro. A ogni giro ne raccoglie un altro dal pavimento, fino a ${SUE.caratello.max(b)}. Meglio non chiedere.`, usa(b, i) { b.colpisci(i, this.d(b), C); if (b.mod('doghe9')) b.dai(3); if (!b.inEco) { b.g.litri = Math.min(SUE.caratello.max(b), (b.g.litri || 0) + 1); b.evento({ t: 'litri', n: b.g.litri }); } } },
+    tecnica: { n: 'Togli il tappo', c: 1, unaVolta: true, puo: b => (b.g.litri || 0) > 0, m: b => ({ d: b.stima(b.ok(b.tg), b.a(3.4) * (b.g.litri || 0), 'tecnica'), tutti: 1, s: `cura ${Math.ceil((b.g.litri || 0) / 2)}` }), t: b => `Esce tutto in una volta: ${A(b, 3.4)} danni a tutti per ogni litro, e Bagnato 1. Tu ne bevi un po': ti curi di 1 ogni due litri.`, usa(b) { const n = b.inEco ? 2 : b.g.litri; if (!b.inEco) { b.g.litri = b.mod('riserva9') ? 3 : 0; b.evento({ t: 'litri', n: b.g.litri }); } b.statoTutti('bagnato', 1); if (b.mod('spina9')) b.statoTutti('debole', 1); b.tutti(b.a(3.4) * n, T); b.cura(Math.ceil(n / 2)); } },
+    tecnica2: { n: 'Dietro la botte', c: 1, unaVolta: true, m: b => ({ g: b.a(3) + b.a(1.8) * (b.g.litri || 0) }), t: b => `Ti ci metti dietro: ${A(b, 3)} Guardia, più ${A(b, 1.8)} per ogni litro. Quello che c'è dentro resta dentro.`, usa(b) { b.dai(b.a(3) + b.a(1.8) * (b.g.litri || 0)); } },
+    mod: {
+      doghe9: { n: 'Doghe di rovere', t: 'Ogni volta che rotola ti dà 3 Guardia.' }, spina9: { t1: 1, n: 'Spina larga', t: 'Togli il tappo dà anche Debole 1 a tutti.' },
+      riserva9: { t1: 1, n: 'Fondo di riserva', t: 'Dopo Togli il tappo restano 3 litri.' }, cerchi9: { n: 'Cerchi nuovi', t: 'Tiene fino a 11 litri.' },
     },
   },
   // ---- solo della Primadonna ----

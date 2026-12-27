@@ -18,7 +18,7 @@ export function mestieri(T) { // T: gli attrezzi della pagina
   const Q = {
     scegli(pr) { // l'ascensione: tre ruoli, uno per sempre (fino alla fine della discesa)
       const P = S.P; if (!pr.visto) { pr.visto = 1; suono.fx('livello'); setTimeout(() => suono.fx('premione'), 160); vibra(60); }
-      foglio(`<div class="spazio"></div><div class="testa salito grande">${volto(P.chi || 'garzone', 1.35)}<div><p class="ora">Livello ${pr.liv}</p><h2>Ascensione</h2><p>Scegli cosa diventare. Vale fino alla fine della discesa.</p></div></div>
+      foglio(`<div class="spazio"></div><div class="testa salito grande">${volto(P.chi || 'garzone', 1.35, P)}<div><p class="ora">Livello ${pr.liv}</p><h2>Ascensione</h2><p>Scegli cosa diventare. Vale fino alla fine della discesa.</p></div></div>
       <div class="ruoli">${pr.opz.map((o, i) => { const R = RUOLI[o.id]; return `<button class="ruolo" style="--f:${R.col}" data-a="prendi:${i}"><span class="i">${ico('r_' + o.id, 64)}</span><b>${esc(R.n)}</b><small>${vinte(o.id)}</small><em>${esc(R.d)}</em><p>${colora(R.breve || R.t(1))}</p><span class="da">Da adesso puoi trovare</span>${trovi(o.id)}</button>`; }).join('')}</div>${(S.M.consigli.ascesa || 0) < 2 ? '<p class="nota">Gli oggetti solo del tuo personaggio escono da qui in poi, e solo quelli giusti per il ruolo che scegli. Prima ci arrivi, più ne trovi.</p>' : ''}<div class="spazio"></div>`, { pr }); S.M.consigli.ascesa = (S.M.consigli.ascesa || 0) + 1;
     },
     diventa(id, poi) { // com'è adesso

@@ -136,4 +136,4 @@ export const DONI = {
 Object.assign(DONI, DONI_M);
 for (const k in DONI) { const t = DONI[k].t; DONI[k].t = v => uno(t(v)); } // «1 danno», non «1 danni»
 for (const k in DONI) DONI[k].id = k;
-export const RARITA = ['Comune', 'Raro', 'Epico', 'Leggendario'];
+export const RARITA = ['Comune', 'Raro', 'Epico', 'Leggendario', 'Mitico'];

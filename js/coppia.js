@@ -166,6 +166,28 @@ export const ARMI_K = {
     },
   },
   // ---- L'Astrologo ----
+  tavolino: {
+    di: 'cartomante', tipo: 'carte', carte: 1, r: 3, n: 'Il tavolino che balla', proc: 0.8, pc: 0.6, stile: 'Tre gambe, nessuna uguale. Se bussa due volte, è un no.', max: b => b?.mod?.('ospite9') ? 9 : 6, ini(b) { b.g.bussi = b.mod('gamba9') ? 3 : 1; },
+    h: { fineTurno(b) { const n = b.g.bussi || 0; for (let k = 0; k < n && !b.fine; k++) { const j = b.aCaso(); if (j < 0) break; b.colpisci(j, b.a(2.2), { f: 'dono', k: 'busso' }); if (b.mod('candela9') && !b.fine && b.foes[j].hp > 0) b.stato(j, 'brucia', 1); } if (n && b.mod('tovaglia9')) b.dai(n); } },
+    colpo: { n: 'Un colpo per il sì', uno: 1, c: 1, m: (b, i) => ({ d: b.stima(i, b.a(7), 'colpo'), gl: gl(b), s: fara(b, i) || `bussa ${Math.min(ARMI_K.tavolino.max(b), (b.g.bussi || 0) + 1)}` }), t: b => `Il nemico scelto si tiene la prossima carta e prende ${A(b, 7)} danni. E il tavolino impara a bussare una volta in più, fino a ${ARMI_K.tavolino.max(b)}: a fine turno bussa da solo, ${A(b, 2.2)} danni a colpo, a caso.`, usa(b, i) { if (!b.inEco) { cala(b, i); b.g.bussi = Math.min(ARMI_K.tavolino.max(b), (b.g.bussi || 0) + 1); } if (!b.fine) b.colpisci(b.ok(i), b.a(7), C); } },
+    tecnica: { n: 'Se ci sei, batti un colpo', uno: 1, c: 1, unaVolta: true, puo: b => (b.g.bussi || 0) > 0, m: (b, i) => ({ d: b.stima(i, b.a(4.5), 'tecnica'), x: b.g.bussi || 1 }), t: b => `Qualcuno c'è. Bussa tutto addosso al nemico scelto: ${A(b, 4.5)} danni per ogni volta che sa bussare. Poi ne dimentica metà.`, usa(b, i) { const n = b.inEco ? 2 : b.g.bussi || 0; for (let k = 0; k < n && !b.fine; k++) b.colpisci(b.ok(i), b.a(4.5), T); if (!b.inEco) b.g.bussi = Math.ceil(n / 2); } },
+    tecnica2: { n: 'Catena di mani', c: 1, unaVolta: true, m: b => ({ g: b.a(3) + b.a(1.5) * (b.g.bussi || 0), gl: gl(b), s: 'una carta a testa' }), t: b => `Tutti si danno la mano: ogni nemico pesca una carta, e tu prendi ${A(b, 3)} Guardia più ${A(b, 1.5)} per ogni volta che il tavolino sa bussare.`, usa(b) { if (!b.inEco) for (const j of b.vivi()) if (!b.fine) cala(b, j); b.dai(b.a(3) + b.a(1.5) * (b.g.bussi || 0)); } },
+    mod: {
+      gamba9: { n: 'Quarta gamba', t: 'Comincia ogni scontro che sa già bussare 3 volte.' }, candela9: { n: 'Candela accesa', t: 'Ogni volta che bussa a fine turno dà Brucia 1.' },
+      tovaglia9: { n: 'Tovaglia lunga', t: 'Quando bussa a fine turno prendi 1 Guardia a colpo.' }, ospite9: { n: 'Un ospite in più', t: 'Può imparare a bussare fino a 9 volte.' },
+    },
+  },
+  pezzoluna: {
+    di: 'astrologo', tipo: 'astri', r: 3, n: 'Un pezzo di luna', proc: 1, pc: 0.8, stile: 'Si è staccato una notte che guardava solo lui. Torna sempre, come la marea.', ini(b) { b.g.marea = b.mod('bandierina9') ? 3 : 0; },
+    h: { fineTurno(b) { const n = b.f.lanci || 0; for (let k = 0; k < n && !b.fine; k++) { const j = b.aCaso(); if (j < 0) break; b.evento({ t: 'cadente', i: j }); b.colpisci(j, Math.round((b.a(3) + (b.mod('corda9') ? b.pc(3) : 0)) * crescita(b.P)), STELLA); if (b.mod('gravita9')) b.dai(2); } } },
+    colpo: { n: 'Tirala', uno: 1, c: 1, m: (b, i) => ({ d: b.stima(i, b.a(8), 'colpo'), gl: ['luna2'], s: `poi torna: ${Math.round((b.a(3) + (b.mod('corda9') ? b.pc(3) : 0)) * crescita(b.P))}` }), t: b => `${A(b, 8)} danni. A fine turno il pezzo di luna torna indietro, e chi trova per strada prende altri ${A(b, 3)} danni, di più per ogni stella che hai. Ogni volta che la tiri sale la marea, fino a 6.`, usa(b, i) { b.colpisci(i, b.a(8), C); if (b.inEco) return; b.f.lanci = (b.f.lanci || 0) + 1; b.g.marea = Math.min(6, (b.g.marea || 0) + 1); if (b.mod('crateri9') && b.f.lanci === 1 && !b.fine) b.stato(b.ok(i), 'crepa', 1); } },
+    tecnica: { n: 'Alta marea', c: 1, unaVolta: true, puo: b => (b.g.marea || 0) > 1, m: b => ({ d: b.stima(b.ok(b.tg), b.a(5) + b.a(3) * (b.g.marea || 0), 'tecnica'), tutti: 1, s: `marea ${b.g.marea || 0}` }), t: b => `Il mare arriva fin qui: ${A(b, 5)} danni a tutti, più ${A(b, 3)} per ogni punto di marea, e Bagnato 1. Poi la marea scende di metà. Ne servono almeno 2.`, usa(b) { const n = b.inEco ? 2 : b.g.marea; b.statoTutti('bagnato', 1); b.tutti(b.a(5) + b.a(3) * n, T); if (!b.inEco) b.g.marea = Math.floor(n / 2); } },
+    tecnica2: { n: 'La faccia nascosta', c: 1, unaVolta: true, m: b => ({ g: b.a(4) + b.a(1.5) * (b.g.marea || 0), s: 'Debole 1' }), t: b => `Ti ci metti dietro: ${A(b, 4)} Guardia, più ${A(b, 1.5)} per ogni punto di marea, e Debole 1 a tutti. La marea resta.`, usa(b) { b.dai(b.a(4) + b.a(1.5) * (b.g.marea || 0)); b.statoTutti('debole', 1); } },
+    mod: {
+      corda9: { n: 'Corda più lunga', t: 'Quando torna fa 3 danni in più, di più se l\'arma è affilata.' }, crateri9: { n: 'Pieno di crateri', t: 'Il primo lancio di ogni turno dà anche Crepa 1.' },
+      bandierina9: { n: 'Bandierina piantata', t: 'Cominci ogni scontro con la marea a 3.' }, gravita9: { n: 'Poca gravità', t: 'Ogni volta che torna prendi 2 Guardia.' },
+    },
+  },
   astrolabio: {
     di: 'astrologo', tipo: 'astri', r: 0, n: 'Astrolabio', proc: 0.9, pc: 0.7, stile: 'Ogni Colpo fa girare la luna. Quando è piena, si vede fin troppo bene.', ini(b) { b.g.luna = b.mod('ruggine') ? 1 : 0; },
     colpo: { n: 'Gira la ruota', uno: 1, c: 1, m: (b, i) => ({ d: b.stima(i, b.a(7), 'colpo'), gl: [FASI[((b.g.luna || 0) + 1) % 4][1]], s: (b.g.luna || 0) === 1 ? 'luna piena!' : '' }), t: b => `${A(b, 7)} danni, e la luna avanza di una fase: nuova, crescente, piena, calante.`, usa(b, i) { b.colpisci(i, b.a(7), C); if (!b.inEco) gira(b); } },
@@ -220,7 +242,7 @@ export const ARMI_K = {
   },
 };
 const buia = b => b?.mod('penombra') ? 7 : 5;
-function scrivi(b, i, n) { if (i < 0 || b.fine) return; b.segna(b.foes[i], 'cadente', Math.min(9, (b.foes[i].st.cadente || 0) + n)); b.chiama('scritta2', n); }
+export function scrivi(b, i, n) { if (i < 0 || b.fine) return; b.segna(b.foes[i], 'cadente', Math.min(9, (b.foes[i].st.cadente || 0) + n)); b.chiama('scritta2', n); }
 function togli(b) { for (const i of b.vivi()) { const s = inMano(b.foes[i]); if (s) b.segna(b.foes[i], s, b.mod('manica') ? 1 : 0); } }
 function scopa(b, k) { const v = b.vivi().map(i => [i, b.foes[i].st[inMano(b.foes[i])] || 0]); b.evento({ t: 'scopa' }); for (const [i, n] of v) if (n && !b.fine && b.foes[i].hp > 0) b.colpisci(i, b.a(k) * n, T); b.chiama('scopa', v.reduce((s, x) => s + x[1], 0)); if (b.inEco || b.fine) return; togli(b); b.g.segno = uno(b.P.R, S4.filter(s => s !== b.g.segno)); b.evento({ t: 'mescola', resto: [b.g.segno] }); }
 

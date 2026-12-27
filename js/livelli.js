@@ -9,6 +9,8 @@ import { RUOLI, delRuolo, trovabile } from './ruoli.js';
 import { aggancia } from './motore.js';
 import { zona, raro, candidati, cimeliDi, offriLivelli } from './partita.js';
 import { TETTO } from './maestria.js';
+import { acceso, mettiInPari } from './car.js';
+import { spintaArma } from './oste.js';
 
 export const serveExp = liv => Math.min(REGOLE.soglie.max, REGOLE.soglie.base + REGOLE.soglie.passo * (liv - 1));
 export const expDi = (P, tipo) => (REGOLE.exp[tipo] ?? REGOLE.exp.normale) + Math.round(REGOLE.exp.piano * (P.piano - 1));
@@ -20,10 +22,10 @@ export function guadagna(P, tipo) { // EXP di uno scontro. I livelli saliti aspe
 export function aggiungiExp(P, n) {
   const L = REGOLE.livello, lettera = P.cimeli.includes('gr_lettera'); let su = 0, vita = 0; P.exp = Math.round(P.exp + n);
   while (P.exp >= serveExp(P.liv)) { P.exp -= serveExp(P.liv); P.liv++; su++; P.hpMax += L.vita + (lettera ? 3 : 0); const v = Math.min(P.hpMax - P.hp, L.vita + Math.ceil(P.hpMax * (L.cura + (lettera ? 0.2 : 0))) + (lettera ? 3 : 0)); P.hp += v; vita += v; (P.daSalire ||= []).push({ liv: P.liv, v }); }
-  if (su) aggancia(P); return { exp: n, su, vita }; // il grado del ruolo cresce con il livello
+  if (su && acceso(P)) P.daDare = (P.daDare || 0) + su; if (su) aggancia(P); return { exp: n, su, vita }; // il grado del ruolo cresce con il livello
 }
 export function aLivelli(P) { // le discese cominciate prima dei livelli: ne ricevono tanti quanti ne avrebbero presi fin lì
-  P.suoi ||= {}; if (P.liv == null) { P.liv = livelloTipico(P.piano); P.exp = 0; vecchi(P); }
+  P.suoi ||= {}; if (P.liv == null) { P.liv = livelloTipico(P.piano); P.exp = 0; vecchi(P); } mettiInPari(P);
   if (tocca(P, P.liv) && !P.daSalire?.length && P.sospeso?.pr?.t !== 'ascesa') (P.daSalire ||= []).push({ liv: P.liv, v: 0 }); // chi era già oltre sceglie il ruolo subito
 }
 function vecchi(P) { for (const g of P.mappa?.guardie || []) if (!g.fatta && g.tipo === 'normale' && ['spirito', 'equip', 'cimelio'].includes(g.premio?.t)) g.premio = { t: 'exp' };
@@ -40,15 +42,23 @@ const scegliTipo = (P, v, tranne) => { const l = v.filter(x => x[1] > 0 && x[2].
 const attrezziDi = (P, slot, va, extra) => { const T = { mano: MANI, incanto: INCANTI }[slot], ora = P[slot], z = zona(P), lv = Math.min(z + REGOLE.livello.tetto, Math.max(z, (ora?.lv ?? -1) + (extra > 1 ? 1 : 0))); return Object.keys(T).filter(id => id !== ora?.id && id !== 'coperchio' && (T[id].r || 0) <= TETTO(P) && trovabile(P, T[id], id) && va(T[id], id)).map(id => [{ k: slot, id, lv }, pregio(P, T[id].r, extra) * (delRuolo(P, id) ? REGOLE.ascesa.peso : 1) * (mira(P, famiglie(slot, id)) ? 2 : 1)]); };
 const rari = (P, l, extra) => l.map(([o, w]) => [o, w * (1 + extra * REGOLE.rarita.presto[Math.min(3, zona(P))] * 0.4 * (CIMELI[o.id].r || 0))]);
 
+// Le armi che possono uscire adesso, ognuna col suo peso, e come nasce quella scelta
+export function armeria(P, extra, liv = P.liv) {
+  const chi = P.chi || 'garzone', C = PERSONAGGI[chi], W = { ...REGOLE.classe, ...REGOLE.classe[chi] }, z = zona(P), A = P.arma, tetto = z + REGOLE.livello.tetto + (extra > 1 ? 1 : 0), lv = A.lv || 0, n = A.mod.length, mia = laMiaRoba(P, W, C);
+  const nuova = id => { const a = { k: 'arma', id, lv: Math.max(lv, Math.min(tetto, Math.max(lv, z) + 1)) }; a.mod = mescola(P.Rb, modiDi(a)).slice(0, Math.max(n, z)); return a; };
+  const armi = Object.keys(ARMI).filter(id => id !== A.id && mia(ARMI[id], id) && liv >= W.daLivello[ARMI[id].r || 0] && (lv < tetto || (ARMI[id].r || 0) > (ARMI[A.id].r || 0))).filter(id => id !== P.zaino?.id).map(id => [id, mia(ARMI[id], id) * pregio(P, ARMI[id].r, extra) * spintaArma(P, id)]);
+  return [armi, nuova];
+}
+// quanto è roba sua: prima quella del ruolo, poi quella di tutti che va bene alla classe
+const laMiaRoba = (P, W, C) => (d, id) => delRuolo(P, id) || d.di === (P.chi || 'garzone') && REGOLE.ascesa.livello > 90 ? 1 : !d.di && diClasse(P.chi || 'garzone', d) ? W.generica[C.classe ? 1 : 0] : 0;
 // 1. Della tua classe: un'arma tua di livello superiore, la tua arma che cresce, una modifica, un oggetto solo tuo o uno in sintonia con quello che stai costruendo
 export function diClasseTua(P, extra, liv = P.liv) {
   const chi = P.chi || 'garzone', C = PERSONAGGI[chi], W = { ...REGOLE.classe, ...REGOLE.classe[chi] }, z = zona(P), A = P.arma, tetto = z + REGOLE.livello.tetto + (extra > 1 ? 1 : 0), lv = A.lv || 0, n = A.mod.length;
-  const mia = (d, id) => delRuolo(P, id) || d.di === chi && REGOLE.ascesa.livello > 90 ? 1 : !d.di && diClasse(chi, d) ? W.generica[C.classe ? 1 : 0] : 0, // prima la roba del ruolo, poi quella di tutti che va bene alla classe
+  const mia = laMiaRoba(P, W, C),
     laMia = ARMI[A.id].di === chi || mia(ARMI[A.id], A.id) > 0, amiche = [famDi(P.punta), avanti(P), ...Object.entries(C.spiriti || {}).filter(x => x[1] >= 2).map(x => x[0])].filter(Boolean);
-  const nuova = id => { const a = { k: 'arma', id, lv: Math.max(lv, Math.min(tetto, Math.max(lv, z) + 1)) }; a.mod = mescola(P.Rb, modiDi(a)).slice(0, Math.max(n, z)); return a; };
-  const armi = Object.keys(ARMI).filter(id => id !== A.id && mia(ARMI[id], id) && liv >= W.daLivello[ARMI[id].r || 0] && (lv < tetto || (ARMI[id].r || 0) > (ARMI[A.id].r || 0))).map(id => [id, mia(ARMI[id], id) * pregio(P, ARMI[id].r, extra)]);
+  const [armi, nuova] = armeria(P, extra, liv);
   const t = scegliTipo(P, [
-    ['arma', W.arma * (laMia ? 1 : 1.8), armi],
+    ['arma', W.arma * (laMia ? 1 : 1.8) * (acceso(P) ? REGOLE.car.armi : 1), armi],
     ['affila', laMia && lv < tetto ? W.affila : 0, [[{ k: 'affila' }, 1]]],
     ['modifica', laMia ? W.modifica : 0, modiDi(A).filter(m => !A.mod.includes(m)).map(id => [{ k: 'modarma', id }, 1])],
     ['mancina', W.mancina, attrezziDi(P, 'mano', (d, id) => mia(d, id) > 0, extra).map(([o, w]) => [o, w * mia(MANI[o.id], o.id)])],
@@ -68,8 +78,8 @@ export function diFamiglia(P, extra) {
 export function libera(P, extra) {
   const W = REGOLE.libera, sp = quale(P, P.Rb, avanti(P)), t = scegliTipo(P, [
     ['dono', W.dono, candidati(P, sp, extra)], ['cimelio', W.cimelio, rari(P, cimeliDi(P, () => 1), extra)], ['incanto', P.incanto ? W.incanto : W.primoIncanto, attrezziDi(P, 'incanto', () => 1, extra)], ['mancina', W.mancina, attrezziDi(P, 'mano', d => diClasse(P.chi, d), extra)],
-    ['potenzia', P.doni.length > 2 ? W.potenzia : 0, offriLivelli(P, 1).map(o => [o, 1])],
-  ]); return t && { ...t[1] };
+    ['potenzia', P.doni.length > 2 ? W.potenzia : 0, offriLivelli(P, 1).map(o => [o, 1])], ['arma', acceso(P) ? REGOLE.car.libera : 0, acceso(P) ? armeria(P, extra)[0] : []],
+  ]); return t && (t[0] === 'arma' ? armeria(P, extra)[1](t[1]) : { ...t[1] });
 }
 export function offriLivello(P, n, liv) {
   const L = REGOLE.livello, extra = grande(liv) ? L.extraGrande : L.extra, out = [], metti = o => { if (o && !out.some(x => chiaveDi(x) === chiaveDi(o))) out.push(o); };

@@ -12,6 +12,7 @@ import { REAGENTI, prepara, versa, lancia, mostra, quantoScoppia, scoppia, capie
 import { RIGHE, prepara as avvia, scrivi, salta, svuota, riscrivi, esegui, mostra as prova, largo } from './codice.js';
 import { PIENA, INDOLI, indole, forza as forzaCrea, futura, dipingi, anima, agisce, rammenda, pulisci } from './tela.js';
 import { SUE, VITA, TRATTO } from './armi_sue.js';
+import { MITICHE } from './mitiche.js';
 import { MANI_K } from './coppia.js';
 import { MANI_S } from './sarta.js';
 import { MANI_L } from './lampionaio.js';
@@ -760,7 +761,7 @@ export const ARMI = {
     },
   },
 };
-Object.assign(ARMI, SUE); // le armi personali venute dopo
+Object.assign(ARMI, SUE, MITICHE); // le armi personali venute dopo, e quelle che si fondono dall'oste
 // Quanto pesano Colpo e Tecnica di ogni arma, uno contro l'altra: i numeri stanno in REGOLE.armi, e cambiano insieme danni, carte e descrizioni
 export function pesa(id, colpo = 1, tecnica = 1) {
   for (const k of ['colpo', 'tecnica', 'tecnica2']) { const D = ARMI[id]?.[k], f = k === 'colpo' ? colpo : tecnica; if (!D) continue; const o = D._o || D, N = { ...o, _o: o };

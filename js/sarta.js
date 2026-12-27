@@ -104,6 +104,16 @@ export const ARMI_S = {
     },
     h: { toppa(b, v, c) { if (b.mod('cintura') && c === 'v') b.dai(4); }, danno: (b, v, n, i, o) => o.f === 'colpo' && b.mod('scatto') && (b.f.colpi || 0) <= 1 ? n + b.pc(5) : n },
   },
+  cucitrice: {
+    di: 'sarta', tipo: 'sartoria', r: 3, n: 'La macchina a pedale', proc: 0.6, pc: 0.4, stile: 'Una volta partita non si ferma. L\'ultima sarta l\'ha lasciata accesa.', ini(b) { if (b.mod('olio9')) { cuci(b, 'r', 1); cuci(b, 'v', 1); } },
+    colpo: { n: 'A tutto pedale', uno: 1, c: 1, x: (b, poi = 0) => Math.min(6, 1 + (b.mod('spola9') ? 1 : 0) + (b.f.colpi || 0) + poi), m: (b, i) => ({ d: b.stima(i, b.a(4.6), 'colpo'), x: ARMI_S.cucitrice.colpo.x(b, 1) }), t: b => `Punti da ${A(b, 4.6)} danni, sempre più in fretta: il primo Colpo del turno ne fa ${b?.mod('spola9') ? 'tre' : 'due'}, quello dopo uno in più, fino a sei.`, usa(b, i) { for (let k = this.x(b); k > 0 && !b.fine; k--) b.colpisci(b.foes[i]?.hp > 0 ? i : b.ok(i), b.a(4.6), C); if (b.mod('ghisa9')) b.dai(3); } },
+    tecnica: { n: 'Punto pieno', uno: 1, c: b => b.mod('svelte') ? 0 : 1, unaVolta: true, m: (b, i) => ({ d: b.stima(i, b.a(6) * Math.min(tetto(b), abito(b).length + 3), 'tecnica'), s: 'tre toppe nuove' }), t: b => `Cuce da sola tre toppe, una rossa, una verde e una blu. Poi ${A(b, 6)} danni per ogni toppa che hai addosso. Il vestito resta intero.`, usa(b, i) { if (!b.inEco) for (const c of b.mod('manuale9') ? 'rvbo' : 'rvb') cuci(b, c, 1); b.colpisci(i, b.a(6) * Math.max(1, abito(b).length), T); } },
+    tecnica2: { n: 'Rammendo a macchina', c: 1, unaVolta: true, m: b => ({ g: b.a(2) * Math.min(tetto(b), abito(b).length + 2), s: 'due toppe nuove' }), t: b => `Cuce una toppa verde e una blu, poi ${A(b, 2)} Guardia per ogni toppa. Il vestito resta intero.`, usa(b) { if (!b.inEco) for (const c of 'vb') cuci(b, c, 1); b.dai(b.a(2) * Math.max(1, abito(b).length)); } },
+    mod: {
+      spola9: { n: 'Spola doppia', t: 'Ogni A tutto pedale fa un punto in più.' }, olio9: { n: 'Appena oliata', t: 'Cominci ogni scontro con due toppe già cucite.' },
+      ghisa9: { n: 'Piede di ghisa', t: 'Ogni A tutto pedale ti dà 3 Guardia.' }, manuale9: { t1: 1, n: 'Libretto d\'istruzioni', t: 'Punto pieno cuce anche una toppa d\'oro.' },
+    },
+  },
   primoballo: {
     di: 'sarta', tipo: 'sartoria', ballo: 1, r: 3, n: 'Il vestito del Primo Ballo', proc: 1, pc: 0.8, stile: 'Una toppa su tre è d\'oro. Nessuno l\'ha mai finito.',
     colpo: { n: 'Un giro di valzer', uno: 1, c: 1, d: b => b.a(7) + b.a(2) * colori(b), m: (b, i) => ({ d: b.stima(i, ARMI_S.primoballo.colpo.d(b), 'colpo') }), t: b => `${A(b, 7)} danni, più ${A(b, 2)} per ogni colore diverso che hai addosso. Con questo vestito ci stanno ${b?.mod('strascico') ? 10 : K().ballo} toppe, e una ogni tre è d'oro.`, usa(b, i) { b.colpisci(i, this.d(b), C); } },

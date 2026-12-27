@@ -1,5 +1,6 @@
 // Genera un piano: stanze e corridoi su una griglia, con guardie, forzieri, fontane e segreti.
 import { REGOLE } from './regole.js';
+import { osteScende } from './oste.js';
 import { caso, intero, uno, mescola, pesato } from './caso.js';
 import { GRUPPI, ELITE, BOSS } from './nemici.js';
 import { luogo } from './luoghi.js';
@@ -49,7 +50,7 @@ function segreto(m, p, R) { // una stanza dietro un muro finto, se c'è posto
 const coppiaDi = (P, R, zona) => { const a = P.boss?.[zona] || BOSS[zona][0]; return mescola(R, [a, uno(R, BOSS[zona].filter(x => x !== a))]); }; // in due, in fondo ce ne sono due
 const affolla = (P, R, zona, ids) => P.due && ids.length < 3 && caso(R) < (ids.length === 1 ? 1 : REGOLE.due.folla) ? [...ids, uno(R, GRUPPI[zona].filter(g => g[0].length > 1).map(g => g[0][g[0].length - 1]))] : ids; // in due i gruppi sono più grossi
 function pianoNormale(P, R, zona, dentro) {
-  const F = REGOLE.piano, cose = dentro ? ['forziere', 'mercante', pesato(R, [['fontana', 6], ['altare', 4]]), 'altare', 'altare'] : ['forziere', pesato(R, [['fontana', 5], ['altare', 5]]), 'altare', 'altare'];
+  const F = REGOLE.piano, cose = dentro ? ['forziere', 'mercante', pesato(R, [['fontana', 6], ['altare', 4]]), 'altare', 'altare'] : ['forziere', pesato(R, [['fontana', 5], ['altare', 5]]), 'altare', 'altare']; if (osteScende(P, R)) cose.splice(cose.lastIndexOf('altare'), 1, 'oste'); // prende il posto di un incontro
   const p = disegna(R, { cose: mescola(R, cose), minimo: F.minimo[dentro], tutto: F.tutto[dentro], lung: intero(R, ...F.lung), tranne: P.forma }), m = costruisci(p), usati = new Set(); P.forma = p.tipo;
   for (const e of p.a) if (e.g) { const [x, y] = e.porta, el = e.g.forziere && dentro === 1; m.guardie.push({ x, y, ids: el ? uno(R, ELITE[zona]).slice() : affolla(P, R, zona, gruppo(R, zona, dentro, usati)), tipo: el ? 'elite' : 'normale', premio: { t: el ? 'modifica' : 'exp' }, ...(e.g.forziere || e.g.extra ? { ramo: 1 } : {}) }); }
   for (const n of p.n.values()) if (n.cosa) { const [x, y] = centro(n); m.cose.push({ x, y, t: n.cosa }); }

@@ -20,6 +20,8 @@ import { REGOLE, VERSIONE } from './regole.js';
 import { RUOLI, SCAFFALI, ruoliDi, grado } from './ruoli.js';
 import { palco } from './scheda3d.js';
 import { patti } from './patti.js';
+import { acceso, carArma, metti } from './car.js';
+import { mitica, nelloZaino, FUSIONI } from './oste.js';
 import { QUI as CAMPANILE } from './campanile.js';
 import { QUI as INFERNO } from './inferno.js';
 import { QUI as PARADISO } from './paradiso.js';
@@ -34,10 +36,11 @@ export function attrezza(P, piano = 7, strada) {
   P.hpMax = 70 + z * 12; P.liv = G.livelloTipico(piano) + (z > 2 ? 3 : 0); P.exp = 0; P.arma = { id: P.arma.id, lv: z > 2 ? 6 : z + 1, mod: T.slice(0, z + 1) }; P.mano = { id: P.mano.id, lv: z }; if (!P.incanto) P.incanto = { id: 'acciarino', lv: z }; P.vite = 1; P.fiasca = { n: 1 + z, max: 1 + z }; P.ruolo = P.liv >= REGOLE.ascesa.livello ? P.ruolo || ruoliDi(P.chi)[fisso(P.chi, piano) % 3] : null; P.daSalire = []; if (P.chi === 'dottore') P.innesti = ['serie', 'ratto', 'botte', 'talpa', 'ragna'].filter(x => PEZZI[x]).slice(0, 2 + z);
   for (let k = 0; k < [3, 6, 8, 18][z]; k++) { P.piano = Math.min(piano, 1 + Math.floor(k / 2)); const l = G.offriDoni(P, quale(P, P.Rb), 3, 1).filter(o => o.k === 'dono' || o.k === 'cimelio'); if (l.length) G.applica(P, meglio(l)); }
   for (let k = 0; k < [3, 7, 12, 26][z]; k++) { const l = G.offriCimeli(P, 2).filter(o => o.k === 'cimelio'); if (l.length) G.applica(P, meglio(l)); }
+  P.punti = {}; P.daDare = acceso(P) ? P.liv - 1 : 0; while (P.daDare > 0) if (!metti(P, carArma(P))) break; // i punti sull'arma, come farebbe chi ci arriva
   P.appena = []; P.arrivati = []; P.piano = piano; P.hp = P.hpMax; P.oro = 70; P.cerca = 1; G.entraPiano(P); return P;
 }
 function tutto(M) { // nella stanza di prova è già tutto sbloccato
-  for (const T of [ARMI, MANI, INCANTI]) for (const id in T) { M.visti.armi[id] = 1; if (id !== 'coperchio') M.sblocchi[id] = 1; } for (const id in ARMI) M.maestria[id] = 1; M.mae = Object.fromEntries(Object.keys(PERSONAGGI).map(id => [id, { x: REGOLE.maestria.livelli[2] }]));
+  for (const T of [ARMI, MANI, INCANTI]) for (const id in T) { if (T[id].r > 3) continue; M.visti.armi[id] = 1; if (id !== 'coperchio') M.sblocchi[id] = 1; } for (const id in ARMI) if (!mitica(id)) M.maestria[id] = 1; M.mae = Object.fromEntries(Object.keys(PERSONAGGI).map(id => [id, { x: REGOLE.maestria.livelli[2] }]));
   if (!M.scaffali || !Object.keys(M.scaffali).length) { M.scaffali = {}; M.tappi = Math.max(M.tappi, 300); } M.ricette = Object.keys(RICETTE); for (const id in PERSONAGGI) if (id !== 'garzone') M.liberi[id] = 1; M.garzoni ||= 1; M.consigli = { ...M.consigli, passi: 1, lotta: 1 }; M.spiriti = ['brace', 'muffa', 'brina', 'bottaio', 'lampo', 'sete', 'eco', 'topo', 'pioggia', 'vento'];
 }
 export function apri(gioco, salva) {
@@ -46,14 +49,17 @@ export function apri(gioco, salva) {
   if (!salva.inProva()) { const d = salva.entraProva(); tutto(d.M); S.M = d.M; prendiPartita(d.P); S.frase = 'Qui provi quello che vuoi. La tua partita vera resta dov\'è.'; vai(); }
   const garzone = (piano, strada) => { S.P = attrezza(G.nuovaPartita(S.M, { chi: 'garzone', arma: 'falcetto', seme: fisso('garzone', piano) }), piano, strada); return S.P; };
   const davanti = ev => { // si mette a due passi da un incontro (o dalle scale), girato verso di lui
-    const P = S.P, m = P.mappa, k = m.cose.find(c => ['scale', 'porta'].includes(ev) ? c.t === ev : c.ev === ev), D = [[0, -1], [1, 0], [0, 1], [-1, 0]], libero = (x, y) => m.c[y * m.w + x] === 0 && !m.guardie.some(g => !g.fatta && g.x === x && g.y === y) && !m.cose.some(c => c.x === x && c.y === y);
+    const P = S.P, m = P.mappa, k = m.cose.find(c => ['scale', 'porta', 'oste'].includes(ev) ? c.t === ev : c.ev === ev), D = [[0, -1], [1, 0], [0, 1], [-1, 0]], libero = (x, y) => m.c[y * m.w + x] === 0 && !m.guardie.some(g => !g.fatta && g.x === x && g.y === y) && !m.cose.some(c => c.x === x && c.y === y);
     let posto = null; for (let d = 0; d < 4 && k; d++) { const x = k.x - D[d][0], y = k.y - D[d][1]; if (!libero(x, y)) continue; const x2 = x - D[d][0], y2 = y - D[d][1]; posto = libero(x2, y2) ? { x: x2, y: y2, d } : posto || { x, y, d }; }
     if (posto) P.pos = posto; entra(true);
   };
   const porta = v => { const P = S.P = attrezza(G.nuovaPartita(S.M, { seme: fisso(S.M.chi, 'porta', v) }), 5); for (const id of v === 'd' ? ['pt_corna', 'pt_calice'] : ['gr_aureola', 'gr_piuma']) G.applica(P, { k: 'cimelio', id }); P.appena = []; const q = patti(P); q[v] = 2; q.r = v === 'd' ? 95 : 0; q.b = v === 'a' ? 95 : 0; for (const g of P.mappa.guardie) g.fatta = 1; for (let k = 0; k < 40 && !G.porta(P); k++) { P.mappa.porta = null; q.r = v === 'd' ? 95 : 0; q.b = v === 'a' ? 95 : 0; } davanti('porta'); };
   const coppia = (piano, strada) => { // due attrezzati, ognuno con un po' meno roba di chi scende da solo
     const c = coppiaDi(S.M) || ['ctrlz', 'diva'], P = S.P = G.nuovaPartita(S.M, { chi: c[0], due: c[1], seme: fisso(...c, piano) }); for (const p of squadra(P)) { attrezza(p, piano, strada); const n = p.doni.length, m = p.cimeli.length; p.doni = p.doni.slice(0, Math.ceil(n * 0.6)); p.cimeli = p.cimeli.slice(0, Math.ceil(m * 0.6)); p.appena = []; aggancia(p); } P.manca = []; P.cerca = 0; G.entraPiano(P); return P; };
+  const dallOste = (P, zaino) => { const m = P.mappa, k = m.cose.find(c => c.t === 'oste') || m.cose.find(c => c.t === 'altare' || c.t === 'evento') || m.cose.find(c => c.t === 'fontana'); if (k) { k.t = 'oste'; delete k.ev; } P.oro = 260; if (zaino) nelloZaino(P, zaino); aggancia(P); davanti('oste'); };
   const SCENE = {
+    oste: ['L\'oste scende in cantina', 'Piano 5, già attrezzato, con il personaggio che hai scelto: punti da mettere, un\'arma di scorta nello zaino, e l\'oste davanti', () => { const P = S.P = attrezza(G.nuovaPartita(S.M, { seme: fisso(S.M.chi, 'oste') }), 5); P.daDare = 3; const z = G.armaNuova(P); dallOste(P, z?.id && z.id !== P.arma.id ? z : null); }],
+    mitica: ['Un\'arma mitica', 'Piano 5, con il personaggio che hai scelto: ha già le due armi giuste, una in mano e una nello zaino. L\'oste è davanti: fondile', () => { const F = Object.values(FUSIONI).find(f => f.di === S.M.chi) || FUSIONI.vivo, P = S.P = attrezza(G.nuovaPartita(S.M, { chi: F.di, arma: F.da[1], seme: fisso(F.di, 'mitica') }), 5); dallOste(P, { id: F.da[0], lv: P.arma.lv, mod: [] }); }],
     due: ['La discesa in due', 'Piano 5, già attrezzati. La coppia è quella di «Scegli chi provare»: se non ne hai scelta una, scendono Ctrl+Z e la Primadonna', () => { coppia(5, [0, 3, 1]); entra(true); }],
     doppi: ['In due contro due boss', 'Si comincia subito. Ogni volta cambiano il piano (3, 6 o 9) e i due boss', () => { const k = Math.random() * 3 | 0, P = coppia([3, 6, 9][k], [null, [0, 3 + (Math.random() * 2 | 0), 1], [0, 4, 2]][k]); const B = BOSS[luogo(P)], a = Math.random() * B.length | 0; entra(false); combatti({ ids: [B[a], B[(a + 1) % B.length]], tipo: 'boss', premio: { t: 'boss' }, x: -9, y: -9 }); }],
     rossa: ['La porta rossa', 'Piano 5, con il personaggio che hai scelto: le scale sono libere e la porta del Ragioniere è aperta. Hai già due cose sue: con la terza diventi un Povero Diavolo', () => porta('d')],
