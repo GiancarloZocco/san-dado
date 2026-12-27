@@ -1,6 +1,6 @@
 // TUTTI I NUMERI DEL BILANCIAMENTO, in un posto solo. Per ritoccare la difficoltà o i premi si cambia questo file e basta.
 // Prova una variante senza toccarlo:  cd prova/scena && node curva.mjs 60 - garzone,zolfo "exp.normale=12 livello.vita=3"
-export const VERSIONE = '27 dicembre, 13:51'; // si legge in fondo alle Impostazioni e nella stanza di prova
+export const VERSIONE = '27 dicembre, 17:34'; // si legge in fondo alle Impostazioni e nella stanza di prova
 export const REGOLE = {
   // i piani: quanti scontri ci sono per forza fino alle scale e quanti in tutto (primo e secondo piano di ogni posto), quanti prima del boss, quanto è lunga la strada (passaggi)
   piano: { minimo: [3, 4], tutto: [5, 6], primaDelBoss: 2, lung: [8, 11] },

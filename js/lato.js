@@ -178,7 +178,7 @@ export class Lato {
       const a = v.attore(e); let q, z, wM = 2.5;
       if (due) { const j = gr.indexOf(i); if (j >= 0) [q, z, wM] = (vivi.length > gr.length ? [[0.47, -1.6, 1.55], [0.84, -1.15, 1.55]] : [[0.5, -1.25, 1.9], [0.82, -0.2, 1.9]])[j] || [0.64, -1.6, 1.6]; else [q, z, wM] = [[0.64, 0.75, 0.95], [0.9, 1, 0.95]][altri++] || [0.42, 0.4, 0.9]; } // con qualcuno in mezzo i due boss stanno più indietro, e chi arriva dopo resta piccolo e davanti
       else if (capo >= 0) { if (i === capo) [q, z, wM] = [n > 1 ? 0.7 : 0.67, n > 1 ? -0.75 : -0.35, n > 1 ? 2.5 : 3.3]; else { const k = i > capo ? i - 1 : i; [q, z] = k % 2 ? [0.9, 0.75] : [0.43, 0.05]; wM = 1.3; } }
-      else [q, z, wM] = n === 1 ? [0.67, 0.1, 2.6] : n === 2 ? [[0.5, -0.75, 1.75], [0.8, 0.3, 1.75]][i] : [[0.425, -1.05, 1.4], [0.64, 0.35, 1.4], [0.87, -0.6, 1.4]][i] || [0.64, -1.8, 1.2];
+      else [q, z, wM] = n === 1 ? [0.67, 0.1, 2.6] : n === 2 ? [[0.5, -0.75, 1.75], [0.8, 0.3, 1.75]][i] : n === 4 ? [[0.4, -1, 1.25], [0.565, 0.6, 1.25], [0.735, -1, 1.25], [0.89, 0.6, 1.25]][i] : [[0.425, -1.05, 1.4], [0.64, 0.35, 1.4], [0.87, -0.6, 1.4]][i] || [0.64, -1.8, 1.2];
       const g = pronta(figuraDi(e)); a.z = z; a.px = this.xDa(q, z); let h = 1.4, w = 1; if (g) { h = g.max[1] - Math.min(0, g.min[1]); w = Math.max(g.max[0] - g.min[0], (g.max[2] - g.min[2]) * 0.7); }
       const [, yb, W0] = this.dove(a.px, 0, z), pxu = this.H / 2 * Math.abs(this.VP[5]) / W0; let k = Math.min(1.12, wM / w, (yb - this.H * 0.15) / (h * pxu)); if (NEMICI[e.id].boss) k = Math.min(1.5, wM / w, (yb - this.H * 0.15) / (h * pxu)); a.k = k; a.alto = h * k; a.alza = NEMICI[e.id].alta ? Math.max(0, 0.32 - (g ? g.min[1] * k : 0)) : g ? -g.min[1] * k : 0; a.pxu = pxu;
       const [x, y] = this.dove(a.px, 0, z); a.tx = x; a.ty = y; if (a.wx == null) { a.wx = a.px; a.wz = z; } if (!a.x) { a.x = x; a.y = y; }
@@ -190,6 +190,7 @@ export class Lato {
   posto(i) { const n = this.eroi.length, su = i === (this.ora || 0); return n < 2 ? [this.eroi[i]?.salti ? 0.2 : 0.165, 0.7] : su ? [0.225, 0.95] : [0.07, -0.85]; }
   mio(i = this.ora || 0) { const q = this.eroi[i]?.io; return q ? this.dove(q.wx ?? 0, 0.95, q.wz ?? 1) : [this.W / 2, this.H * 0.8]; }
   testa(i = this.ora || 0) { const q = this.eroi[i]?.io; return this.dove(q?.wx ?? 0, 1.85, q?.wz ?? 1); }
+  cima(i = this.ora || 0) { const E = this.eroi[i], q = E?.io; return this.dove(q?.wx ?? 0, 2.12 * (E ? this.quantoGrande(E) : 1), q?.wz ?? 1)[1]; } // sopra la testa, cappello compreso
   amicaXY() { const [q, z] = [0.355, 1.35]; return this.dove(this.xDa(q, z), 0.45, z); }
 
   // ---------- la regia ----------
