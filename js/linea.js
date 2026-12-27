@@ -63,7 +63,7 @@ async function allarga(d, z) { let b = Uint8Array.from(atob(d), c => c.charCodeA
 const FUORI = new Set('davanti presi tro fatti avvisi arrivati frase visto parla vittorie quadri scontro _tg tg ora ultimaC detto'.split(' '));
 export function riassunto(v) { // sempre nello stesso ordine, qualunque strada abbia fatto l'oggetto
   if (v === null || v === undefined || typeof v === 'function') return ''; if (typeof v === 'number') return String(Math.round(v * 1e5) / 1e5); if (typeof v !== 'object') return String(v);
-  if (typeof v.toJSON === 'function') v = v.toJSON(); if (Array.isArray(v)) return '[' + v.map(riassunto).join() + ']'; let t = '{'; for (const k of Object.keys(v).sort()) if (!FUORI.has(k)) { const q = v[k] ? riassunto(v[k]) : ''; /* zero, falso e niente sono la stessa cosa: i conti per le carte li lasciano in giro */ if (q !== '') t += k + ':' + q + ';'; } return t + '}';
+  if (typeof v.toJSON === 'function') v = v.toJSON(); if (Array.isArray(v)) return '[' + v.map(riassunto).join() + ']'; let t = '{'; for (const k of Object.keys(v).sort()) if (!FUORI.has(k)) { const q = v[k] ? riassunto(v[k]) : ''; /* zero, falso, niente e una scatola vuota sono la stessa cosa: i conti per le carte li lasciano in giro */ if (q !== '' && q !== '{}') t += k + ':' + q + ';'; } return t + '}';
 }
 const mescolato = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return h >>> 0; };
 
@@ -109,9 +109,10 @@ export function linea(T) {
     if (S.stato !== 'esplora') return false; if (nome === 'passo' || nome === 'gira') return k === guida && !comune() && Math.abs(+r[0]) === 1; if (nome === 'bevi') return !comune(); return comune() && !!tasto(scritto(a)) && !divieto(k, nome);
   }
   const conMira = (i, f) => { const D = S.b.L, t = D._tg; D._tg = i; try { return f(); } finally { D._tg = t; } };
+  let negato = null; const nega = t => { negato = { t, fino: performance.now() + 2600 }; suono.fx('no'); disegna(); setTimeout(() => disegna(), 2650); }; // a foglio aperto la riga di sotto non si vede: il no si legge sulla striscia
   function divieto(k, nome) { // di chi è la scelta aperta adesso. '' se può
     const f = S.foglio, d = S.P === sq()[k]; if (nome === 'chiudi' || nome === 'perChi' || d) return ''; if (nome === 'prendi' && S.P.sospeso?.due) return `Così la prende ${corto(S.P.chi)}. Per vedere le tue scelte tocca la tua faccia.`;
-    return f?.pr && !S.P.sospeso?.due && S.P.sospeso?.tipo === 'premio' || f?.bivio || f?.posto || nome === 'innesta' || nome === 'tavolo' || nome === 'osteFa' ? `Questa la sceglie ${corto(S.P.chi)}.` : '';
+    return f?.pr && !S.P.sospeso?.due && S.P.sospeso?.tipo === 'premio' || f?.bivio || f?.posto || el.foglio.querySelector('[data-a^="innesta"],[data-a^="tavolo"],[data-a^="osteFa"]') ? `Questa la sceglie ${corto(S.P.chi)}.` : '';
   }
   // Ogni tocco passa di qui. Se è una cosa da leggere resta su questo telefono, se cambia la partita la decide l'oste
   function smista(nome, f, a) {
@@ -126,7 +127,7 @@ export function linea(T) {
     if (nome === 'passa' || nome === 'perChi' && !comune()) return faccia(+s[0]); if (nome === 'gira' || nome === 'passo') return f(...a); if (LETTURE.has(nome)) return comune() && APRONO.has(nome) ? undefined : perMe(() => f(...a));
     if (nome === 'chiudi' && !comune()) return f(...a); if (SUE.has(nome)) return suaCosa(nome, s); if (nome === 'bevi') return S.P.fiasca.n && mio().hp < mio().hpMax ? chiedi([nome]) : undefined;
     if (!comune()) return perMe(() => f(...a)); // non c'è niente di aperto per tutti e due: è una cosa da guardare
-    const no = divieto(io, nome); if (no) return dici(no, 2600); const t = tasto(scritto([nome, ...s])); if (!t) return; if (!t.dataset.ok && (DUE_TOCCHI.has(nome) || nome === 'prendi' && preziosa(s[0]))) return f(...a); // la prima volta avvisa e basta: succede solo qui
+    const no = divieto(io, nome); if (no) return nega(no); const t = tasto(scritto([nome, ...s])); if (!t) return; if (!t.dataset.ok && (DUE_TOCCHI.has(nome) || nome === 'prendi' && preziosa(s[0]))) return f(...a); // la prima volta avvisa e basta: succede solo qui
     chiedi([nome, ...s]);
   }
   const suaCosa = (nome, s) => S.foglio?.di === 1 - io ? dici(`Lo decide ${nomeAltro()}.`, 1700, lotta()) : chiedi([nome, ...s]);
@@ -286,6 +287,7 @@ export function linea(T) {
     else if (!ST.aperta) { cl = 'male'; h = `<b>Sei senza linea, riprovo</b>${performance.now() - altroT > 5000 ? b('linSola', ruolo === 'oste' ? 'Gioco io tutti e due' : 'Vado avanti io') : ''}`; }
     else if (!altro) { cl = 'male'; h = `${f}<b>${A} non è in linea${ruolo === 'oste' ? `. Codice <em>${COD()}</em>` : ''}</b>${performance.now() - altroT > 5000 ? b('linSola', ruolo === 'oste' ? 'Muovo io' : 'Vado avanti io') : ''}`; }
     else if (bussa && ruolo === 'oste' && performance.now() - altroT > 4000) h = `<b>Un altro telefono vuole entrare</b>${b('linFai', 'Sì')}`;
+    else if (negato && performance.now() < negato.fino) { cl = 'forte'; h = `${f}<b>${esc(negato.t)}</b>`; }
     else if (vuole) { cl = 'forte'; h = vuole.k === io ? `${f}<b>Aspetti l'ok di ${A}</b>${b('linNo', 'Annulla')}` : `${f}<b>${A}: «${esc(String(vuole.d || ''))}»</b>${b('linNo', 'Aspetta')}${b('linVa', 'Va bene', 'si')}`; }
     else if (lotta()) h = `${f}<b>${pronti[1 - io] ? `${A} ha finito` : pronti[io] ? `${A} sta giocando` : `Con ${A}`}</b>`;
     else if (comune()) h = `${f}<b>${divieto(io, '') ? `Sceglie ${A}` : divieto(1 - io, '') ? 'Scegli tu' : `Decidi con ${A}`}</b>`;

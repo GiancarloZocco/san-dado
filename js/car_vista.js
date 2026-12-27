@@ -17,7 +17,7 @@ export function righeCar(P, a, tutto) {
 export function carta(P, a, o = {}) { return cartaPotere(P, { tipo: 'arma', og: a.id, rar: ARMI[a.id].r || 0, eti: o.eti || 'Arma', nome: ARMI[a.id].n + (a.lv ? ` +${a.lv}` : ''), testo: schedaArma(P, a) }, o); }
 
 export function carVista({ S, el, azioni, foglio, chiudi, ritratto, suono, vibra, G, registra, aggiorna, dici, seguito, metti3d, vista, squadra, corto, perChi, linea }) {
-  const dopo = {}, chiede = P => { const n = P ? daMettere(P) : 0; if (n < (dopo[P?.chi] || 0)) dopo[P.chi] = n; return n > (dopo[P?.chi] || 0); }; // dopo: quanti ne aveva quando ha detto «Ci penso dopo»
+  const dopo = {}, di = P => P.seme + P.chi, chiede = P => { const n = P ? daMettere(P) : 0; if (!P) return false; if (n < (dopo[di(P)] || 0)) dopo[di(P)] = n; return n > (dopo[di(P)] || 0); }; // dopo: quanti ne aveva quando ha detto «Ci penso dopo»
   const $ = q => document.querySelector(q);
   // ---------- il punto da mettere ----------
   const barra = (P, a) => { const k = carArma(P, a), v = quanto(P, k), da = Math.min(10, v), a24 = Math.max(26, v + 1), x = n => 100 * (n - da) / (a24 - da), g = gradoA(P, a); return `<div class="scala" style="--d:${DOTI[k].col}"><div class="testina">${ico(a.id, 48)}<span><b>${esc(ARMI[a.id].n)}</b></span></div>${GRADI[a.id] ? `<div class="metro"><i style="width:${x(v)}%"></i>${GRADINI.map((n, j) => `<b class="${j < g ? 'si' : ''}" style="left:${x(n)}%">${n}</b>`).join('')}</div>` : ''}</div>`; };
@@ -28,10 +28,10 @@ export function carVista({ S, el, azioni, foglio, chiudi, ritratto, suono, vibra
     foglio(`<div class="spazio"></div><h2>${due ? `${esc(corto(P.chi))}: ` : ''}${n ? n > 1 ? `${due ? '' : 'Hai '}${n} punti da mettere` : `${due ? 'u' : 'U'}n punto da mettere` : `${due ? 'l' : 'L'}e ${due ? '' : 'tue '}caratteristiche`}</h2>${primo || !n ? `<p class="nota">Ogni arma ne usa una: più è alta, più fa male. A 16, 20 e 24 la Tecnica cambia. Contano anche nelle prove.</p>` : ''}${barra(P, P.arma)}<div class="cars">${[mia, ...CAR.filter(k => k !== mia)].map(riga).join('')}</div><button class="tasto piano" data-a="puntiPoi" ${n ? '' : 'autofocus'}>${n ? 'Ci penso dopo' : 'Chiudi'}</button><div class="spazio"></div>`, { punti: 1, poi });
   }
   azioni.punto = k => {
-    const P = S.P, poi = S.foglio?.poi, g = gradoA(P); if (!S.foglio?.punti || !metti(P, k)) return; G.riaggancia(P); const su = gradoA(P) > g; suono.fx(su ? 'premione' : 'prendi'); if (su) vibra(60); registra(true);
+    const P = S.P, poi = S.foglio?.poi, g = gradoA(P); if (!S.foglio?.punti || !metti(P, k)) return; chiede(P); /* un punto in meno da ricordare: al prossimo livello si chiede di nuovo */ G.riaggancia(P); const su = gradoA(P) > g; suono.fx(su ? 'premione' : 'prendi'); if (su) vibra(60); registra(true);
     if (su) return gradino(P, () => punti(poi)); if (daMettere(P)) { const y = el.foglio.scrollTop; punti(poi); el.foglio.scrollTop = y; return; } S.foglio = null; chiudi(); aggiorna(); poi?.();
   };
-  azioni.puntiPoi = () => { const poi = S.foglio?.poi; dopo[S.P.chi] = daMettere(S.P); S.foglio = null; chiudi(); aggiorna(); poi?.(); };
+  azioni.puntiPoi = () => { const poi = S.foglio?.poi; dopo[di(S.P)] = daMettere(S.P); S.foglio = null; chiudi(); aggiorna(); poi?.(); };
   azioni.caratteristiche = () => punti(() => azioni.zaino(), 1);
   function gradino(P, poi) { // la Tecnica è cambiata: si dice una cosa sola, in grande
     const a = P.arma, k = carArma(P), j = gradoA(P) - 1; foglio(`<div class="spazio"></div><div class="forma" style="--f:${DOTI[k].col}"><p class="ora">${N(k)} ${GRADINI[j]}</p><span class="faccia">${ico(a.id, 128)}</span><p class="ora">La Tecnica cambia</p><h2>${esc(tecnicaDi(a).n)}</h2></div><div class="dett potente" style="--f:${DOTI[k].col}"><p>${colora(testoGrado(a.id, j, finto(P)))}</p></div><button class="tasto forte" data-a="gradinoOk" autofocus>Fico</button><div class="spazio"></div>`, { poi });
@@ -57,11 +57,11 @@ export function carVista({ S, el, azioni, foglio, chiudi, ritratto, suono, vibra
   }
   azioni.osteFa = q => {
     const P = S.P, k = S.foglio?.oste; if (!k) return; const vecchie = [P.arma.id, P.zaino?.id], r = !k.serviti?.includes(P.chi) && servi(P, q); if (!r) return; (k.serviti ||= []).push(P.chi); if (squadra(P).every(p => k.serviti.includes(p.chi))) k.via = 1; S.foglio = null; suono.fx(r.mitica ? 'trasforma' : 'oro'); registra(true); chiudi(); aggiorna();
-    if (r.mitica) return fusione(P, r.mitica, vecchie); if (q === 'arma') { dici(r.mod ? `Fatto. In più: ${ARMI[P.arma.id].mod[r.mod].n}.` : 'Fatto. Adesso taglia sul serio.', 3200); return seguito(); } dopo[P.chi] = 0; if (linea().insieme()) return seguito(); /* da due telefoni i punti ognuno li mette sul suo */ punti(seguito);
+    if (r.mitica) return fusione(P, r.mitica, vecchie); if (q === 'arma') { dici(r.mod ? `Fatto. In più: ${ARMI[P.arma.id].mod[r.mod].n}.` : 'Fatto. Adesso taglia sul serio.', 3200); return seguito(); } dopo[di(P)] = 0; if (linea().insieme()) return seguito(); /* da due telefoni i punti ognuno li mette sul suo */ punti(seguito);
   };
   function fusione(P, id, [a, b]) {
     const A = ARMI[id], F = FUSIONI[id]; S.M.visti.armi[id] = 1; linea().conta(P, M => { (M.mitiche ||= {})[id] = (M.mitiche[id] || 0) + 1; return []; }); registra(true); vibra(120); if (!vista.quieto) vista.velo = { c: [255, 251, 230], f: 1, t: 0, d: 700 };
     foglio(`<div class="spazio"></div><div class="forma mitica" style="--f:#7df9ff"><p class="ora due">${ico(a, 48)}<span>+</span>${ico(b, 48)}</p><div class="palco medio grande"><div class="qui"></div></div><p class="ora">Arma mitica</p><h2>${esc(A.n)}</h2><p>${esc(F.dice[1])}</p></div><div class="opz">${carta(P, P.arma, { eti: 'Mitica' })}</div><button class="tasto forte" data-a="chiudi" autofocus>Fammi provare</button><div class="spazio"></div>`, { dopo: seguito }); metti3d($('.palco .qui'), P, { quieto: vista.quieto, presenta: 1, riserva: ico(id, 128) }); setTimeout(() => suono.fx('premione'), 260);
   }
-  return { punti, posto, oste, zaino, quadro, chiede, tacca: () => { chiede(S.P); const n = S.P ? daMettere(S.P) : 0, b = $('#bZaino'); if (b) b.dataset.n = n || ''; b?.classList.toggle('punti', n > 0); } };
+  return { punti, posto, oste, zaino, quadro, chiede, tacca: () => { chiede(S.P); const io = S.P && linea().mioDi(S.P), n = io ? daMettere(io) : 0, b = $('#bZaino'); if (b) b.dataset.n = n || ''; b?.classList.toggle('punti', n > 0); } };
 }

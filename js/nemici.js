@@ -28,6 +28,7 @@ const cuoci = (b, e) => { if (e.m.cotto || e.hp <= 0) return; e.m.cotto = 1; cam
 const cambiaIdea = (b, e, k, s, fx) => { if (chiusa(e, k)) { k = riprova(b, e, k); s = fx = ''; } if (e.int === k) return; e.int = k; e.m.ult = k; b.evento({ t: 'intento', i: b.foes.indexOf(e), k, s, fx }); };
 const sparisce = (b, e) => { b.evento({ t: 'fonde', i: b.foes.indexOf(e) }); e.hp = 0; e.morto = true; if (!b.nVivi() && !b.fine) { b.fine = 'vinto'; b.evento({ t: 'vinto' }); } };
 const balla = (b, o) => { const B = b.banda; return !!B && B.f !== 2 && (B.p > 0 || (!!o?.finto && o.f === B.k)); }; // stai andando a tempo con la banda?
+const sbanda = e => { if (e.m.scarta) e.m.scarta = 0; else e.st.schiva = 1; }; // torna a schivare, ma non due turni di fila se non l'hai toccato
 const PULISCE = ['brucia', 'muffa', 'gelo', 'crepa', 'debole', 'bagnato', 'forza', 'schiva'], COLORI = ['colpo', 'tecnica', 'mano'], DETTE = { colpo: 'Colpo', tecnica: 'Tecnica', mano: 'Mancina' };
 const QUATTRO = ['colpo', 'tecnica', 'mano', 'incanto'], NOMI4 = { colpo: 'Colpo', tecnica: 'Tecnica', mano: 'Mancina', incanto: 'Incanto' };
 function frasi(b, n) { // tutte le frasi di n note che in questo turno si possono suonare davvero
@@ -44,9 +45,9 @@ export const NEMICI = {
   ratto: { n: 'Ratto di botte', z: 0, hp: [11, 14], d: 'Piccolo, unto, affamato. Raramente viene da solo.',
     mosse: { morde: { n: 'Morde', t: 'att', d: 5 }, arraffa: { n: 'Arraffa', t: 'att', d: 3, ruba: 1, fx(b) { const n = Math.min(4, b.P.oro); if (n) { b.P.oro -= n; b.evento({ t: 'oro', n: -n }); } } } },
     scegli: (b, e) => scegliNuovo(b, e, [['morde', 7], ['arraffa', 3]]) },
-  nottola: { n: 'Nottola ubriaca', z: 0, hp: [10, 12], d: 'Vola storta: il primo colpo di ogni turno va a vuoto.', alta: 1,
+  nottola: { n: 'Nottola ubriaca', z: 0, hp: [10, 12], d: 'Vola storta: il primo colpo di ogni turno va a vuoto. Quasi sempre.', alta: 1,
     nasce(b, e) { e.st.schiva = 1; },
-    mosse: { graffia: { n: 'Graffia', t: 'att', d: 3, x: 2, fx(b, e) { e.st.schiva = 1; } }, stride: { n: 'Stride', t: 'mal', d: 2, fx(b, e) { b.prendi('debole', 1); e.st.schiva = 1; } } },
+    mosse: { graffia: { n: 'Graffia', t: 'att', d: 3, x: 2, fx(b, e) { sbanda(e); } }, stride: { n: 'Stride', t: 'mal', d: 2, fx(b, e) { b.prendi('debole', 1); sbanda(e); } } },
     scegli: (b, e) => scegliNuovo(b, e, [['graffia', 7], ['stride', 3]]) },
   botte: { n: 'Botte che morde', z: 0, hp: [23, 27], d: 'Sembrava una botte. Le botti non hanno i denti.',
     nasce(b, e) { e.guardia = Math.round(6 * b.scala); },
@@ -258,9 +259,9 @@ export const NEMICI = {
     rinasce(b, e, i) { if (e.m.rifatto) return false; e.m.rifatto = 1; e.hp = Math.ceil(e.max * 0.5); e.st = {}; b.evento({ t: 'rinasce', i, hp: e.hp }); return true; },
     mosse: { ossa: { n: 'Tira ossa', t: 'att', d: 4, x: 3 }, femore: { n: 'Femorata', t: 'att', d: 12 } },
     scegli: (b, e) => scegliNuovo(b, e, [['ossa', 5], ['femore', 5]]) },
-  ombra: { n: 'Ombra', z: 2, hp: [28, 32], d: 'È la tua. Solo che adesso lavora in proprio. Schiva il primo colpo di ogni turno.',
+  ombra: { n: 'Ombra', z: 2, hp: [28, 32], d: 'È la tua. Solo che adesso lavora in proprio. Schiva il primo colpo di ogni turno, o quasi.',
     nasce(b, e) { e.st.schiva = 1; },
-    mosse: { trafigge: { n: 'Trafigge', t: 'att', d: 15, fx(b, e) { e.st.schiva = 1; } }, avvolge: { n: 'Avvolge', t: 'mal', d: 6, fx(b, e) { b.prendi('buio', 1); b.prendi('debole', 1); e.st.schiva = 1; } } },
+    mosse: { trafigge: { n: 'Trafigge', t: 'att', d: 15, fx(b, e) { sbanda(e); } }, avvolge: { n: 'Avvolge', t: 'mal', d: 6, fx(b, e) { b.prendi('buio', 1); b.prendi('debole', 1); sbanda(e); } } },
     scegli: (b, e) => scegliNuovo(b, e, [['trafigge', 6], ['avvolge', 4]]) },
   occhi: { n: "Secchio d'occhi", z: 2, hp: [32, 37], d: 'Ti guardano tutti. Tu guarda da un\'altra parte.',
     mosse: { fissa: { n: 'Ti fissa', t: 'mal', d: 6, fx(b) { b.prendi('appiccico', 1); } }, lacrime: { n: 'Lacrime acide', t: 'att', d: 5, x: 3 }, sbatte: { n: 'Sbatte le palpebre', t: 'pot', g: 8, fx(b, e) { for (const x of b.foes) if (x.hp > 0) b.potenzia(x, 'forza', 2); } } },

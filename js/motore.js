@@ -151,8 +151,8 @@ export class Scontro {
     if (!e || e.hp <= 0 || this.fine) return 0;
     const dir = DIRETTI[o.f] === 1, d0 = NEMICI[e.id]; if (this.ver && o.f !== 'stato') e.m.tocco = this.turno;
     if (o.f !== 'stato' && e.st.schiva > 0 && !o.sicuro) {
-      e.st.schiva--; this.evento({ t: 'manca', i }); return 0;
-    }
+      e.st.schiva--; e.m.scarta = 1; this.evento({ t: 'manca', i }); return 0;
+    } if (o.f !== 'stato') e.m.scarta = 0; // chi ha schivato e non ha preso nient'altro non ci riesce due turni di fila: se no, con un colpo solo a turno, non si finiva mai
     let d = n, crit = false;
     if (dir) {
       d += this.st.forza || 0;
