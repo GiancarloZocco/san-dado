@@ -23,7 +23,7 @@ export const carteIn = b => b.vivi().reduce((n, i) => n + (inMano(b.foes[i]) ? b
 const riempi = b => { while ((b.g.mazzo || '').length < 5) b.g.mazzo = (b.g.mazzo || '') + mescola(b.P.R, ['c', 'd', 's', 'b']).join(''); };
 export const prossime = b => [...(b.g.mazzo || '')].map(x => SEME[x]); // le carte che arrivano, dalla prima
 export const quale = b => mia(b).segnata ? b.g.segno : prossime(b)[0];
-export const legati = (b, i) => { const s = inMano(b.foes[i]); return !s ? [] : b.vivi().filter(j => j !== i && (b.P.forme?.includes('settebello') ? inMano(b.foes[j]) : b.foes[j].st[s] > 0)); }; // chi ha la stessa sorte di i
+export const legati = (b, i) => { if (b.f.filo) return b.vivi().filter(j => j !== i); /* dopo la Tecnica: tutti, anche se poi cambi carta a qualcuno */ const s = inMano(b.foes[i]); return !s ? [] : b.vivi().filter(j => j !== i && (b.P.forme?.includes('settebello') ? inMano(b.foes[j]) : b.foes[j].st[s] > 0)); }; // chi ha la stessa sorte di i
 export const quanto = b => b.f.uniti ? 1 : b.ha('ventaglio') ? K().largo : K().meta; // quanta parte ne sentono
 function metti(b, i, s, n = 1) { const e = b.foes[i], prima = inMano(e); if (prima && prima !== s) b.segna(e, prima, 0); b.segna(e, s, Math.min(9, (prima === s ? e.st[s] : 0) + n)); return e.st[s]; }
 export function cala(b, i, s, volte = 1) { // dà una carta: s il seme, se no la prossima del mazzo
@@ -34,8 +34,8 @@ export function cala(b, i, s, volte = 1) { // dà una carta: s il seme, se no la
   for (let v = 0; v < volte && !b.fine; v++) SEMI[s].fa(b, i, k); if (n > 1 && !b.fine) { b.P.coppie = (b.P.coppie || 0) + 1; b.chiama('coppia', i, n); }
 }
 export function unisci(b, i) { // la mossa grossa: tutti pescano la stessa carta, e fino a fine turno sentono tutto per intero
-  if (b.fine) return; riempi(b); let s = inMano(b.foes[i]); if (!s) { s = quale(b); } b.f.uniti = 1; b.evento({ t: 'uniti', s, i }); const v = b.vivi();
-  for (const j of v) if (!(b.foes[j].st[s] > 0)) metti(b, j, s); b.chiama('uniti', v.length, i); for (const j of v) if (!b.fine && b.foes[j].hp > 0) SEMI[s].fa(b, j, 1);
+  if (b.fine) return; riempi(b); let s = inMano(b.foes[i]); if (!s) { s = quale(b); } b.f.uniti = b.f.filo = 1; b.evento({ t: 'uniti', s, i }); const v = b.vivi();
+  for (const j of v) if (!(b.foes[j].st[s] > 0)) metti(b, j, s); b.chiama('uniti', v.length, i); if (!b.fine) SEMI[s].fa(b, b.ok(i), 1); /* una volta sola, su chi hai scelto: ci pensa il filo a farlo arrivare agli altri */
 }
 const FILO = b => `Due nemici con la stessa carta sono legati: il ${Math.round((b?.ha?.('ventaglio') ? K().largo : K().meta) * 100)}% di quello che prende uno arriva anche all'altro.`;
 export const CARTE_H = { // valgono con qualsiasi arma
@@ -54,7 +54,7 @@ const cosa = (b, i, m) => { const s = quale(b), k = Math.min(3, (b.foes[i]?.st[s
 const gl = b => [SEMI[quale(b)]?.g || 'coppe'], fara = (b, i) => { const s = quale(b), n = b.foes[i]?.st[s] || 0; return n ? n > 1 ? 'tris!' : 'coppia!' : b.vivi().some(j => j !== i && b.foes[j].st[s] > 0) ? 'lo lega' : ''; };
 const UNICA = d => ({ // «La stessa sorte»: la mossa grossa che hanno quasi tutte le sue armi
   n: 'La stessa sorte', uno: 1, c: b => b.mod('lesta') ? 0 : 1, unaVolta: true, m: (b, i) => ({ d: b.stima(i, b.a(d), 'tecnica'), poi: b.nVivi() > 1 ? 'li lega tutti' : 'poi +50%' }),
-  t: b => `Lega insieme tutti i nemici, fino a fine turno: quello che fai a uno lo prendono tutti, per intero. Usala per prima, poi picchia. Hanno tutti la stessa carta, quella del nemico scelto, e lui prende ${A(b, d)} danni. Se è rimasto uno solo, fino a fine turno prende metà danni in più.`,
+  t: b => `Lega insieme tutti i nemici, fino a fine turno: quello che fai a uno lo prendono tutti, per intero, anche se poi gli cambi carta. Usala una volta, poi picchia di Colpo. Prendono tutti la carta di quello scelto, e lui ${A(b, d)} danni. Se è rimasto uno solo, fino a fine turno prende metà danni in più.`,
   usa(b, i) { if (!b.inEco) unisci(b, i); if (!b.fine) b.colpisci(b.ok(i), b.a(d), T); },
 });
 
@@ -110,7 +110,7 @@ export const ARMI_K = {
   // ---- La Cartomante ----
   mazzo: {
     di: 'cartomante', tipo: 'carte', carte: 1, r: 0, n: 'Mazzo consumato', proc: 0.9, pc: 0.7, stile: 'Dai la stessa carta a due nemici e sono legati: quello che prende uno arriva anche all\'altro.',
-    colpo: { n: 'Cala', uno: 1, c: 1, m: (b, i) => cosa(b, i, { d: b.stima(i, b.a(6), 'colpo') }), t: b => `Dai la prossima carta al nemico scelto: fa il suo effetto, e lui prende ${A(b, 6)} danni. ${FILO(b)}`, usa(b, i) { if (!b.inEco) cala(b, i, null, b.mod('unto') && !b.f.calate ? 2 : 1); b.colpisci(b.ok(i), b.a(6), C); } },
+    colpo: { n: 'Cala', uno: 1, c: 1, m: (b, i) => cosa(b, i, { d: b.stima(i, b.a(8), 'colpo') }), t: b => `Dai la prossima carta al nemico scelto: fa il suo effetto, e lui prende ${A(b, 8)} danni. ${FILO(b)}`, usa(b, i) { if (!b.inEco) cala(b, i, null, b.mod('unto') && !b.f.calate ? 2 : 1); b.colpisci(b.ok(i), b.a(8), C); } },
     tecnica: UNICA(9),
     tecnica2: { n: 'Stesa a tre', c: 2, unaVolta: true, m: b => ({ d: b.a(9), x: 3, gl: prossime(b).slice(0, 3).map(s => SEMI[s].g) }), t: b => `Giri le prossime tre carte, una a testa cominciando dal nemico scelto. Ognuna fa il suo effetto e ${A(b, 9)} danni.`, usa(b, i) { for (let k = 0; k < 3 && !b.fine; k++) { const v = b.vivi(), j = v[(Math.max(0, v.indexOf(i)) + k) % v.length]; if (!b.inEco) cala(b, j); if (!b.fine) b.colpisci(b.ok(j), b.a(9), T); } } },
     mod: {
