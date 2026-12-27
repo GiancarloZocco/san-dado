@@ -265,16 +265,17 @@ export class Vista {
   attore(e) { let a = this.att.get(e.uid); if (!a) { a = { id: e.id, x: 0, y: 0, tx: 0, ty: 0, lampo: 0, scossa: 0, affondo: 0, morte: -1, nasce: 0, posa: 0, fase: hash(e.uid, 3) * 900 | 0 }; this.att.set(e.uid, a); } return a; }
   // dove compaiono i numeri che riguardano te: in basso se guardi dai tuoi occhi, addosso al personaggio se la scena è di lato
   tu(q, dx = 0, fx = 0.5) { if (!this.diLato) return this.tuo = [this.W * fx + dx, this.H * q]; const [x, y] = this.lato.testa(), y1 = this.lato.mio()[1]; return this.tuo = [x + 4 + dx * 0.6, y - 6 + (q - 0.62) / 0.28 * (y1 - y + 8)]; } // «tuo»: l'ultimo punto dato, così i numeri sanno che parlano di te
-  quanto(e) { if (this.diLato) return this.lato.altezza(e) / ATL.nemici[figuraDi(e)][3]; const A = ATL.nemici[figuraDi(e)], k = (this.H * 0.9 - 9) / A[3]; return e.id === 'fondo' && e.fig ? Math.min(k, Math.max(1, 124 / Math.max(A[3], A[2] * 0.85))) : Math.min(1, k, this.coppia && NEMICI[e.id].boss ? this.W * 0.54 / A[2] : 1); } // sugli schermi bassi i giganti si rimpiccioliscono, invece di perdere la testa
+  get suolo() { return this.H - Math.min(this.H * 0.28, Math.max(this.H * 0.1, 106 / this.px)); } // dai tuoi occhi: dove poggiano i nemici. Sotto resta il posto per vita, malanni e numeri
+  quanto(e) { if (this.diLato) return this.lato.altezza(e) / ATL.nemici[figuraDi(e)][3]; const A = ATL.nemici[figuraDi(e)], k = (this.suolo - 9) / A[3]; return e.id === 'fondo' && e.fig ? Math.min(k, Math.max(1, 124 / Math.max(A[3], A[2] * 0.85))) : Math.min(1, k, this.coppia && NEMICI[e.id].boss ? this.W * 0.54 / A[2] : 1); } // sugli schermi bassi i giganti si rimpiccioliscono, invece di perdere la testa
   disponi(foes) {
     if (this.diLato) return this.lato.disponi(foes);
-    const { W, H } = this, vivi = foes.filter(e => e.hp > 0 || this.att.get(e.uid)?.morte >= 0), n = foes.length, base = Math.round(H * 0.9);
+    const { W, H } = this, vivi = foes.filter(e => e.hp > 0 || this.att.get(e.uid)?.morte >= 0), n = foes.length, base = Math.round(this.suolo);
     const grossi = foes.map((e, i) => NEMICI[e.id].boss && (e.hp > 0 || this.att.get(e.uid)?.morte >= 0 && this.att.get(e.uid).morte < 1) ? i : -1).filter(i => i >= 0), boss = grossi[0] ?? foes.findIndex(e => NEMICI[e.id].boss || (NEMICI[e.id].centro && n > 1)); this.coppia = grossi.length > 1; let altri = 0; // due boss insieme si stringono; quando ne resta uno torna grande
     foes.forEach((e, i) => {
       const a = this.attore(e); let q, giu = 0;
       if (this.coppia) { const j = grossi.indexOf(i); q = j >= 0 ? (n > 2 && foes.filter(x => x.hp > 0).length > 2 ? [0.2, 0.8] : [0.265, 0.735])[j] ?? 0.5 : [0.5, 0.1, 0.9][altri++] ?? 0.5; if (j < 0) giu = 6; }
       else if (boss >= 0) { if (i === boss) q = 0.5; else { const k = i > boss ? i - 1 : i; q = k % 2 ? 0.84 : 0.16; giu = 5; } }
-      else q = n === 1 ? 0.5 : n === 2 ? [0.29, 0.71][i] : [0.18, 0.5, 0.82][i] ?? 0.5;
+      else q = n === 1 ? 0.5 : n === 2 ? [0.29, 0.71][i] : n === 4 ? [0.135, 0.38, 0.625, 0.87][i] : [0.18, 0.5, 0.82][i] ?? 0.5;
       a.tx = Math.round(W * q); a.ty = base + giu - (NEMICI[e.id].alta ? Math.round(H * (e.id === 'stalattite' ? 0.13 : 0.1)) : 0) - (n === 3 && i === 1 && boss < 0 ? 4 : 0);
       if (!a.x) { a.x = a.tx; a.y = a.ty; }
     });
@@ -302,8 +303,8 @@ export class Vista {
       const A = ATL.nemici[figuraDi(e)], af = a.affondo > 0 ? Math.sin(Math.min(1, a.affondo / 260) * Math.PI) : 0, gelato = e.st?.congelato;
       const fr = a.posa > 0 ? 4 : gelato || this.calmo ? 0 : ((this.t + a.fase) / 210 | 0) % 4;
       const sx = a.scossa > 0 ? Math.round(Math.sin(a.scossa * 0.09) * 3 * a.scossa / 220) : 0;
-      this.ombra(Math.round(a.x), Math.round(NEMICI[e.id].alta ? this.H * 0.9 : a.y) - 1, A[2] * 0.36 * this.quanto(e));
-      if (e.st?.acceso > 0 && a.morte < 0) alone(this, a.x, NEMICI[e.id].alta ? this.H * 0.9 : a.y, A[2] * this.quanto(e), A[3] * this.quanto(e)); // il lampione che ha acceso il Lampionaio
+      this.ombra(Math.round(a.x), Math.round(NEMICI[e.id].alta ? this.suolo : a.y) - 1, A[2] * 0.36 * this.quanto(e));
+      if (e.st?.acceso > 0 && a.morte < 0) alone(this, a.x, NEMICI[e.id].alta ? this.suolo : a.y, A[2] * this.quanto(e), A[3] * this.quanto(e)); // il lampione che ha acceso il Lampionaio
       a.box = this.figura('nemici', figuraDi(e), fr, a.x + sx, a.y + af * 9, { scala: (1 + af * 0.14) * this.quanto(e), sy: a.nasce < 1 ? 0.3 + 0.7 * a.nasce : 1, luce: a.morte >= 0 ? 0.8 : (e.st?.ombra > 0 ? 0.52 : e.st?.acceso > 0 ? 1.08 : 1) * (tg >= 0 && i !== tg ? 0.76 : 0.97), lampo: a.lampo > 0 ? 1 : 0, sciolto: a.morte >= 0 ? a.morte : 0, specchio: NEMICI[e.id].gemella && a.tx < this.W / 2, tinta: tintaDi(e) }) || a.box;
       if (gelato && a.box && a.morte < 0) this.brina(a.box);
     }
@@ -318,7 +319,7 @@ export class Vista {
     const balla = this.calmo ? 0 : Math.sin(this.t * 0.011) * Math.max(0, Math.sin(this.t * 0.0023)) * 1.3; this.figura('mondo', 'stalt', 0, s.x + balla, s.y, { scala: s.s, luce: e ? 0.9 : 0.5 });
     if (!this.calmo && Math.random() < dt / 260) this.part.push({ x: s.x + (Math.random() - 0.5) * 10 * s.s, y: Math.max(2, s.y - 14 * s.s * Math.random()), vx: 0, vy: 0.02, g: 0.0002, vita: 620, t: 0, c: [3, 4, 5][Math.random() * 3 | 0], s: 1 });
   }
-  crolla(i, foes) { if (this.diLato) return this.lato.crolla(i); const s = this.stal ||= {}, e = foes[i]; s.cade = 210; s.i = i; s.giu = e ? this.attore(e).ty - 6 : this.H * 1.7; return e ? [this.attore(e).tx, s.giu - ATL.nemici[figuraDi(e)][3] * this.quanto(e) * 0.6] : [this.W / 2, this.H * 0.9]; }
+  crolla(i, foes) { if (this.diLato) return this.lato.crolla(i); const s = this.stal ||= {}, e = foes[i]; s.cade = 210; s.i = i; s.giu = e ? this.attore(e).ty - 6 : this.H * 1.7; return e ? [this.attore(e).tx, s.giu - ATL.nemici[figuraDi(e)][3] * this.quanto(e) * 0.6] : [this.W / 2, this.suolo]; }
   // Una veduta ferma di un altro posto, con chi ci abita: serve per le carte del bivio.
   scorcio(cv, amb, ids, cw, ch) {
     const v = new Vista(cv), w = 5, h = 8, c = new Array(w * h).fill(1), [, , , a, b] = AMB[amb].muri; for (let y = 1; y < 7; y++) c[y * w + 2] = 0; c[3 * w + 1] = c[3 * w + 3] = 0;

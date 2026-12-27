@@ -8,12 +8,15 @@ export function numeri({ S, vista, el, cen, gli, segni, sotto }) {
   const fermo = () => vista.quieto || (calmo ??= matchMedia('(prefers-reduced-motion:reduce)')).matches;
   const salto = (e, q = 1.4) => { if (!fermo()) e.animate?.([{ scale: q }, { scale: 1 }], { duration: 170, easing: 'steps(5)' }); };
   const petto = (i, cy) => { const a = vista.attore(S.vis.foes[i]), piedi = a.y || a.ty; return cy - (piedi - cy) * 0.12; }; // il numero grosso sta fermo qui, il resto si mette sotto
-  // di lato i numeri di un nemico scendono sotto la sua vita, i tuoi salgono sopra la testa: le figure restano libere
-  const giu = c => vista.diLato && c.i != null && !!S.vis?.foes[c.i], su = c => vista.diLato && c.k[0] === 't';
+  // i numeri di un nemico scendono sotto la sua vita, i tuoi salgono sopra la testa: le figure restano libere
+  const giu = c => c.i != null && !!S.vis?.foes[c.i], su = c => c.k[0] === 't';
+  const cima = () => { let y = 1e9; for (const e of el.sopra.querySelectorAll('.foe .int,.foe .cartn')) y = Math.min(y, e.getBoundingClientRect().top); return y < 1e9 ? y - el.sopra.getBoundingClientRect().top : 1e9; }; // dove comincia la scritta più alta dei nemici
+  // dai tuoi occhi non hai un corpo: con un nemico solo i tuoi numeri stanno di fianco, se no sopra a tutti
+  const miei = () => { const solo = (S.vis?.foes.filter(e => e.hp > 0).length || 1) < 2; return solo ? { k: 't', x: vista.W * 0.17, capo: vista.suolo * 0.86 } : { k: 't', x: vista.W / 2, alto: 1 }; };
   // di chi è questo punto dello schermo
   function chi(x, y) {
     const eroe = i => { const [tx, ty] = vista.lato.testa(i), [, my] = vista.lato.mio(i); return { k: 't' + i, x: tx, y: ty + (my - ty) * 0.42, capo: vista.lato.cima(i) }; };
-    if (S.vis && vista.tuo && x === vista.tuo[0] && y === vista.tuo[1]) return vista.diLato ? eroe(vista.lato.ora || 0) : { k: 't', x: vista.W / 2, y: vista.H * 0.8 };
+    if (S.vis && vista.tuo && x === vista.tuo[0] && y === vista.tuo[1]) return vista.diLato ? eroe(vista.lato.ora || 0) : miei();
     let k = null, meglio = 1e9;
     if (S.vis) S.vis.foes.forEach((f, i) => { const [cx, cy] = cen(i), dx = Math.abs(x - cx), dy = Math.abs(y - cy), d = dx * 2 + dy; if (dx <= 24 && dy <= 46 && d < meglio) { meglio = d; k = { k: 'n' + i, i, x: cx, y: petto(i, cy) }; } });
     if (vista.diLato && S.vis) vista.lato.eroi.forEach((q, i) => { const e = eroe(i), dx = Math.abs(x - e.x); if (dx <= 26 && Math.abs(y - e.y) < 60 && dx * 2 < meglio) { meglio = dx * 2; k = e; } });
@@ -32,7 +35,7 @@ export function numeri({ S, vista, el, cen, gli, segni, sotto }) {
   function riga(c, k, dove, fai) { let r = c.r.get(k); if (r && !r.e.isConnected) r = null; if (!r) { r = { e: document.createElement('span'), n: 0, q: 0 }; c.r.set(k, r); dove.append(r.e); } r.q++; fai(r); if (dove === c.g) c.q.textContent = r.q > 1 ? `${r.q} colpi` : ''; salto(r.e); c.d.classList.toggle('solo', !c.g.childElementCount); sistema(); return r; }
   // le colonnine vicine si scostano di lato, e se non basta sale quella più in alto
   function sistema() {
-    const px = vista.px, L = el.scena.clientWidth, HS = el.scena.clientHeight, l = [...col.values()].filter(c => c.d.isConnected).map(c => { const w = c.d.offsetWidth, h = c.d.offsetHeight, m = w / 2 + 3; return { c, w, h, m, x: Math.max(m, Math.min(L - m, c.x * px)), y: giu(c) ? Math.min(HS - 3, sotto(c.i) + 5 + h) : su(c) ? c.capo * px - 4 : c.k === 'c' ? c.y * px + h / 2 : c.y * px + h - c.p.offsetHeight - c.g.offsetHeight }; });
+    const px = vista.px, L = el.scena.clientWidth, HS = el.scena.clientHeight, cy = cima(), l = [...col.values()].filter(c => c.d.isConnected).map(c => { const w = c.d.offsetWidth, h = c.d.offsetHeight, m = w / 2 + 3; return { c, w, h, m, x: Math.max(m, Math.min(L - m, c.x * px)), y: giu(c) ? Math.min(HS - 3, sotto(c.i) + 5 + h) : su(c) ? c.alto ? Math.max(h + 44, cy - 5) : c.capo * px - 4 : c.k === 'c' ? Math.min(c.y * px + h / 2, Math.max(h + 44, cy - 5)) : c.y * px + h - c.p.offsetHeight - c.g.offsetHeight }; });
     for (let g = 0; g < 5; g++) for (let a = 0; a < l.length; a++) for (let b = a + 1; b < l.length; b++) {
       const [A, B] = l[a].x <= l[b].x ? [l[a], l[b]] : [l[b], l[a]], o = (A.w + B.w) / 2 + 4 - (B.x - A.x), v = Math.min(A.y, B.y) - Math.max(A.y - A.h, B.y - B.h); if (o <= 0 || v <= 0) continue;
       if (o <= 44) { A.x = Math.max(A.m, A.x - o / 2); B.x = Math.min(L - B.m, B.x + o / 2); } else { const [su, giu] = A.y <= B.y ? [A, B] : [B, A]; su.y = giu.y - giu.h - 2; }
@@ -41,7 +44,7 @@ export function numeri({ S, vista, el, cen, gli, segni, sotto }) {
   }
   // finché i numeri passano sopra la mossa in arrivo di un nemico, o sopra i suoi malanni, quelli si fanno da parte
   function testate() {
-    const su = [], mal = [], y0 = el.sopra.getBoundingClientRect().top; for (const c of col.values()) { const f = c.i != null && c.d.isConnected && el.sopra.querySelector(`[data-a="nemico:${c.i}"]`); if (!f) continue; const r = f.getBoundingClientRect(); if (c.cima < r.top - y0 - 1) su.push(c.i); if (vista.diLato || c.fondo > r.bottom - y0 - (f.querySelector('.cartn') ? 66 : 45)) mal.push(c.i); }
+    const su = [], mal = [], y0 = el.sopra.getBoundingClientRect().top; for (const c of col.values()) { const f = c.i != null && c.d.isConnected && el.sopra.querySelector(`[data-a="nemico:${c.i}"]`); if (!f) continue; const r = f.getBoundingClientRect(); if (c.cima < r.top - y0 - 1) su.push(c.i); mal.push(c.i); }
     for (const [k, l] of [['num', su], ['mal', mal]]) { const v = l.sort().join(' '); if ((el.sopra.dataset[k] || '') !== v) el.sopra.dataset[k] = v; }
   }
 

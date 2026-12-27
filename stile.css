@@ -104,8 +104,8 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pix
 .cartn{z-index:2;align-self:center;width:max-content;padding:0 7px 2px;margin-bottom:3px;background:#0d0812e0;color:var(--oro);font-size:16.5px;line-height:1.25;white-space:nowrap;box-shadow:0 0 0 2px #0a060e}
 .foe .stati{display:flex;flex-wrap:wrap;justify-content:center;gap:1px 5px;font-size:17.5px;font-weight:600;line-height:1;margin-bottom:3px;text-shadow:0 0 3px #000,0 2px 0 #000,2px 0 0 #000,-2px 0 0 #000}
 .foe .stati span{display:inline-flex;align-items:center;gap:1px}
-/* di lato: la mossa in arrivo sopra la testa, la vita ai piedi, i malanni sotto la vita. Sul nemico non c'è niente */
-.lat .stati{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);width:max-content;max-width:148px;margin:0;font-size:16.5px}.lat .piu .stati{max-width:108px}.lat.folla .barra{width:min(100%,84px)}.lat.folla .guard{left:-6px}.lat.folla .stati{transform:translateX(-58%);max-width:84px;font-size:15px;gap:0 3px}.lat .cartn{position:absolute;top:-53px;left:50%;transform:translateX(-50%);margin:0}
+/* la mossa in arrivo sopra la testa, la vita ai piedi, i malanni sotto la vita. Sul nemico non c'è niente */
+.foe .stati{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);width:max-content;max-width:148px;margin:0;font-size:16.5px}.foe.piu .stati{max-width:108px}.folla .foe .barra{width:min(100%,84px)}.folla .foe .guard{left:-6px}.folla .foe .stati{transform:translateX(-58%);max-width:84px;font-size:15px;gap:0 3px}.foe .cartn{position:absolute;top:-53px;left:50%;transform:translateX(-50%);margin:0}
 .barra{position:relative;height:16px;background:#0a060e;box-shadow:0 0 0 2px #0a060e,0 0 0 3px #54303c;font-size:16.5px;line-height:15px;font-weight:600;color:#fff;text-align:center}
 .barra>i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#e8705a 0 25%,#b5323f 25% 75%,#7f1b38 75%);transition:width .2s steps(6)}
 .barra>i.dopo{background:#fffbe6;opacity:.75;transition:width .5s .2s steps(10)}
