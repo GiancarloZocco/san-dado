@@ -348,6 +348,16 @@ export const MISSIONI = {
   riga: { chi: 'ctrlz', n: 'Una riga indietro', t: 'Usa tre volte Annulla nelle prove', k: 'annulla', q: 3, f: '«Aspetta. Torniamo indietro di una riga.»' },
   segreteria: { chi: 'ctrlz', n: 'Segreteria piena', t: 'Lasciate squillare il telefono tre volte', k: 'squilla', q: 3, f: '«Segreteria piena. Bene così.»' },
   segni: { chi: 'tempera', n: 'Siamo passati di qui', t: 'Supera una prova in cinque stanze diverse', k: 'segno', q: 5, f: '«Qui siamo passati. Si vede.»' },
+  carte: { chi: 'cartomante', n: 'Tutto scritto', t: 'Supera quattro prove di Saggezza', k: 'prova:sag', q: 4, f: '«Te l\'avevo detto. Quattro volte.»' },
+  consulto: { chi: 'cartomante', n: 'Consulto telefonico', t: 'Resisti a tre telefonate', k: 'telefono', q: 3, f: 'Gli ha letto le carte a voce. Ha riattaccato lui.' },
+  calcoli: { chi: 'astrologo', n: 'I calcoli tornano', t: 'Supera quattro prove di Intelligenza', k: 'prova:int', q: 4, f: 'Era previsto. Più o meno.' },
+  cometa: { chi: 'astrologo', n: 'Passa la cometa', t: 'Fai venti col dado, due volte', k: 'venti', q: 2, f: '«Torna ogni settantasei anni. O oggi.»' },
+  misure: { chi: 'sarta', n: 'Prendere le misure', t: 'Supera quattro prove di Destrezza', k: 'prova:des', q: 4, f: 'Tutto a misura. Tranne il corridoio.' },
+  orlo: { chi: 'sarta', n: 'L\'ultimo punto', t: 'Dai il colpo finale a otto nemici', k: 'finale', q: 8, f: 'Otto orli, tutti dritti.' },
+  ronda: { chi: 'lampionaio', n: 'Il giro di notte', t: 'Guida il gruppo in dieci stanze nuove', k: 'prima', q: 10, f: '«Attento, lì c\'era un gradino.»' },
+  veglia: { chi: 'lampionaio', n: 'Sta sveglio lui', t: 'Riposate tre volte, nei letti o accampati', k: 'riposo', q: 3, f: 'Tre notti, e il lume non si è spento mai.' },
+  mazzo: { chi: 'custode', n: 'Novantuno chiavi', t: 'Aprite sei porte', k: 'porta', q: 6, f: '«Ne restano ottantacinque.»' },
+  registro5: { chi: 'custode', n: 'Chi entra e chi esce', t: 'Fate uscire tre pazienti', k: 'paziente', q: 3, f: 'Segnati sul registro. In uscita, finalmente.' },
   improprio: { chi: 'tempera', n: 'Uso improprio', t: 'Usa la Destrezza al posto di un\'altra dote, e riesci tre volte', k: 'modo', q: 3, f: '«Non era nato per questo. Ora sì.»' }
 };
 // Ripassando in un corridoio gia' visto ogni tanto succede qualcosa. Lo decide un dado: dal peggio (1) al meglio (20)
@@ -392,7 +402,12 @@ export const FUOCO = {
   dottore: { m: 'Si siede contro la porta. Ci sta comodo', t: ['«Russate in tre tonalità. È interessante.»', '«Qui ho fatto il tirocinio. Credo. Ero un altro.»'] },
   zolfo: { m: 'Uno spago, un campanello e tre provette', t: ['«Il fuoco l\'ho acceso io. Non chiedete con cosa.»', '«Se la fiamma diventa verde, spostatevi.»'] },
   ctrlz: { m: 'Dorme un minuto per volta', t: ['«Ho messo una sveglia. Su un telefono che non ho.»', '«Se va male torno indietro di cinque minuti. Voi intanto dormite.»'] },
-  tempera: { m: 'Dipinge un muro sopra la porta', t: ['«Vi ho disegnati mentre dormivate. Siete venuti mossi.»', '«Il buio qui è di tre colori diversi.»'] }
+  tempera: { m: 'Dipinge un muro sopra la porta', t: ['«Vi ho disegnati mentre dormivate. Siete venuti mossi.»', '«Il buio qui è di tre colori diversi.»'] },
+  cartomante: { m: 'Fa un solitario, e vede chi arriva', t: ['«Stanotte non viene nessuno. L\'ultima volta ho sbagliato di poco.»', '«Dormite, tanto lo so già cosa sognate.»'] },
+  astrologo: { m: 'Guarda il soffitto, e prende appunti', t: ['«Da qui non si vede il cielo. Me lo ricordo.»', '«Saturno è contrario. Però è sempre contrario.»'] },
+  sarta: { m: 'Rammenda, e l\'ago fa più rumore dei passi', t: ['«Vi ho ricucito le giacche. Non chiedete col filo di chi.»', '«Fermi. Mi manca una manica.»'] },
+  lampionaio: { m: 'Tiene il lume basso, e gira gli angoli', t: ['«Tutto tranquillo. L\'ho detto anche nel 1978.»', '«Se la fiamma si piega, c\'è una porta aperta.»'] },
+  custode: { m: 'Chiude a chiave, e si siede sulla chiave', t: ['«Tre mandate. Una per ognuno di voi.»', '«Dormite. Se bussano, non ci siamo.»'] }
 };
 // Il turno di notte: una telefonata a testa
 export const NOTTE = [['Ore 1:10', '«Qui è il Primario. Volevo solo sapere se siete svegli.»'], ['Ore 3:40', '«Il letto dodici chiede di voi. Il letto dodici è vuoto. Ma chiede.»'], ['Ore 5:55', '«Restate ancora cinque minuti. Fuori piove, e qui il telefono è caldo.»']];
@@ -463,7 +478,7 @@ export const CHIAMATE = {
   sempre: ['«Buonasera. Risulta che siete ancora qui. Come tutti.»', '«Abbiamo un letto libero. Ha già il suo nome.»', '«I suoi amici parlano di lei, quando non c\'è.»', '«Mi dica: chi è entrato per primo? Ne è sicuro?»', '«Tiri un dado. Io so già che cosa esce.»', '«Lei è qui dal 1978. Se lo ricorda, adesso?»', '«Fuori non c\'è niente per lei. Qui invece ha un posto.»', '«L\'orario delle visite è finito. Lei però può restare.»']
 };
 // Quello che sa fare solo lui, una volta per reparto: la prova della sua caratteristica passa da sola
-export const TALENTI = { garzone: 'Spallata: quello che è davanti si sposta', diva: 'Entrata in scena: nessuno sa dirle di no', dottore: 'Ci mette un organo di scorta', zolfo: 'La fiala buona, quella che teneva da parte', ctrlz: 'Annulla: torna indietro e la rifà giusta', tempera: 'Pennellata: si disegna la strada' };
+export const TALENTI = { garzone: 'Spallata: quello che è davanti si sposta', diva: 'Entrata in scena: nessuno sa dirle di no', dottore: 'Ci mette un organo di scorta', zolfo: 'La fiala buona, quella che teneva da parte', ctrlz: 'Annulla: torna indietro e la rifà giusta', tempera: 'Pennellata: si disegna la strada', cartomante: 'Lo sapeva già: era scritto nella terza carta', astrologo: 'Oggi gli astri sono dalla sua. Oggi', sarta: 'Un punto qui, uno lì, ed è a posto', lampionaio: 'Alza il lume: adesso si vede dove passare', custode: 'Nel mazzo c\'è una chiave anche per questo' };
 // I pazienti: ognuno e' qualcuno, e a ognuno si chiede una cosa sola
 export const PAZIENTI_O = [
   { n: 'Il contabile', t: '«Io qui facevo i conti. Il Primario bara, comunque.»', v: [{ t: '«Bara come?»', si: { indizio: 1, s: 'Ve lo racconta piano, con le cifre.' } }, { t: '«E i conti tornano?»', si: { oro: 24, s: 'No. La differenza ce l\'ha in tasca lui, e la dà a voi.' } }] },

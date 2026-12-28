@@ -3,6 +3,7 @@
 import { ATL } from './atlante.js';
 import { DIR, cella } from './mappa.js';
 import { NEMICI } from './nemici.js';
+import { alone } from './lampionaio_vista.js';
 
 const PAL = ATL.pal.map(h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]);
 export const IDX = {}; ATL.pal.forEach((h, i) => { IDX[h] = i; });
@@ -272,7 +273,8 @@ export class Vista {
       const fr = a.posa > 0 ? 4 : gelato || this.calmo ? 0 : ((this.t + a.fase) / 210 | 0) % 4;
       const sx = a.scossa > 0 ? Math.round(Math.sin(a.scossa * 0.09) * 3 * a.scossa / 220) : 0;
       this.ombra(Math.round(a.x), Math.round(NEMICI[e.id].alta ? this.H * 0.9 : a.y) - 1, A[2] * 0.36 * this.quanto(e));
-      a.box = this.figura('nemici', figuraDi(e), fr, a.x + sx, a.y + af * 9, { scala: (1 + af * 0.14) * this.quanto(e), sy: a.nasce < 1 ? 0.3 + 0.7 * a.nasce : 1, luce: a.morte >= 0 ? 0.8 : tg >= 0 && i !== tg ? 0.76 : 0.97, lampo: a.lampo > 0 ? 1 : 0, sciolto: a.morte >= 0 ? a.morte : 0, tinta: LUCI[(e.st?.luce || 0) - 1] }) || a.box;
+      if (e.st?.acceso > 0 && a.morte < 0) alone(this, a.x, NEMICI[e.id].alta ? this.H * 0.9 : a.y, A[2] * this.quanto(e), A[3] * this.quanto(e)); // il lampione che ha acceso il Lampionaio
+      a.box = this.figura('nemici', figuraDi(e), fr, a.x + sx, a.y + af * 9, { scala: (1 + af * 0.14) * this.quanto(e), sy: a.nasce < 1 ? 0.3 + 0.7 * a.nasce : 1, luce: a.morte >= 0 ? 0.8 : (e.st?.ombra > 0 ? 0.52 : e.st?.acceso > 0 ? 1.08 : 1) * (tg >= 0 && i !== tg ? 0.76 : 0.97), lampo: a.lampo > 0 ? 1 : 0, sciolto: a.morte >= 0 ? a.morte : 0, tinta: LUCI[(e.st?.luce || 0) - 1] }) || a.box;
       if (gelato && a.box && a.morte < 0) this.brina(a.box);
     }
   }

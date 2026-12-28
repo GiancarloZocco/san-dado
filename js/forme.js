@@ -3,6 +3,10 @@ import { DONI } from './spiriti.js';
 import { riaccendi } from './pezzi.js';
 import { lancia } from './ricette.js';
 import { esegui } from './codice.js';
+import { FORME_K } from './coppia.js';
+import { FORME_S } from './sarta.js';
+import { FORME_L } from './lampionaio.js';
+import { FORME_Q } from './custode.js';
 
 export const QUANTE = 4, servono = P => QUANTE + (P?.forme || []).filter(f => !FORME[f].di).length; // la prima ne chiede quattro, ogni trasformazione in più ne chiede una in più
 const P2 = P => 2 + 2 * (P?.piano || 1);
@@ -31,6 +35,7 @@ export const FORME = {
   versione: { di: 'ctrlz', n: 'Versione 2.0', fam: 'Righe', g: 'bug', col: '#9db650', d: 'Corregge vari Bug. Ne aggiunge altri.', q: 160, quanto: P => P.righe || 0, cosa: 'righe eseguite', t: () => 'A ogni turno le ultime 2 righe del programma partono da sole.', h: { inizioTurno(b) { if (b.turno > 1 && b.g.prog?.length) esegui(b, b.ok(b.tg), { ultime: 2 }); } } },
   quadro: { di: 'tempera', n: 'Quadro finito', fam: 'Ritratti', g: 'tela', col: '#fbc447', d: 'Adesso ti appendono.', q: 16, quanto: P => P.opere || 0, cosa: 'ritratti animati', t: () => 'Cominci ogni scontro con una creatura già viva, da 3 pennellate.' },
 };
+Object.assign(FORME, FORME_K, FORME_S, FORME_L, FORME_Q); // chi e' arrivato dopo: Cartomante, Astrologo, Sarta, Lampionaio, Custode
 for (const k in FORME) FORME[k].id = k;
 const DI = {}; for (const f in FORME) for (const id of FORME[f].conta || []) (DI[id] ||= []).push(f);
 export const famiglie = (k, id) => k === 'dono' || k === 'livello' ? DONI[id].duo || [DONI[id].sp] : DI[id] || [];

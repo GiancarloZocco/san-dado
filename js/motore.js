@@ -9,6 +9,8 @@ import { PERSONAGGI } from './personaggi.js';
 import { IMPRESE } from './imprese.js';
 import { FORME } from './forme.js';
 import { PEZZI } from './pezzi.js';
+import { quantaLuce, inOmbra, abituato } from './lampionaio.js';
+import { riprova, rimedia } from './custode.js';
 
 const MULT_RARO = [0, 1, 2];
 export function valore(dono) {
@@ -100,7 +102,7 @@ export class Scontro {
   }
   mod(id) { return this.P.arma.mod.includes(id); }
   pc(v) { return Math.max(1, Math.round(v * (ARMI[this.P.arma.id].pc ?? 1))); } // bonus fissi, a misura di arma
-  a(n) { return Math.round(n * (1 + 0.25 * (this.P.arma.lv || 0))); }   // numeri dell'arma
+  a(n) { return Math.round(n * (1 + 0.25 * (this.P.arma.lv || 0)) * (this.ka || 1)); }   // numeri dell'arma
   m(n) { return Math.round(n * (1 + 0.35 * (this.P.mano?.lv || 0))); }   // numeri della mancina
   c(n) { return Math.round(n * (1 + 0.35 * (this.P.incanto?.lv || 0))); } // numeri dell'incanto
   proc(v) { return Math.max(1, Math.round(v * (ARMI[this.P.arma.id].proc || 1))); }
@@ -129,7 +131,7 @@ export class Scontro {
         if (p > 0 && this.caso() < p) { crit = true; d *= this.modifica('critDanno', 2); }
       }
     }
-    if (o.f !== 'stato' && e.st.crepa) d += e.st.crepa;
+    if (o.f !== 'stato' && e.st.crepa) d += e.st.crepa; if (o.f !== 'stato' && e.st.acceso > 0) d *= quantaLuce(this);
     if (e.st.congelato && dir) d = this.modifica('suCongelato', d, i);
     if (d0.riceve) d = d0.riceve(this, e, d, o);
     const curato = d < 0; d = Math.max(0, Math.floor(d)); // chi si cura con il colpo risponde con un numero negativo
@@ -143,6 +145,7 @@ export class Scontro {
     if (dir) this.chiama('colpito', i, d - g, o);
     if (d0.subito && e.hp > 0) d0.subito(this, e, i, d - g, o);
     if (e.hp <= 0) this.muore(i, o);
+    if (d > g) this.chiama('ferisce', i, d - g, o); // chi ha la stessa sorte
     return r;
   }
   // lo stesso conto di colpisci, senza far succedere niente: serve per i numeri sulle carte
@@ -150,7 +153,7 @@ export class Scontro {
     const e = this.foes[i]; if (!e) return n;
     let d = n;
     if (DIRETTI[f]) { d += this.st.forza || 0; d = this.modifica('danno', d, i, { f, ...o }); if (this.st.debole > 0) d *= 0.75; }
-    if (e.st.crepa && !o.senzaCrepa) d += e.st.crepa;
+    if (e.st.crepa && !o.senzaCrepa) d += e.st.crepa; if (f !== 'stato' && e.st.acceso > 0) d *= quantaLuce(this);
     if (e.st.congelato && DIRETTI[f]) d = this.modifica('suCongelato', d, i);
     const r = NEMICI[e.id].riceve; if (r && !o.grezzo) d = r(this, e, d, { f, finto: true, ...o });
     return Math.max(0, Math.floor(d));
@@ -173,10 +176,10 @@ export class Scontro {
     const e = this.foes[i];
     if (!e || e.hp <= 0 || !n || this.fine) return;
     if (NEMICI[e.id].immune?.includes(k)) { this.evento({ t: 'immune', i, k }); return; }
-    n = this.modifica('dai_' + k, n, i);
+    n = this.modifica('dai_' + k, n, i); if (k === 'gelo' && n > 0 && e.st.bagnato > 0) n++;
     e.st[k] = (e.st[k] || 0) + n;
     if (k === 'crepa') e.st.crepa = Math.min(12, e.st.crepa);
-    this.evento({ t: 'stato', i, k, n, tot: e.st[k], come }); NEMICI[e.id].infetto?.(this, e, k, n);
+    this.evento({ t: 'stato', i, k, n, tot: e.st[k], come }); NEMICI[e.id].infetto?.(this, e, k, n); if (come !== 'passa') this.chiama('ammalato', i, k, n, e.st[k] === n);
     if (k === 'gelo') {
       const s = Math.max(3, this.modifica('sogliaGelo', e.soglia, i));
       if (e.st.gelo >= s) {
@@ -195,7 +198,7 @@ export class Scontro {
   fulmine(n, i) {
     const j = i != null && this.foes[i]?.hp > 0 ? i : this.aCaso();
     if (j < 0) return 0;
-    n = this.modifica('fulmine', n, j);
+    n = this.modifica('fulmine', n, j); if (this.foes[j].st.bagnato > 0) n = Math.round(n * 1.5);
     this.evento({ t: 'fulmine', i: j });
     const r = this.colpisci(j, n, { f: 'fulmine' });
     this.chiama('dopoFulmine', j);
@@ -285,7 +288,7 @@ export class Scontro {
     let d = n * this.morso + (e.st.forza || 0);
     d -= Math.ceil((e.st.gelo || 0) / 2);
     d = this.modifica('dannoNemico', d, e);
-    if (e.st.debole > 0) d *= 0.7;
+    if (e.st.debole > 0) d *= 0.7; if (e.st.ombra > 0 || e.m.tastoni) d *= inOmbra(this);
     d += this.st.crepa || 0;
     d = this.modifica('subisco', d, e);
     return Math.max(0, Math.floor(d));
@@ -453,8 +456,8 @@ export class Scontro {
 
   // ---------- nemici ----------
   pianifica(e) {
-    const d = NEMICI[e.id];
-    let k = d.scegli(this, e);
+    const d = NEMICI[e.id]; if (e.m.tastoni) e.m.tastoni = 0;
+    let k = d.scegli(this, e); if (e.m.chiuse) k = riprova(this, e, k); // era chiusa a chiave: ne fa un'altra
     e.int = k; e.m.ult2 = e.m.ult; e.m.ult = k;
     this.evento({ t: 'intento', i: this.foes.indexOf(e), k });
   }
@@ -465,7 +468,7 @@ export class Scontro {
     return [this.dannoDi(e, n), typeof m.x === 'function' ? m.x(this, e) : (m.x || 1)];
   }
   agisci(e, i) {
-    NEMICI[e.id].turno?.(this, e, i); // chi ha una regola sua guarda prima com'è andato il tuo turno
+    NEMICI[e.id].turno?.(this, e, i); if (e.m.chiuse) rimedia(this, e); // chi ha una regola sua guarda prima com'è andato il tuo turno
     const m = this.mossa(e);
     if (!m || this.fine || e.hp <= 0) return;
     this.evento({ t: 'nemico', i, k: e.int, n: nomeMossa(m, this, e), tipo: m.t });
@@ -474,6 +477,7 @@ export class Scontro {
       const x = typeof m.x === 'function' ? m.x(this, e) : (m.x || 1), n = typeof m.d === 'function' ? m.d(this, e) : m.d;
       for (let k = 0; k < x && !this.fine && e.hp > 0; k++) presi += this.subisci(n, e, m);
     }
+    if (m.d != null && e.hp > 0 && e.st.ombra > 0) abituato(this, e, i, presi); // ha tirato a caso, adesso ci vede di nuovo
     if (this.fine || e.hp <= 0) return;
     if (m.g) { e.guardia += Math.round(m.g * this.scala); this.evento({ t: 'guardiaN', i, n: Math.round(m.g * this.scala), tot: e.guardia }); }
     m.fx?.(this, e, i, presi);
@@ -491,8 +495,8 @@ export class Scontro {
     for (const k in this) {
       const v = this[k];
       if (k === 'foes') b.foes = v.map(e => ({ ...e, st: { ...e.st }, m: { ...e.m } }));
-      else if (k === 'f') b.f = { ...v, su: { ...v.su }, dadi: v.dadi ? v.dadi.slice() : [] };
-      else if (k === 'g') b.g = { ...v, eco: v.eco ? v.eco.slice() : [] };
+      else if (k === 'f') b.f = sciolto({ su: {}, dadi: [], ...v });
+      else if (k === 'g') b.g = sciolto({ eco: [], ...v });
       else if (k === 'st') b.st = { ...v };
       else b[k] = v;
     }
@@ -500,3 +504,5 @@ export class Scontro {
   }
 }
 export { intero, uno };
+// Gli appunti del turno e dello scontro, copiati anche dentro: se no una prova su una copia (i numeri sulle carte) segna come fatte cose che non lo sono
+export function sciolto(v) { const o = { ...v }; for (const k in o) { const x = o[k]; if (Array.isArray(x)) o[k] = x.map(y => y && typeof y === 'object' ? { ...y } : y); else if (x && Object.getPrototypeOf(x) === Object.prototype) o[k] = { ...x }; } return o; }

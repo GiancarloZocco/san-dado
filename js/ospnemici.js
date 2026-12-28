@@ -42,9 +42,16 @@ Object.assign(NEMICI, {
 });
 for (const [a, b] of [['inserviente', 'prima'], ['minestrone', 'occhi'], ['sugo', 'aceto'], ['macedonia', 'feccina'], ['fuochista', 'capomastro']]) ATL.nemici[a] = ATL.nemici[b];
 // chi passa dalla parte del Primario si batte con le sue armi
-for (const [f, m] of [['eroe', 'Ramazzata'], ['diva', 'Tragedia'], ['dottore', 'Pistonata'], ['zolfo', 'Boccetta'], ['ctrlz', 'Riga sbagliata'], ['tempera', 'Pennellata']]) NEMICI['matto_' + f] = { n: 'Passato di là', z: 5, boss: 1, hp: [40, 44], d: 'È dalla parte del Primario. Battetelo e torna in sé.', nome: P => P.osp?.matto || 'Passato di là', mosse: { sua: { n: m, t: 'att', d: 10 }, amico: { n: 'Sa dove fa male', t: 'mal', d: 6, fx(b) { b.prendi('crepa', 2); } }, ride: { n: 'Ride da solo', t: 'dif', g: 8 } }, scegli: (b, e) => nuovo(b, e, [['sua', 6], ['amico', 3], ['ride', 2]]) };
+for (const [f, m] of [['eroe', 'Ramazzata'], ['diva', 'Tragedia'], ['dottore', 'Pistonata'], ['zolfo', 'Boccetta'], ['ctrlz', 'Riga sbagliata'], ['tempera', 'Pennellata'], ['cartomante', 'Carta storta'], ['astrologo', 'Cattivi auspici'], ['sarta', 'Zac'], ['lampionaio', 'Colpo di pertica'], ['custode', 'Mazzo in faccia']]) NEMICI['matto_' + f] = { n: 'Passato di là', z: 5, boss: 1, hp: [40, 44], d: 'È dalla parte del Primario. Battetelo e torna in sé.', nome: P => P.osp?.matto || 'Passato di là', mosse: { sua: { n: m, t: 'att', d: 10 }, amico: { n: 'Sa dove fa male', t: 'mal', d: 6, fx(b) { b.prendi('crepa', 2); } }, ride: { n: 'Ride da solo', t: 'dif', g: 8 } }, scegli: (b, e) => nuovo(b, e, [['sua', 6], ['amico', 3], ['ride', 2]]) };
 export const GRUPPI_O = {
   corsia: [['camice', 'camice'], ['inserviente', 'ratto'], ['camice', 'ratto', 'camice'], ['barella'], ['barella', 'ratto'], ['inserviente', 'camice']],
   mensa: [['lumacone', 'sugo'], ['macedonia', 'macedonia'], ['minestrone', 'sugo'], ['sugo', 'sugo', 'sugo'], ['macedonia', 'lumacone'], ['minestrone', 'macedonia']],
   caldaie: [['candelotto', 'candelotto'], ['talpa', 'ratto'], ['fuochista', 'ratto'], ['candelotto', 'talpa'], ['fuochista', 'candelotto'], ['candelotto', 'candelotto', 'candelotto']]
 };
+// La Custode delle Chiavi: che cosa ognuno puo' scegliere quando gli si chiude una mossa. Chi si trova tutto chiuso scuote la maniglia
+import { conosci, chiusa } from './custode.js';
+const SCELTE = { ratto: 'morde arraffa', lumacone: 'bava schiaccia', candelotto: 'cola testata', talpa: 'piccone scava', caposala: 'mannaia dosi giro sgrida cartella', gelatina: 'tonfo avvolge trema', drago: 'soffio vampata brace monete', primario: 'ricetta ricovero diagnosi firma' }, S1 = {};
+for (const id in NEMICI) if (NEMICI[id].z === 5) S1[id] = Object.keys(NEMICI[id].mosse); for (const id in SCELTE) S1[id] = SCELTE[id].split(' ').filter(k => NEMICI[id].mosse[k]);
+const forza = id => { const v = Object.values(NEMICI[id].mosse).filter(m => m.t === 'att' && typeof m.d === 'number').map(m => m.d * (typeof m.x === 'number' ? m.x : 1)); return v.length ? v.reduce((a, c) => a + c, 0) / v.length : 6; };
+for (const id in NEMICI) { const d = forza(id) * 0.5; Object.defineProperty(NEMICI[id].mosse, 'x_maniglia', { value: { n: 'Scuote la maniglia', t: 'att', d }, enumerable: false }); }
+conosci(NEMICI, S1); export { chiusa };

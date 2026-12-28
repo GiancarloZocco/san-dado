@@ -10,6 +10,15 @@ import { PEZZI, accesi, spegni, riaccendi } from './pezzi.js';
 import { REAGENTI, prepara, versa, lancia, mostra, quantoScoppia, scoppia, capienza } from './ricette.js';
 import { RIGHE, prepara as avvia, scrivi, salta, svuota, riscrivi, esegui, mostra as prova, largo } from './codice.js';
 import { PIENA, INDOLI, indole, forza as forzaCrea, futura, dipingi, anima, agisce, rammenda, pulisci } from './tela.js';
+import { ARMI_K } from './coppia.js';
+import { ARMI_S } from './sarta.js';
+import { ARMI_L } from './lampionaio.js';
+import { ARMI_Q } from './custode.js';
+import { MANI_K } from './coppia.js';
+import { MANI_S } from './sarta.js';
+import { MANI_L } from './lampionaio.js';
+import { MANI_Q } from './custode.js';
+import { REGOLE } from './regole.js';
 const C = { f: 'colpo' }, T = { f: 'tecnica' }, M = { f: 'mano' }, I = { f: 'incanto' };
 const VITA = { n: 'Prende vita', c: b => b.mod('svelta') ? 0 : 1, puo: b => b.g.tratti > 0, m(b) { if (!b.g.tratti) return { s: 'tela vuota' }; const c = futura(b); return { cr: [INDOLI[indole(c.id)].g, forzaCrea(b, c), c.vita] }; }, t: () => 'Il ritratto scende dalla tela. A fine turno attacca il nemico scelto, e prende lui i colpi che passano la tua Guardia. Se c\'è già, cresce.', usa(b) { if (!b.inEco) anima(b); else agisce(b); } };
 const TRATTO = b => (b.g?.tratti || 0) >= PIENA ? 'tela piena' : `${(b.g?.tratti || 0) + 1} su ${PIENA}`;
@@ -756,6 +765,12 @@ export const ARMI = {
     },
   },
 };
+Object.assign(ARMI, ARMI_K, ARMI_S, ARMI_L, ARMI_Q); // chi e' arrivato dopo: Cartomante, Astrologo, Sarta, Lampionaio, Custode
+export function pesa(id, colpo = 1, tecnica = 1) {
+  for (const k of ['colpo', 'tecnica', 'tecnica2']) { const D = ARMI[id]?.[k], f = k === 'colpo' ? colpo : tecnica; if (!D) continue; const o = D._o || D, N = { ...o, _o: o };
+    if (f !== 1) for (const n in o) if (typeof o[n] === 'function' && !['c', 'puo', 'serve', 'unaVolta'].includes(n)) N[n] = function (b, ...r) { if (!b) return o[n].call(this, b, ...r); const p = b.ka; b.ka = f; try { return o[n].call(this, b, ...r); } finally { b.ka = p; } }; ARMI[id][k] = N; }
+}
+for (const id in REGOLE.armi) pesa(id, ...REGOLE.armi[id]);
 for (const k in ARMI) ARMI[k].id = k;
 export const tecnicaDi = a => (a.tec && ARMI[a.id].tecnica2) || ARMI[a.id].tecnica;
 export const modiDi = a => Object.keys(ARMI[a.id].mod).filter(m => !(a.tec && ARMI[a.id].mod[m].t1)); // le modifiche che hanno senso con quella Tecnica
@@ -866,6 +881,7 @@ export const MANI = {
   fissativo: { di: 'tempera', tipo: 'colore', r: 2, n: 'Fissativo', d: 'Si spruzza, si aspetta, si tossisce.', ric: 4,
     usa1: { n: 'Fissa', c: 1, puo: b => !!b.g.crea, m: b => ({ s: b.g.crea ? 'creatura intoccabile' : 'serve la creatura' }), t: () => 'Fino al tuo prossimo turno la creatura non perde vita, e si prende lo stesso tutti i colpi. Si riusa dopo 3 turni.', usa(b) { b.f.fissata = 1; b.evento({ t: 'fissata' }); b.chiama('fissato'); } } },
 };
+Object.assign(MANI, MANI_K, MANI_S, MANI_L, MANI_Q); // chi e' arrivato dopo: Cartomante, Astrologo, Sarta, Lampionaio, Custode
 for (const k in MANI) MANI[k].id = k;
 
 export const INCANTI = {

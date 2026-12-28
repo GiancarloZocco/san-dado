@@ -406,7 +406,7 @@ azioni.scelta = i => {
 };
 
 // ================= COMBATTIMENTO =================
-const COMP = compagni({ S, vista, foglio, ritratto, suono, numero, attendi, vibra, el, azioni, hud: () => hud(), cen: i => cen(i), scossa: ms => scossa(ms) });
+const COMP = compagni({ dici: (...a) => dici(...a), hudNemici: () => hudNemici(), S, vista, foglio, ritratto, suono, numero, attendi, vibra, el, azioni, hud: () => hud(), cen: i => cen(i), scossa: ms => scossa(ms) });
 function combatti(g) {
   const P = S.P; S.passi = null; S.g = g; S.b = G.iniziaScontro(P, g); if (g.x >= 0) P.gIdx = P.mappa.guardie.indexOf(g); else { P.gIdx = -1; P.gFuori = { ids: g.ids, tipo: g.tipo, premio: g.premio, teatro: g.teatro, scena: g.scena }; }
   for (const id of g.ids) S.M.visti.nemici[id] = S.M.visti.nemici[id] || 0;
@@ -438,7 +438,7 @@ function sincronizza() {
   if (S.O) return OSP.sincronizza(); const b = S.b, P = S.P; S.scatto = S.vis?.tg !== b.tg; S.vis = { acc: COMP.suo(P)?.stato(b), tg: b.tg, hp: P.hp, hpMax: P.hpMax, guardia: b.guardia, fiato: b.fiato, calore: b.calore, banda: b.banda, st: { ...b.st }, topi: b.g.topi, foes: b.foes.map(e => ({ ...e, st: { ...e.st } })) };
   b.foes.forEach(e => { const a = vista.attore(e); if (e.hp <= 0 && a.morte < 0) a.morte = 1; });
 }
-const statiHtml = (st, k) => Object.entries(st).filter(([n, v]) => v > 0 && ATL.glifi[n] != null && n !== 'forzaFissa').map(([n, v]) => `<span title="${GLOSSARIO[n]?.[0] || ''}">${gli(n, k)}${['congelato', 'stordito', 'buio', 'tesa'].includes(n) ? '' : v}</span>`).join('') + (st.contrattacco > 0 ? `<span>${gli('spine', k)}${st.contrattacco}</span>` : '') + (st.specchio > 0 ? `<span>${gli('eco' in ATL.glifi ? 'eco' : 'schiva', k)}</span>` : '');
+const statiHtml = (st, k) => Object.entries(st).filter(([n, v]) => v > 0 && ATL.glifi[n] != null && n !== 'forzaFissa').map(([n, v]) => `<span title="${GLOSSARIO[n]?.[0] || ''}">${gli(n, k)}${['acceso', 'congelato', 'stordito', 'buio', 'tesa'].includes(n) ? '' : v}</span>`).join('') + (st.contrattacco > 0 ? `<span>${gli('spine', k)}${st.contrattacco}</span>` : '') + (st.specchio > 0 ? `<span>${gli('eco' in ATL.glifi ? 'eco' : 'schiva', k)}</span>` : '');
 // Chi è sotto mira, per come lo si vede adesso: -1 se c'è un nemico solo o se il bersaglio è appena caduto.
 function inMira() { const v = S.vis; let n = 0; for (const e of v.foes) if (e.hp > 0) n++; return n > 1 && v.foes[v.tg]?.hp > 0 ? v.tg : -1; }
 const figura = e => e.fig || e.id; // chi si apre o si cuoce cambia disegno
@@ -615,7 +615,7 @@ azioni.finito = () => { S.P = null; S.foglio = null; registra(true); chiudi(); o
 // dettagli
 function infoNemico(i) {
   const b = S.b, e = b.foes[i]; if (!e || e.hp <= 0) return; const D = NEMICI[e.id], m = D.mosse[e.int], p = b.previsto(e), st = Object.entries(e.st).filter(([k, v]) => v > 0 && GLOSSARIO[k]);
-  foglio(`<div class="spazio"></div><div class="testa">${inPosa(figura(e))}<div><h2>${esc(e.nome || D.n)}</h2><p>${esc(D.d)}</p></div></div>${D.regola ? `<p>${colora(D.regola)}</p>` : ''}<p>Vita ${e.hp} su ${e.max}${e.guardia ? `, Guardia ${e.guardia}` : ''}.</p>${m && !(b.st.buio > 0) ? `<div class="voce">${gli(INTENTI[m.t][0], 2.5)}<div><b>${esc(nomeMossa(m, b, e))}</b><p>${INTENTI[m.t][1]}${p && p[0] ? `: ${p[0]} danni${p[1] > 1 ? `, ${p[1]} volte` : ''}` : ''}.</p></div></div>` : ''}${st.map(([k, v]) => `<div class="voce">${gli(k, 2.5)}<div><b>${GLOSSARIO[k][0]} ${['congelato', 'stordito', 'tesa'].includes(k) ? '' : v}</b><p>${GLOSSARIO[k][1]}</p></div></div>`).join('')}<button class="tasto piano" data-a="chiudi" autofocus>Chiudi</button><div class="spazio"></div>`);
+  foglio(`<div class="spazio"></div><div class="testa">${inPosa(figura(e))}<div><h2>${esc(e.nome || D.n)}</h2><p>${esc(D.d)}</p></div></div>${D.regola ? `<p>${colora(D.regola)}</p>` : ''}<p>Vita ${e.hp} su ${e.max}${e.guardia ? `, Guardia ${e.guardia}` : ''}.</p>${m && !(b.st.buio > 0) ? `<div class="voce">${gli(INTENTI[m.t][0], 2.5)}<div><b>${esc(nomeMossa(m, b, e))}</b><p>${INTENTI[m.t][1]}${p && p[0] ? `: ${p[0]} danni${p[1] > 1 ? `, ${p[1]} volte` : ''}` : ''}.</p></div></div>` : ''}${st.map(([k, v]) => `<div class="voce">${gli(k, 2.5)}<div><b>${GLOSSARIO[k][0]} ${['acceso', 'congelato', 'stordito', 'tesa'].includes(k) ? '' : v}</b><p>${GLOSSARIO[k][1]}</p></div></div>`).join('')}<button class="tasto piano" data-a="chiudi" autofocus>Chiudi</button><div class="spazio"></div>`);
 }
 function infoMossa(a) {
   const b = S.b, P = S.P, d = b.def(a); if (!d) return; const id = a === 'mano' ? P.mano.id : a === 'incanto' ? P.incanto.id : P.arma.id, miei = P.doni.filter(x => DONI[x.id].slot === a), c = b.costo(a);

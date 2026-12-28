@@ -25,9 +25,10 @@
   }
   setInterval(() => { if (aperta) try { ws.send('ping'); } catch { } }, 20000); addEventListener('online', () => { prove = 0; collega(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { prove = 0; collega(); } });
   const room = {
-    get codice() { return codice; }, get link() { return codice ? `${location.origin}/?stanza=${codice}` : ''; }, get mia() { return !!codice && memo('feccia.tavolo.mia') === codice; },
+    get codice() { return codice; }, get breve() { return codice.startsWith('osp') ? codice.slice(3).toUpperCase() : ''; }, /* cinque caratteri da dire a voce */
+    entra(b) { const c = String(b || '').toLowerCase().replace(/[^a-z0-9]/g, ''); if (!/^[a-z0-9]{5}$/.test(c)) return false; location.href = `${location.origin}/?stanza=osp${c}`; return true; }, get link() { return codice ? `${location.origin}/?stanza=${codice}` : ''; }, get mia() { return !!codice && memo('feccia.tavolo.mia') === codice; },
     async prepara() { // chi apre il tavolo: la stanza nasce adesso, e resta la stessa se ricarica
-      if (!codice || memo('feccia.tavolo.mia') !== codice) { codice = caso(8); memo('feccia.tavolo.mia', codice); history.replaceState(null, '', `/?stanza=${codice}`); for (const k of [...gente.keys()]) if (k !== io) gente.delete(k); const w = ws; ws = null; aperta = false; try { w?.close(); } catch { } }
+      if (!codice || memo('feccia.tavolo.mia') !== codice) { codice = 'osp' + caso(5); memo('feccia.tavolo.mia', codice); history.replaceState(null, '', `/?stanza=${codice}`); for (const k of [...gente.keys()]) if (k !== io) gente.delete(k); const w = ws; ws = null; aperta = false; try { w?.close(); } catch { } }
       const ok = new Promise(r => { attesaOste = r; setTimeout(() => r(null), 9000); }); if (aperta) manda({ k: 'oste', c: chiave }); else collega(); const v = await ok; if (v == null) throw { code: 'upstream_error' }; if (!v) throw { code: 'not_permitted' };
     },
     emit(t, d) { if (!sonoOste) return Promise.reject({ code: 'not_permitted' }); manda({ k: 'e', t, x: d ?? null }); return Promise.resolve(); }, on(t, f) { (on[t] ||= []).push(f); return () => { on[t] = on[t].filter(x => x !== f); }; },

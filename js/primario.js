@@ -1,6 +1,7 @@
 // La sedia del Primario. Sul sito delle stanze qualcuno può sedersi al suo posto (di solito Claude, dal suo browser) e decidere
 // chi chiamare, che cosa dire, che cosa chiedere e, alla fine, quali mosse fare. Premi, prezzi, danni e risposte giuste restano del gioco.
 // Se la sedia è vuota, o chi ci sta seduto non risponde in tempo, il Primario torna quello di sempre: la partita non aspetta nessuno.
+import { riprova } from './custode.js';
 import { NEMICI } from './nemici.js';
 import './ospnemici.js';
 import { Lotta } from './squadra.js';
@@ -67,7 +68,7 @@ const mira0 = Lotta.prototype.mira; Lotta.prototype.mira = function (e) { if (e.
 const nemici0 = Lotta.prototype.nemici; Lotta.prototype.nemici = function () { const e = this.foes.find(x => x.id === 'primario' && x.hp > 0); if (e?.m.dice && !e.dorme && vigile()) { const d = e.m.dice; e.m.dice = ''; setTimeout(() => A.dici(d, 4200, 1), 60); } return nemici0.call(this); };
 function ripensa() { // le sue mosse non si vedono: finché tocca a loro può cambiare idea. Se qualcuno le vede, no
   const l = lotta(); if (!l || !vigile() || !piano.length || A.S.occupato && A.el.gioco.classList.contains('loro')) return; const L = l.L, e = capo(L); if (vede(L) || !e.m.mazzo) return; const x = piano[0], ora = e.int; e.m.mazzo.push(ora); const u = [e.m.ult, e.m.ult2]; e.m.ult = e.m.ult2; e.m.ult2 = e.m.ult3; if (!lecita(e, x.m)) { [e.m.ult, e.m.ult2] = u; e.m.mazzo.splice(e.m.mazzo.lastIndexOf(ora), 1); return; }
-  e.int = pesca(L, e); e.m.ult2 = e.m.ult; e.m.ult = e.int; if (e.m.su != null) { e.m.be = e.m.be2; e.m.be2 = null; L.mira(e); }
+  e.int = pesca(L, e); if (e.m.chiuse) e.int = riprova(L.vivi()[0], e, e.int); /* l'ha chiusa la Custode */ e.m.ult2 = e.m.ult; e.m.ult = e.int; if (e.m.su != null) { e.m.be = e.m.be2; e.m.be2 = null; L.mira(e); }
 }
 
 // ---------- il telefono ----------

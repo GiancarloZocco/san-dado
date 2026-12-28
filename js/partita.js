@@ -28,7 +28,7 @@ export const DISPENSA = {
   naso: { n: 'Naso fino', t: n => `I doni Rari ed Epici escono più spesso (livello ${n}).`, c: [12, 24, 40] },
   borsa: { n: 'Mancia anticipata', t: n => `Parti con ${n * 30} monete.`, c: [6, 16, 28] },
 };
-export const DI_BASE = ['falcetto', 'mazzuolo', 'cavatappi', 'coperchio', 'maschere', 'carezza', 'pistoni', 'siero', 'becher', 'annusa', 'terminale', 'annulla', 'pennello', 'cornice']; // quello che si ha dal primo giorno
+export const DI_BASE = ['falcetto', 'mazzuolo', 'cavatappi', 'coperchio', 'maschere', 'carezza', 'pistoni', 'siero', 'becher', 'annusa', 'terminale', 'annulla', 'pennello', 'cornice', 'mazzo', 'mescola', 'astrolabio', 'oroscopo', 'forbici', 'rammendo', 'pertica', 'fiammiferi', 'portachiavi', 'forcina']; // quello che si ha dal primo giorno
 export const APRE_SPIRITI = { sete: 3, topo: 5, eco: 7 }; // piano da raggiungere
 export const IMPOSTAZIONI = { musica: 3, suoni: 3, veloce: 0, vibra: 0, testo: 'chiaro', grande: 0, disegni: 2, luci: 1, lume: 1, effetti: 1, crt: 0, fps: 60, v: 2 };
 export function nuovoMeta() {

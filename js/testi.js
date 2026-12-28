@@ -6,6 +6,10 @@ import { CIMELI } from './cimeli.js';
 import { Scontro, aggancia, valore } from './motore.js';
 import { PERSONAGGI } from './personaggi.js';
 import { FORME, servono, famiglie, conteggio } from './forme.js';
+import { GLOSSARIO_K } from './coppia_testi.js';
+import { GLOSSARIO_S } from './sarta_testi.js';
+import { GLOSSARIO_L } from './lampionaio_testi.js';
+import { GLOSSARIO_Q } from './custode_testi.js';
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const ico = (n, s = 32) => { const i = ATL.icone[n] ?? 0; return `<i class="ico" style="--c:${i % 10};--r:${i / 10 | 0};--s:${s}px"></i>`; };
@@ -50,6 +54,8 @@ export const GLOSSARIO = {
   record: ['Record', 'Il colpo più forte che ha preso. Se lo batti con un colpo solo, salta il turno.'],
   miccia: ['Miccia', 'Quando arriva a zero, parte il botto. Cala di uno a ogni turno, e ogni volta che gli fai abbastanza danni.'],
 };
+Object.assign(GLOSSARIO, GLOSSARIO_K, GLOSSARIO_S, GLOSSARIO_L, GLOSSARIO_Q); // chi e' arrivato dopo: Cartomante, Astrologo, Sarta, Lampionaio, Custode
+GLOSSARIO.bagnato = ['Bagnato', 'I fulmini gli fanno la metà di danni in più, e ogni volta che prende Gelo ne prende 1 in più. Cala di 1 a turno.'];
 export const INTENTI = { att: ['att', 'Attacca'], dif: ['dif', 'Si difende'], pot: ['pot', 'Si rinforza'], mal: ['mal', 'Ti dà un malanno'], evo: ['evo', 'Chiama aiuto'], car: ['car', 'Prepara un colpo grosso'], cur: ['cur', 'Si cura'], sot: ['sot', 'Si nasconde'], dono: ['fortuna', 'Ti fa un regalo'] };
 // Le parole che contano: colore, simbolo e numero restano attaccati, così si leggono in un'occhiata.
 const REG = [

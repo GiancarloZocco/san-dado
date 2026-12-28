@@ -22,8 +22,8 @@ import { follia } from './follia.js';
 import { eventi } from './ospeventi.js';
 
 const K = 'feccia.osp.1', AZ = ['colpo', 'tecnica', 'mano', 'incanto'], PI2 = Math.PI / 2;
-const VOLTI = { eroe: [36, 2, 62], diva: [38, 2, 62], dottore: [46, 4, 64], zolfo: [48, 2, 72], ctrlz: [60, 4, 66], tempera: [62, 4, 66] }, FAC = {}, TEL = {};
-const DADO = { garzone: 0, diva: 1, dottore: 2, zolfo: 3, ctrlz: 4, tempera: 5, oro: 6, rosso: 7, nero: 8, osso: 9 }, SEGNI = { for: 'forza', des: 'schiva', cos: 'cuore', int: 'becher', sag: 'mira', car: 'commedia', fort: 'fortuna' };
+const VOLTI = { eroe: [36, 2, 62], diva: [38, 2, 62], dottore: [46, 4, 64], zolfo: [48, 2, 72], ctrlz: [60, 4, 66], tempera: [62, 4, 66], cartomante: [62, 12, 66], astrologo: [58, 2, 76], sarta: [64, 8, 66], lampionaio: [62, 18, 66], custode: [64, 16, 66] }, FAC = {}, TEL = {};
+const DADO = { garzone: 0, diva: 1, dottore: 2, zolfo: 3, ctrlz: 4, tempera: 5, oro: 6, rosso: 7, nero: 8, osso: 9, cartomante: 10, astrologo: 11, sarta: 12, lampionaio: 13, custode: 14 }, SEGNI = { for: 'forza', des: 'schiva', cos: 'cuore', int: 'becher', sag: 'mira', car: 'commedia', fort: 'fortuna' };
 // Taratura, trovata facendo giocare qualche migliaio di partite al computer: vita e danni dei nemici secondo quanti boss sono caduti.
 const TARA = { sc: [2.9, 6.1, 9.4], mo: [1.75, 2.75, 3.75], bs: [3.7, 6.9, 9.6], bm: [1.75, 2.95, 3.85], mi: [4.8, 2.8], pr: [13, 4.2], soglie: [20, 50, 90, 140, 200, 270, 350, 440] };
 const PRIMO = ATL.nemici.primario;
@@ -126,7 +126,7 @@ export function ospedale(T) {
   const piani = () => { const n = O.ordine.length; for (const P of O.eroi) P.piano = [1, 4, 5, 7][n]; }; // la rarita' dei premi cresce coi boss caduti
 
   // ================= SCHERMATA D'INIZIO =================
-  const VERSIONE = '26 dicembre, 19:03', NOVITA = 'Boss più corti: durano un terzo in meno, ma picchiano un po\' di più. Nove porte chiuse diverse invece di una. Ogni paziente ha la sua storia, e gli chiedete una cosa a scelta. Le partite già cominciate vanno avanti.';
+  const VERSIONE = '29 dicembre, 00:30', NOVITA = 'Cinque personaggi nuovi: Cartomante, Astrologo, Sarta, Lampionaio e Custode delle Chiavi, con le loro armi. Si entra anche con un codice di cinque caratteri. E quando sceglie un altro, tocca una carta per consigliargliela.';
   let scelti = ['garzone', 'diva', 'zolfo'], chi1 = 'garzone', in4 = false; // si entra in tre o in quattro
   const quanti = amici => in4 ? 4 : Math.max(3, Math.min(4, amici.length + 1));
   const chiE = c => { const q = CHI[c], C1 = PERSONAGGI[c]; return `<div class="chie" style="--cc:${q.col}"><p><b>${esc(q.n)}.</b> ${esc(C1.t)}</p><div class="scheda20">${Object.keys(STAT).map(k => `<span class="${q.sua === k ? 'propria' : ''}">${gli(SEGNI[k], 1.5)}<b>${q.car[k]}</b><small>${k === 'fort' ? 'Fort' : STAT[k].slice(0, 3)}</small></span>`).join('')}</div><p class="quantip">${gli(SEGNI.des, 1.5)}<b>${passiDa(q.car.des)} passi per turno</b> con gli amici, dalla Destrezza</p></div>`; };
@@ -486,7 +486,7 @@ export function ospedale(T) {
   const dopoPremio = () => { const x = O.premi[0]; if (x?.dopo) { O.premi.shift(); const P = eroe(x.k); return Promise.resolve(PATTI[x.dopo][1](P)).then(() => { alto(); facce(); registra(); if (O) prossimoPremio(); }); } dopoPremio0(); };
   const dopoPremio0 = () => { if (O.premi[0]?.pr) O.premi.shift(); prossimoPremio(); };
   const dopoTutto = () => calma();
-  const fascia = P => { const x = O.premi[0]; return `<div class="fascia" style="--cc:${col(P)}">${fac(P)}<div><b>${esc(nome(P))}</b><small>${x?.l ? `Livello ${x.l}` : 'Prende lui'}</small></div></div>`.replace('Prende lui', ['diva', 'tempera'].includes(P.chi) ? 'Prende lei' : 'Prende lui'); };
+  const fascia = P => { const x = O.premi[0]; return `<div class="fascia" style="--cc:${col(P)}">${fac(P)}<div><b>${esc(nome(P))}</b><small>${x?.l ? `Livello ${x.l}` : 'Prende lui'}</small></div></div>`.replace('Prende lui', ['diva', 'tempera', 'cartomante', 'sarta', 'custode'].includes(P.chi) ? 'Prende lei' : 'Prende lui'); };
   const linguette = () => `<div class="chi3">${O.eroi.map((P, k) => `<button data-a="zainoDi:${k}" aria-pressed="${k === (S.zk ?? O.k)}" style="--cc:${col(P)}">${fac(P)}<b>${esc(nome(P))}</b></button>`).join('')}</div>${O.attr.length ? `<h3>Attrezzi della squadra</h3><p class="nota">Si scelgono prima di tirare il dado. Ognuno vale per una prova.</p><div class="attrz fermi">${O.attr.map(a => `<span>${ico('a_' + a, 32)}<span><b>${esc(ATTREZZI[a].n)}</b><small>${STAT[ATTREZZI[a].s]} +20</small></span></span>`).join('')}</div>` : ''}${Object.keys(O.male || {}).map(id => `<div class="male2">${ico(MALEDETTI[id].ic, 32)}<div><b>${esc(MALEDETTI[id].n)}${MALEDETTI[id].chi ? `, addosso a ${esc(nome(eroe(O.male[id] - 1)))}` : ''}</b><p>${esc(MALEDETTI[id].da)} ${esc(MALEDETTI[id].vuole)}</p></div>${S.stato === 'esplora' ? `<button class="tasto piano" data-a="lasciaMale:${id}">Lascialo</button>` : ''}</div>`).join('')}`;
   azioni.lasciaMale = id => { if (!O?.male?.[id] || S.stato !== 'esplora') return; delete O.male[id]; suono.fx('posa'); registra(); alto(); S.foglio = null; azioni.zaino(); dici(`${MALEDETTI[id].n}: resta qui, per terra.`, 2400); };
   azioni.zainoDi = k => { const P = S.P, b = S.b; S.zk = +k; S.P = eroe(+k); S.foglio = null; azioni.zaino(); S.P = P; S.b = b; S.zk = null; };

@@ -1,6 +1,10 @@
 // Le missioni: cosa fare con un attrezzo trovato perché resti tuo, e lo si possa scegliere prima di scendere.
 // Le cose comuni basta portarle fino alle scale. Le rare hanno una missione loro: n quante volte (o quanto, con max), h quando conta.
 import { NEMICI } from './nemici.js';
+import { IMPRESE_K } from './coppia.js';
+import { IMPRESE_S } from './sarta.js';
+import { IMPRESE_L } from './lampionaio.js';
+import { IMPRESE_Q } from './custode.js';
 export const SCALE = { n: 1, scale: 1, t: 'Arriva alle scale di un piano con questo addosso.' };
 export const IMPRESE = {
   // armi
@@ -62,4 +66,5 @@ export const IMPRESE = {
   ampolla: { n: 20, max: 1, t: 'Porta a 20 la Brucia o la Muffa di un nemico.', h: { incanto(b, v, i) { const s = b.foes[i]?.st || {}; b.impresa('ampolla', Math.max(s.brucia || 0, s.muffa || 0)); } } },
   uncino: { n: 1, t: 'Dai il colpo di grazia a un boss con l\'uncino.', h: { ucciso(b, v, i, e, o) { if (o.f === 'incanto' && NEMICI[e.id].boss) b.impresa('uncino'); } } },
 };
+Object.assign(IMPRESE, IMPRESE_K, IMPRESE_S, IMPRESE_L, IMPRESE_Q); // chi e' arrivato dopo: Cartomante, Astrologo, Sarta, Lampionaio, Custode
 export const impresaDi = id => IMPRESE[id] || SCALE;

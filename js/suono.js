@@ -1,4 +1,8 @@
 // Musica ed effetti, tutti generati al momento: onde quadre, triangoli e rumore, come le vecchie console.
+import { suoniK } from './coppia_vista.js';
+import { suoniS } from './sarta_vista.js';
+import { suoniL } from './lampionaio_vista.js';
+import { suoniQ } from './custode_vista.js';
 let cx = null, usc, busM, busE, busL, eco, rum, imp = { musica: 3, suoni: 3 }, vuole = null, brano = null, passo = 0, prossimo = 0, orologio = 0, lotta = false, impulsi = {};
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const midi = n => { const m = /^([A-G])([#b]?)(\d)$/.exec(n); return 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
@@ -141,6 +145,10 @@ export function scriviBrano(nome, sec, lot) { const b = B[nome]; lotta = lot; bu
 const ora = () => cx.currentTime;
 const arp = (l, w, d, v, st = 0.06, o = {}) => l.forEach((m, i) => nota({ w, f: hz(m), d, v, t: ora() + i * st, eco: 0.35, ...o }));
 const FX = {
+  ...suoniK({ nota, fruscio, hz, ora }),
+  ...suoniS({ nota, fruscio, hz, ora }),
+  ...suoniL({ nota, fruscio, hz, ora }),
+  ...suoniQ({ nota, fruscio, hz, ora }),
   miao: () => { const p = 0.94 + Math.random() * 0.14; nota({ w: 0.25, f: 590 * p, f1: 900 * p, df: 0.12, d: 0.17, v: 0.13, a: 0.03, lp: 2700, tieni: 1 }); nota({ w: 0.25, f: 900 * p, f1: 440 * p, d: 0.32, v: 0.14, a: 0.01, t: ora() + 0.13, lp: 2200, eco: 0.15 }); },
   fusa: () => { for (let i = 0; i < 22; i++) { const v = Math.max(0.1, Math.sin(i / 21 * Math.PI)); fruscio({ f: 210, tipo: 'lowpass', d: 0.03, v: 0.3 * v, t: ora() + i * 0.041 }); nota({ w: 'triangle', f: 58 + 6 * v, d: 0.032, v: 0.3 * v, t: ora() + i * 0.041 }); } },
   trasforma: () => { [48, 55, 60, 63, 67, 72, 75, 79, 84].forEach((m, i) => nota({ w: 0.25, f: hz(m), d: i > 6 ? 0.9 : 0.16, v: 0.13, t: ora() + i * 0.065, eco: 0.5, lp: 3200 })); fruscio({ f: 300, f1: 4200, q: 0.6, d: 0.75, v: 0.28 }); nota({ w: 'sine', f: 60, f1: 34, d: 0.9, v: 0.5, t: ora() + 0.55 }); },

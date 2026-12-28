@@ -41,7 +41,7 @@ export class ScontroS extends Scontro {
     if (!o.mag || !this.guardia) return super.subisci(n, e, o); const g = this.guardia, m = Math.ceil(g / 2); this.guardia = m; const r = super.subisci(n, e, o); this.guardia += g - m; return r; // la magia passa mezza Guardia
   }
   pianifica(e) { super.pianifica(e); if (this.L) { e.m.d20 = tira20(this.P.R); if (e.cieco && caso(this.P.R) < 0.28) e.m.d20 = 1; if (this.L.rib) e.m.d20 = 21 - e.m.d20; e.m.fal = e.m.ven = 0; this.L.mira(e); } }
-  copia() { const b = super.copia(); Object.setPrototypeOf(b, ScontroS.prototype); b.fisso = 2; return b; }
+  copia() { const b = super.copia(); Object.setPrototypeOf(b, ScontroS.prototype); zitta(b, 'Lv', this.L || this.Lv); /* solo per guardare: chi c'e' con lui */ b.fisso = 2; return b; }
   gamma(a, i, m) { // quanto può fare davvero questa mossa, dal dado più basso al più alto
     const prova = n => { const q = this.copia(); q.fisso = n; q.senzaCrit = 1; q.senzaBug = 1; /* i Bug del programma sono sorprese: contati qui gonfiavano il numero */ q.fiato = 99; const su = q.foes.filter(e => e.hp > 0); for (const e of su) { e.hp = e.max = 1e6; e.guardia = 0; e.st.schiva = 0; } if (!q.usa(a, i)) return null; let s = 0; if (m.caso || m.tot) for (const e of su) s += Math.max(0, e.max - e.hp); /* solo i vivi: i morti contavano per tutta la loro vita */ else s = q.foes[i].max - q.foes[i].hp; return s / (m.x > 1 ? m.x : 1); };
     const x = prova(this.L?.rib ? 19 : 2), y = prova(this.L?.rib ? 1 : 20), z = prova(this.L?.rib ? 10 : 11); if (x == null || !y) return null; return [Math.max(1, Math.floor(x)), Math.floor(y), Math.max(1, Math.round(z || 0))];
@@ -78,7 +78,7 @@ export class Lotta {
       if (e.st.congelato || e.st.stordito) { b.evento({ t: 'salta', i, k: e.st.congelato ? 'congelato' : 'stordito' }); e.st.congelato = 0; e.st.stordito = 0; NEMICI[e.id].interrotto?.(b, e); continue; }
       const m = b.mossa(e); b.agisci(e, i); if (m?.tutti) for (const c of this.vivi()) if (c !== b && e.hp > 0) { const x = typeof m.x === 'function' ? m.x(c, e) : m.x || 1; let p = 0; if (m.d != null) for (let q = 0; q < x; q++) p += c.subisci(typeof m.d === 'function' ? m.d(c, e) : m.d, e, m); if (c.fine !== 'perso') m.fx?.(c, e, i, p); }
     }
-    if (this.vinto) return; for (const e of this.foes) if (e.hp > 0 && e.st.debole > 0) e.st.debole--;
+    if (this.vinto) return; for (const e of this.foes) if (e.hp > 0) { if (e.st.debole > 0) e.st.debole--; if (e.st.bagnato > 0) e.st.bagnato--; }
     for (const b of this.vivi()) { if (b.st.brucia > 0) { const n = b.st.brucia; b.st.brucia = Math.floor(n / 2); b.malanno('brucia', n); } if (b.st.muffa > 0 && !b.fine) { const n = b.st.muffa; b.st.muffa--; b.malanno('muffa', n); } if (b.st.crepa > 0) b.st.crepa--; if (b.st.buio > 0) b.st.buio--; }
     l = this.vivi(); if (!l.length) return; this.turno++; for (const e of this.foes) if (e.hp > 0) l[0].pianifica(e); for (const b of l) b.nuovoTurno();
   }

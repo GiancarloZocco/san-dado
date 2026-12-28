@@ -1,4 +1,8 @@
 // Le voci dei personaggi: cosa dicono all'osteria, cosa racconta l'oste di loro, come si liberano, come va a finire.
+import { VOCI_K } from './coppia_testi.js';
+import { VOCI_S } from './sarta_testi.js';
+import { VOCI_L } from './lampionaio_testi.js';
+import { VOCI_Q } from './custode_testi.js';
 export const VOCI = {
   diva: {
     numero: 'Replica',
@@ -73,3 +77,4 @@ export const OSTE = {
   grotte: { fine: nome => `Sua Cecità non ha visto arrivare la fine. ${nome} risale nove piani a tentoni, con una bottiglia impolverata sotto il braccio. La stappa davanti all'oste. È aceto.`, dice: ['Hai battuto il Re dei Talponi? E lui lo sa? Perché secondo me non se n\'è accorto.', 'Sei tornato con la terra fin nelle orecchie. Pulisciti, che ho clienti.'] },
   caso: ['Il topo grosso lo conosco. Paga sempre lui.', 'Mio nonno diceva: mai scendere sotto il terzo piano. Mio nonno è al quarto.', 'Se trovi una bottiglia che parla, tu non risponderle subito.', 'Il segreto è non farsi toccare. L\'altro segreto è non dirlo ai clienti.', 'Quando vedi una crepa nel muro, dalle una spallata. Io ci ho trovato mio cognato.', 'La Guardia non fa vincere. Però fa arrivare a domani.', 'Quattro cose della stessa famiglia e uno cambia faccia. L\'ho visto. Era un cliente fisso, adesso è un formaggio.'],
 };
+Object.assign(VOCI, VOCI_K, VOCI_S, VOCI_L, VOCI_Q);
