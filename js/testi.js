@@ -101,7 +101,8 @@ export function finto(P, over = {}) {
   return b;
 }
 const costo = (b, a) => { const d = b.def(a), c = typeof d.c === 'function' ? d.c(b) : d.c; return c ? `${c} Fiato` : 'gratis'; };
-export const riga = (tipo, d, b, a) => `<span class="mv t-${tipo}">${tip(tipo, 1.25)}<span><b>${esc(d.n)}</b> <small>${costo(b, a)}${d.uno ? ', un nemico' : ''}</small><br>${colora(d.t(b))}</span></span>`;
+const CHE = { colpo: 'Colpo', tecnica: 'Tecnica', mano: 'Mancina' }; // come si chiama il tasto, uguale nello scontro, nella scheda e nelle caratteristiche
+export const riga = (tipo, d, b, a) => `<span class="mv t-${tipo}">${tip(tipo, 1.25)}<span><b>${esc(d.n)}</b> <small>${CHE[tipo] ? `${CHE[tipo]}, ` : ''}${costo(b, a)}${d.uno ? ', un nemico' : ''}</small><br>${colora(d.t(b))}</span></span>`;
 export function schedaArma(P, a, breve) {
   const d = ARMI[a.id], b = finto(P, { arma: a });
   return `${breve ? '' : `<p class="stile">${esc(d.stile)}</p>`}${riga('colpo', d.colpo, b, 'colpo')}${breve === 'colpo' ? '' : riga('tecnica', tecnicaDi(a), b, 'tecnica')}` + (breve ? '' : righeCar(P, a)) + a.mod.map(m => `<p class="modi"><b>${esc(d.mod[m].n)}</b> ${colora(d.mod[m].t)}</p>`).join('');

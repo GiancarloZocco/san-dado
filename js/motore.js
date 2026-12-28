@@ -354,12 +354,12 @@ export class Scontro {
     this.fine = 'perso'; this.evento({ t: 'perso' });
   }
   dannoDi(e, n) { // quanto farà davvero un colpo di questo nemico
-    let d = n * this.morso + (e.st.forza || 0); if (e.m.mezza) d *= 0.5; if (e.m.mor) d *= e.m.mor; if (this.mente) d *= spinta(this, e);
+    const s = this.mente ? spinta(this, e) : 1; let d = n * this.morso * Math.max(1, s) + (e.st.forza || 0); if (e.m.mezza) d *= 0.5; if (e.m.mor) d *= e.m.mor; if (s < 1) d *= s; // la Carica vale sul colpo, non sulla Forza che ha messo da parte
     d -= Math.floor((e.st.gelo || 0) / 2);
     d = this.modifica('dannoNemico', d, e);
     if (e.st.debole > 0) d *= 0.7; if (e.st.ombra > 0 || e.m.tastoni) d *= inOmbra(this);
     d += this.st.crepa || 0;
-    d = this.modifica('subisco', d, e); if (this.mente) { const m = this.mossa(e), x = m && (typeof m.x === 'function' ? m.x(this, e) : m.x) || 1; d = Math.min(d, Math.max(4, this.P.hpMax * REGOLE.feccia.tetto / x)); } // a Feccia nessuno ti stende da solo in un turno se stavi bene
+    d = this.modifica('subisco', d, e); if (this.mente) { const m = this.mossa(e), x = m && (typeof m.x === 'function' ? m.x(this, e) : m.x) || 1; d = Math.min(d, Math.max(4, this.P.hpMax * (s > 1 ? REGOLE.tecniche.tetto : REGOLE.feccia.tetto) / x)); } // a Feccia nessuno ti stende da solo in un turno se stavi bene
     return Math.max(0, Math.floor(d));
   }
 

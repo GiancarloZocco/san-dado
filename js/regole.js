@@ -1,6 +1,6 @@
 // TUTTI I NUMERI DEL BILANCIAMENTO, in un posto solo. Per ritoccare la difficoltà o i premi si cambia questo file e basta.
 // Prova una variante senza toccarlo:  cd prova/scena && node curva.mjs 60 - garzone,zolfo "exp.normale=12 livello.vita=3"
-export const VERSIONE = '28 dicembre, 03:26'; // si legge in fondo alle Impostazioni e nella stanza di prova
+export const VERSIONE = '28 dicembre, 10:11'; // si legge in fondo alle Impostazioni e nella stanza di prova
 export const REGOLE = {
   // i piani: quanti scontri ci sono per forza fino alle scale e quanti in tutto (primo e secondo piano di ogni posto), quanti prima del boss, quanto è lunga la strada (passaggi)
   piano: { minimo: [3, 3], tutto: [4, 4], primaDelBoss: 2, lung: [8, 11], soli: 0.5 }, // "tutto" è quanti scontri mette su un piano (poi spesso ne esce uno in più a guardia di qualcosa): si cambia qui. "soli": quanto escono di meno i nemici da soli
@@ -85,8 +85,8 @@ export const REGOLE = {
   feccia: { sicuri: 0.4, scudo: [0.09, 0.06, 0.03, 0.018], mosse: [[2, 3, 4, 4], [3, 4, 4, 4]], riposo: 4, pazienza: [0.8, 0.12],
     tetto: 0.62, letto: [99, 3, 3, 2] }, // tetto: quanta vita può toglierti al massimo un nemico solo in un turno. letto: dopo quante volte di fila che ci prendono ti fanno perdere Fiato (piani 1-3, 4-6, 7-9, 10-12)
   // le Tecniche dei nemici (tecniche.js). Quattro numeri: piani 1-3, 4-6, 7-9, 10-12. quanti: nemici normali che ne hanno una (duri e boss sempre); insieme: quante ne partono in un turno; riposo: turni di ricarica
-  // barriera: quanti colpi para (0: tutto il turno, e allora la ricarica è di 3); scorza: sotto che parte della sua vita un colpo rimbalza; specchio: quanto torna indietro, e il massimo in un turno; rigenera: quanta vita
-  tecniche: { quanti: [1, 2, 4, 9], insieme: [1, 2, 3, 4], riposo: { carica: 1, provoca: 1, barriera: 2, velo: 1, scorza: 2, furtivo: 1, specchio: 2, rigenera: 2, corsa: 2 }, barriera: [1, 3, 6, 0], scorza: [6, 4, 3, 3], specchio: [15, 20, 25, 30], specchioTetto: 0.15, rigenera: [8, 9, 10, 12], carica: 1.75, rotta: 0.6, rompi: [16, 18, 20, 22] },
+  // barriera: quanti colpi para (0: tutto il turno, e allora la ricarica è di 3); scorza: sotto che parte della sua vita un colpo rimbalza; specchio: quanto torna indietro, e il massimo in un turno; rigenera: quanta vita; tetto: quanta vita ti toglie al massimo un turno di Carica
+  tecniche: { quanti: [1, 2, 4, 9], insieme: [1, 2, 3, 4], riposo: { carica: 1, provoca: 1, barriera: 2, velo: 1, scorza: 2, furtivo: 1, specchio: 2, rigenera: 2, corsa: 2 }, barriera: [1, 3, 6, 0], scorza: [6, 4, 3, 3], specchio: [15, 20, 25, 30], specchioTetto: 0.15, rigenera: [8, 9, 10, 12], carica: 1.75, tetto: 0.48, rotta: 0.6, rompi: [16, 18, 20, 22] },
   // il gelo. soglia: di quanto cresce dopo ogni volta (normali, boss). fermo: quanti turni deve giocare prima di poter gelare ancora
   gelo: { soglia: [4, 6], fermo: [1, 1] },
   // Le contromosse di Feccia (piani 1-3, 4-6, 7-9): nemici normali (uno solo per scontro), duri, boss e l'ultimo boss. quante: se ne portano dietro; usi: quante volte ognuna; soglia: quanto ti devono dare fastidio per usarle (cala: ogni turno si accontentano di meno).

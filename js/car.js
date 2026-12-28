@@ -27,14 +27,14 @@ const male = k => (b, v, n) => n > 0 ? conResto(b, k, n * (1 + D().sag.mali * su
 const SEMPRE = { h: {
   danno: (b, v, n, i, o) => o?.f === 'colpo' ? n * (1 + D().for.colpo * su(b.P, 'for')) : o?.f === 'tecnica' ? n * (1 + D().int.tecnica * su(b.P, 'int')) : n,
   schivata: (b, v, n) => n + Math.min(D().des.tetto, D().des.schiva * su(b.P, 'des')), guardia: (b, v, n) => n * (1 + D().cos.guardia * su(b.P, 'cos')), ricarica: (b, v, n) => n - Math.floor(su(b.P, 'int') / D().int.ricarica),
-  dai_brucia: male('brucia'), dai_muffa: male('muffa'), dai_gelo: male('gelo'), malanno: (b, v, n) => n > 0 ? Math.max(1, Math.round(n * (1 - Math.min(D().sag.tetto, D().sag.tuoi * su(b.P, 'sag'))))) : n,
+  dai_brucia: male('brucia'), dai_muffa: male('muffa'), dai_gelo: male('gelo'), dai_crepa: male('crepa'), dai_debole: male('debole'), malanno: (b, v, n) => n > 0 ? Math.max(1, Math.round(n * (1 - Math.min(D().sag.tetto, D().sag.tuoi * su(b.P, 'sag'))))) : n,
   critico: (b, v, n) => n + D().car.critico * su(b.P, 'car'), oro: (P, v, n) => n > 0 ? n * (1 + D().car.monete * su(P, 'car')) : n } };
 export const sconto = P => acceso(P) ? 1 - Math.min(D().car.tetto, D().car.prezzi * su(P, 'car')) : 1;
 const pc = n => Math.round(n * 100) + '%';
 export const EFFETTI = { // [cosa fa in due parole, i numeri con v punti]
   for: ['Il Colpo picchia di più. E un po\' di vita.', v => `Colpo +${pc(D().for.colpo * v)}`], des: ['La velocità: chi è più svelto muove prima. E ogni tanto schivi.', (v, q) => `Velocità ${q}, schivi il ${pc(Math.min(D().des.tetto, D().des.schiva * v))}`],
   cos: ['Più vita, e la Guardia vale di più.', v => `Guardia +${pc(D().cos.guardia * v)}`], int: ['Tecnica e Incanti più forti, e gli Incanti si ricaricano prima.', v => `Tecnica e Incanti +${pc(D().int.tecnica * v)}${v >= D().int.ricarica ? `, ricarica −${Math.floor(v / D().int.ricarica)}` : ''}`],
-  sag: ['Brucia, Muffa e Gelo valgono di più. Quelli su di te, meno.', v => `Malanni +${pc(D().sag.mali * v)}, su di te −${pc(Math.min(D().sag.tetto, D().sag.tuoi * v))}`], car: ['Più danni doppi, più monete e prezzi migliori.', v => `Danni doppi ${pc(D().car.critico * v)}, monete +${pc(D().car.monete * v)}`] };
+  sag: ['I malanni che dai valgono di più. Quelli su di te fanno meno male.', v => `Malanni +${pc(D().sag.mali * v)}, su di te −${pc(Math.min(D().sag.tetto, D().sag.tuoi * v))}`], car: ['Più danni doppi, più monete e prezzi migliori.', v => `Danni doppi ${pc(D().car.critico * v)}, monete +${pc(D().car.monete * v)}`] };
 export const effetto = (P, k, piu = 0) => { const q = quanto(P, k) + piu, v = piu && (k === 'cos' || k === 'for') ? D()[k].vita * piu : 0; return (v ? `+${v} vita, ` : '') + EFFETTI[k][1](Math.max(0, q - D().zero), q); }; // piu: come diventa mettendoci altri punti
 
 // ---------- cosa diventa la Tecnica ----------
