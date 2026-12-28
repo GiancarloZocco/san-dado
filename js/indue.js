@@ -28,8 +28,8 @@ export function inDue(T) {
   const pos = P => squadra(P).indexOf(P);
   function facce() { // sempre nello stesso posto: il primo a sinistra, il secondo a destra. Quello con il bordo d'oro è chi gioca adesso
     const l = squadra(S.P); if (l.length < 2) return ''; const v = S.stato === 'scontro' && S.vis, D = S.b?.L;
-    return `<div class="facce" role="group" aria-label="Chi gioca">${l.map((p, i) => { const su = p === S.P, q = v ? su ? v : v.altro : null, hp = Math.max(0, q ? q.hp : p.hp), max = q ? q.hpMax : p.hpMax, giu = hp <= 0, puo = v && !su && !giu && D?.bs[i] ? q.fiato : 0;
-      return `<button data-a="passa:${i}" class="fac${su ? ' su' : ''}${giu ? ' giu' : ''}" aria-pressed="${su}" aria-label="${esc(corto(p.chi))}, vita ${hp} su ${max}${su ? ', gioca adesso' : ''}">${faccia(p.chi, 38)}<i><b style="width:${hp / max * 100}%"></b></i>${q?.guardia && !su ? `<em>${q.guardia}</em>` : ''}${puo ? `<u>${puo}</u>` : ''}</button>`; }).join('')}</div>`;
+    return `<div class="facce" role="group" aria-label="Chi gioca">${l.map((p, i) => { const su = p === S.P, q = v ? su ? v : v.altro : null, hp = Math.max(0, q ? q.hp : p.hp), max = q ? q.hpMax : p.hpMax, giu = hp <= 0, puo = 0, ora = !!v && !giu && D?.tocca === i;
+      return `<button data-a="passa:${i}" class="fac${su ? ' su' : ''}${giu ? ' giu' : ''}${ora ? ' ora' : ''}" aria-pressed="${su}" aria-label="${esc(corto(p.chi))}, vita ${hp} su ${max}${su ? ', gioca adesso' : ''}">${faccia(p.chi, 38)}<i><b style="width:${hp / max * 100}%"></b></i>${q?.guardia && !su ? `<em>${q.guardia}</em>` : ''}${puo ? `<u>${puo}</u>` : ''}</button>`; }).join('')}</div>`;
   }
   // ---------- passare dall'uno all'altro ----------
   const CAMPI = ['k', 'acc', 'hp', 'hpMax', 'guardia', 'fiato', 'st', 'topi'];
@@ -53,7 +53,17 @@ export function inDue(T) {
   // ---------- durante lo scontro ----------
   const haMosse = b => b && !b.fine && AZ.some(a => b.puo(a) && !b.credito(a));
   function tasti(finito) { // passa all'altro, o finisci il turno
-    const b = S.b, o = b.altro; if (!o || !haMosse(o) || S.occupato) return ''; return `<button class="tasto piano meta" data-a="fine">Fine turno</button><button class="tasto forte${finito ? ' ora' : ''}" data-a="passa:${o.k}">Tocca ${esc(aChi(o.P.chi))}</button>`;
+    const b = S.b, D = b.L; if (!D || b.mioTurno || S.occupato || b.fine || !D.bs[D.tocca]) return ''; return `<button class="tasto forte ora" data-a="passa:${D.tocca}">Tocca ${esc(aChi(D.bs[D.tocca].P.chi))}</button>`;
+  }
+  const aspetta = b => { const t = b.L?.bs[b.L.tocca]; return t ? `Adesso tocca ${aChi(t.P.chi)}.` : 'Adesso tocca a loro.'; };
+  // la fila di chi muove: le facce, dal più svelto al più lento. Chi ha già fatto è spento, chi tocca adesso ha la cornice
+  const teste = {}; function testa(id) { // la faccia di un nemico, ritagliata dal suo disegno
+    const k = id + vista.R; if (teste[k]) return teste[k]; const c = document.createElement('canvas'); c.style.cssText = 'position:absolute;left:-9999px'; document.body.append(c); let u = ''; try { disegnaSu(c, 'nemici', id, 0); const w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, pieno = (x, y) => d[(y * w + x) * 4 + 3] > 40; let y0 = h, x0 = w, x1 = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (pieno(x, y)) { y0 = Math.min(y0, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+      if (x1 > x0) { const l = Math.round(Math.min(Math.max(x1 - x0, (h - y0) * 0.5), (h - y0) * 0.72)); let s = 0, n = 0; for (let y = y0; y < Math.min(h, y0 + l); y++) for (let x = x0; x <= x1; x++) if (pieno(x, y)) { s += x; n++; } const cx = n ? s / n : (x0 + x1) / 2, q = document.createElement('canvas'); q.width = q.height = l; q.getContext('2d').drawImage(c, Math.round(cx - l / 2), y0, l, l, 0, 0, l, l); u = q.toDataURL(); } } catch (e) { console.warn(e); } c.remove(); if (u) teste[k] = u; return u;
+  }
+  function fila() {
+    const v = S.vis, D = S.b?.L; if (!v?.ordine || !D) return ''; const l = v.ordine.map((q, i) => { const u = +q.slice(1), c = i === v.passo ? ' ora' : i < v.passo ? ' fatto' : ''; if (q[0] === 'h') { const b = D.bs[u], hp = u === v.k ? v.hp : v.altro?.k === u ? v.altro.hp : b.P.hp; return hp > 0 ? `<i class="eroe${c}">${faccia(b.P.chi, 28)}</i>` : ''; }
+      const e = v.foes.find(x => x.uid === u); return e && e.hp > 0 ? `<i class="nem${c}">${(t => t ? `<img src="${t}" alt="" width="28" height="28">` : '')(testa(e.fig && ATL.nemici[e.fig] ? e.fig : e.id))}</i>` : ''; }).join(''); return `<div>${l}</div>`;
   }
   const lasciato = b => { const A = b.aiuto?.(); return A ? `<button class="lasciato" data-a="lasciato" aria-label="${esc(corto(A.chi))} ti ha lasciato: ${esc(A.d.n)}. ${esc(A.d.t(b))}">${faccia(A.chi, 20)}<b>${gli(A.d.g, 1.4)}${esc(A.d.br(b))}</b></button>` : ''; };
   azioni.lasciato = () => { if (!S.occupato && S.stato === 'scontro') spiega(); };
@@ -76,7 +86,7 @@ export function inDue(T) {
       case 'resisti': return true; case 'topi': o.topi = e.n; return true; case 'nanaPensa': o.acc = e.v; return true;
       case 'reagente': case 'scritta': if (!e.k) { o.acc = COMP.suo(D.bs[e.chi].P)?.stato(D.bs[e.chi]); return true; } break;
       case 'innesti': if (e.su) { o.acc = COMP.suo(D.bs[e.chi].P)?.stato(D.bs[e.chi]); return true; } break;
-      case 'turno': o.fiato = e.fiato; o.guardia = e.gd; o.st = { ...D.bs[e.chi].st }; if (S.b.fine === 'perso') { S.loro = 0; v.foes.forEach((f, i) => { const q = S.b.foes[i]; if (q?.uid === f.uid) { f.st = { ...q.st }; f.guardia = q.guardia; f.int = q.int; f.imp = q.imp; f.ber = q.ber; } }); } hud(); return true;
+      case 'turno': o.fiato = e.fiato; o.guardia = e.gd; o.st = { ...D.bs[e.chi].st }; { S.loro = 0; v.foes.forEach((f, i) => { const q = S.b.foes[i]; if (q?.uid === f.uid) { f.st = { ...q.st }; f.guardia = q.guardia; f.int = q.int; f.imp = q.imp; f.ber = q.ber; } }); } hud(); return true;
       case 'rialzati': case 'aterra': case 'aiuto': return false;
     }
     if (COMP.storie[e.t] || ['azione', 'moneta', 'dado', 'carica', 'ricarica', 'eco', 'carta', 'colonia'].includes(e.t)) mostraDi(e.chi); // una cosa tutta sua: per un attimo viene avanti lui
@@ -94,7 +104,7 @@ export function inDue(T) {
   const lascia = (chi, b) => { const d = PERSONAGGI[chi].lascia; return `<div class="voce">${faccia(chi, 48)}<div><b>${esc(corto(chi))} lascia: ${esc(d.n)}</b><p>${colora(d.t(b))}</p></div></div>`; };
   function spiega(poi) {
     const l = squadra(S.P), b = S.b || { P: S.P }; foglio(`<div class="spazio"></div><h2>In due</h2>
-      <p style="font-size:18px">Ognuno ha il suo Fiato e la sua vita. Tocca le due facce accanto alla vita per passare dall'uno all'altro, quando vuoi e quante volte vuoi.</p>
+      <p style="font-size:18px">Si va <b>uno alla volta</b>, dal più svelto al più lento, voi e i nemici insieme. L'ordine è in alto, con le facce. Un eroe va veloce quanto la sua Destrezza.</p>
       <h3>Quello che vi lasciate</h3><p>Chi gioca dopo il compagno trova qualcosa di suo, sulla prima mossa. Una volta per turno a testa.</p>${l.map(p => lascia(p.chi, b)).join('')}${legame(S.P) ? `<h3>Il vostro legame</h3>${dicoLega(S.P)}` : ''}
       <p class="nota">Sopra i nemici, accanto alla mossa, c'è la faccia di chi stanno per colpire. Se uno di voi cade l'altro va avanti, e se vince lo rialza.</p><button class="tasto forte" data-a="chiudi" autofocus>Ho capito</button><div class="spazio"></div>`, { dopo: poi });
   }
@@ -110,5 +120,5 @@ export function inDue(T) {
   azioni.modo = n => { const M = S.M; if (n === '1') M.coppia = null; else if (dueAperta(M)) { const a = M.chi && (M.chi === 'garzone' || M.liberi[M.chi]) ? M.chi : 'garzone', pref = Object.keys(LEGAMI).map(k => k.split('+')).filter(k => k.includes(a)).map(k => k[0] === a ? k[1] : k[0]).filter(x => x === 'garzone' || M.liberi[x]), b = pref[0] || ['garzone', ...Object.keys(M.liberi)].find(x => x !== a); M.chi = a; M.coppia = [a, b]; } registra(); S.rifa = 1; suono.fx('prendi'); prepara(); };
   azioni.posto = i => { const M = S.M, c = coppiaDi(M); if (!c) return; M.chi = c[+i]; registra(); S.rifa = 1; prepara(); };
   function scegliChi(M, id) { const c = coppiaDi(M); if (!c) return false; const i = c.indexOf(M.chi), j = c.indexOf(id); if (j < 0) M.coppia = c.map((x, k) => k === Math.max(0, i) ? id : x); M.chi = id; return true; } // chi tocchi prende il posto di quello che stai preparando
-  return { volto, faccia, facce, mostraDi, cambia, perChi, haMosse, tasti, lasciato, mira, suChi, altrui, mio, vis, spiega, spiegaDoppio, modi, posti, scegliChi, dicoLega, lascia, corto };
+  return { aspetta, fila, volto, faccia, facce, mostraDi, cambia, perChi, haMosse, tasti, lasciato, mira, suChi, altrui, mio, vis, spiega, spiegaDoppio, modi, posti, scegliChi, dicoLega, lascia, corto };
 }

@@ -170,7 +170,7 @@ export function linea(T) {
   const adatto = m => { const [nome] = m.a; if (S.stato[0] !== m.s || !libero()) return false; if (nome === 'passo' || nome === 'gira') return !comune(); if (nome === 'mollaSi' || SUE.has(nome) || LOTTA.has(nome)) return true; return comune() && conVista(m.k, () => !!tasto(scritto(m.a))); };
   function valida(k, a, x) { // lo decide l'oste, un attimo prima di farla
     const [nome, ...r] = a; if (!orig[nome] && nome !== 'passo' && nome !== 'gira') return false; if (nome === 'mollaSi') return S.stato === 'esplora' || lotta(); if (nome === 'punto') return CAR.includes(r[0]) && daMettere(sq()[k]) > 0; if (nome === 'scambia') return S.stato === 'esplora' && !comune() && !!sq()[k].zaino; if (SUE.has(nome)) return true;
-    if (lotta()) { const b = S.b.L.bs[k]; if (!b || b.fine || S.b.L.fine || !LOTTA.has(nome)) return false; if (nome === 'usa') return ['colpo', 'tecnica', 'mano', 'incanto'].includes(r[0]) && S.b.foes[x?.tg]?.hp > 0 && conMira(x.tg, () => b.puo(r[0])); if (nome === 'bevi') return b.P.fiasca.n > 0 && b.P.hp < b.P.hpMax; return true; }
+    if (lotta()) { const b = S.b.L.bs[k]; if (!b || b.fine || S.b.L.fine || !LOTTA.has(nome) || S.b.L.tocca !== k) return false; if (nome === 'usa') return ['colpo', 'tecnica', 'mano', 'incanto'].includes(r[0]) && S.b.foes[x?.tg]?.hp > 0 && conMira(x.tg, () => b.puo(r[0])); if (nome === 'bevi') return b.P.fiasca.n > 0 && b.P.hp < b.P.hpMax; return true; }
     if (S.stato !== 'esplora') return false; if (nome === 'passo' || nome === 'gira') return k === guida && !comune() && Math.abs(+r[0]) === 1; if (nome === 'bevi') return !comune(); return comune() && conVista(k, () => !!tasto(scritto(a)) && !divieto(k, nome));
   }
   const conMira = (i, f) => { const D = S.b.L, t = D._tg; D._tg = i; try { return f(); } finally { D._tg = t; } };
@@ -214,7 +214,7 @@ export function linea(T) {
     if (lotta()) {
       if (nome === 'passa' || nome === 'perChi') return faccia(+s[0]); if (SUE.has(nome)) return suaCosa(nome, s); if (!LOTTA.has(nome)) return perMe(() => f(...a)); const b = S.b.L.bs[io]; if (T.tenuto() || S.b.L.fine) return; if (b.fine) return dici('Sei a terra. Se vincete, ti rialzi.', 1800, true);
       if (nome === 'fine') return finito1(); if (S.occupato) return f(...a); // un tocco mentre qualcosa si muove: si ricorda e parte dopo, come sempre
-      if (S.b !== b) return; if (nome === 'usa' && !b.puo(s[0]) || nome === 'combo' && !T.combo(s[0])) return nome === 'usa' ? f(...a) : undefined; if (nome === 'bevi' && !(S.P.fiasca.n > 0 && S.P.hp < S.P.hpMax)) return;
+      if (S.b !== b) return; if (S.b.L.tocca !== io) { suono.fx('no'); return dici(DUE.aspetta(b), 1500, true); } if (nome === 'usa' && !b.puo(s[0]) || nome === 'combo' && !T.combo(s[0])) return nome === 'usa' ? f(...a) : undefined; if (nome === 'bevi' && !(S.P.fiasca.n > 0 && S.P.hp < S.P.hpMax)) return;
       return chiedi([nome, ...s], { tg: b.tg });
     }
     if (nome === 'perChi' && separate()) { vistaDi = +s[0] ? 1 : 0; suono.fx('gira'); const y = el.foglio.scrollTop; laMia(); el.foglio.scrollTop = y; S.foglio.nato = 0; return disegna(); }
@@ -287,8 +287,8 @@ export function linea(T) {
   }
   const nome1 = k => nome(k);
   // ---- fine turno: lo dicono tutti e due. Chi non ha più mosse vale come se l'avesse detto
-  function finito1() { if (S.loro) return; if (ruolo === 'oste') { pronti[io] = pronti[io] ? 0 : 1; suono.fx('prendi'); dilloA(); if (!S.occupato) hud(); return; } chiedi(['pronto']); }
-  function giroFinito() { if (!lotta() || !libero() || S.b.L.fine) return; const D = S.b.L, l = D.vivi(); if (!l.length || !l.some(b => pronti[b.k])) return; if (l.every(b => pronti[b.k] || !DUE.haMosse(b))) ordina(l.find(b => pronti[b.k]).k, ['fine'], { tg: D._tg }, 0); }
+  function finito1() { if (S.occupato) return orig.fine(); if (S.b.L.tocca === io) chiedi(['fine']); }
+  function giroFinito() { } // adesso si va a turni: chiude chi ha il turno
 
   // ================= QUELLO CHE ARRIVA =================
   function ricevi(t, x, da) {
@@ -384,8 +384,8 @@ export function linea(T) {
       if (e.t === 'rialzati') { o.hp = e.hp; suono.fx('rialzati'); cartello(e.s || 'Non ancora', `${corto(p.chi)} si rialza.`); hud(); await attendi(900); return true; } }
     return D0.altrui(e);
   };
-  DUE.tasti = f => { if (!insieme()) return D0.tasti(f); if (S.b.L.bs[io].fine === 'perso') return `<button class="tasto piano" disabled>Sei a terra<small>se ${esc(nome(1 - io))} vince, ti rialzi</small></button>`; return pronti[io] && !S.loro && !S.b.L.fine ? `<button class="tasto piano" data-a="fine">Hai finito<small>aspetti ${esc(nome(1 - io))}. Tocca per riprendere</small></button>` : ''; };
-  DUE.spiega = poi => insieme() ? foglio(`<div class="spazio"></div><h2>In due, da due telefoni</h2><p style="font-size:18px">Tu muovi ${esc(corto(mio().chi))}, l'altro muove ${esc(aChi(suo().chi, 2))}. Giocate insieme: nessuno aspetta il suo turno, e le mosse si fanno una alla volta.</p><p style="font-size:18px">I nemici rispondono quando avete finito tutti e due. Se tocchi «Fine turno» per primo, puoi ancora ripensarci.</p><h3>Quello che vi lasciate</h3><p>Chi gioca dopo il compagno trova qualcosa di suo, sulla prima mossa.</p>${sq().map(p => DUE.lascia(p.chi, S.b)).join('')}${DUE.dicoLega(S.P)}<button class="tasto forte" data-a="chiudi" autofocus>Ho capito</button><div class="spazio"></div>`, { dopo: poi }) : D0.spiega(poi);
+  DUE.tasti = f => { if (!insieme()) return D0.tasti(f); if (S.b.L.bs[io].fine === 'perso') return `<button class="tasto piano" disabled>Sei a terra<small>se ${esc(nome(1 - io))} vince, ti rialzi</small></button>`; const q = S.vis?.ordine?.[S.vis.passo]; return S.b.L.fine || q === 'h' + io && S.b.L.tocca === io ? '' : `<button class="tasto piano" disabled>${q?.[0] === 'n' ? 'Tocca a loro' : `Tocca ${esc(aChi(suo().chi))}`}</button>`; };
+  DUE.spiega = poi => insieme() ? foglio(`<div class="spazio"></div><h2>In due, da due telefoni</h2><p style="font-size:18px">Tu muovi ${esc(corto(mio().chi))}, l'altro muove ${esc(aChi(suo().chi, 2))}. </p><p style="font-size:18px">Si va <b>uno alla volta</b>, dal più svelto al più lento, voi e i nemici insieme. L'ordine è in alto, con le facce. Un eroe va veloce quanto la sua Destrezza.</p><h3>Quello che vi lasciate</h3><p>Chi gioca dopo il compagno trova qualcosa di suo, sulla prima mossa.</p>${sq().map(p => DUE.lascia(p.chi, S.b)).join('')}${DUE.dicoLega(S.P)}<button class="tasto forte" data-a="chiudi" autofocus>Ho capito</button><div class="spazio"></div>`, { dopo: poi }) : D0.spiega(poi);
   DUE.modi = M => fase === 'sala' ? sala() : D0.modi(M);
 
   // ================= LA STRISCIA: chi c'è, chi guida, chi si aspetta =================
@@ -399,7 +399,7 @@ export function linea(T) {
     else if (bussa && ruolo === 'oste' && performance.now() - altroT > 4000) h = `<b>Un altro telefono vuole entrare</b>${b('linFai', 'Sì')}`;
     else if (negato && performance.now() < negato.fino && !(negato.info && (vuole || cc))) { cl = 'forte'; h = `${f}<b>${esc(negato.t)}</b>`; }
     else if (vuole) { cl = 'forte'; h = vuole.k === io ? `${f}<b>Aspetti l'ok di ${A}</b>${b('linNo', 'Annulla')}` : `${f}<b>${A}: «${esc(String(vuole.d || ''))}»</b>${b('linNo', 'Aspetta')}${b('linVa', 'Va bene', 'si')}`; }
-    else if (lotta()) h = `${f}<b>${pronti[1 - io] ? `${A} ha finito` : pronti[io] ? `${A} sta giocando` : `Con ${A}`}</b>`;
+    else if (lotta()) { const q = S.vis?.ordine?.[S.vis.passo]; if (q === 'h' + io) cl = 'mia'; h = `${f}<b>${q === 'h' + io ? 'Tocca a te' : q === 'h' + (1 - io) ? `Tocca ${esc(aChi(suo().chi))}` : q ? 'Tocca a loro' : `Con ${A}`}</b>`; }
     else if (cc) { cl = cc.mio ? '' : 'forte'; h = `${f}<b>${cc.mio ? `Hai consigliato: ` : `${A} consiglia: `}${esc(cc.d)}</b>`; }
     else if (st1) h = `${f}<b>${S.P !== mio() ? st1 === 'ognuno' && !cePagina(io) ? `Hai scelto. Adesso ${A}: tocca una carta per consigliarla` : `Di ${A}: tocca una carta per consigliarla` : st1 === 'uno' ? 'Una sola in due' : st1 === 'ognuno' ? cePagina(1 - io) ? 'Una a testa' : `${A} ha già scelto` : 'Ognuno vede le sue cose'}</b>`;
     else if (comune()) h = `${f}<b>${divieto(io, '') ? `Sceglie ${A}. Tocca una carta per consigliarla` : divieto(1 - io, '') ? 'Scegli tu' : `Decidi con ${A}`}</b>`;

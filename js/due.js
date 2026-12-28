@@ -9,6 +9,7 @@ import { caso, uno } from './caso.js';
 import { spazza } from './campanile.js';
 import { pesa, luceTua, TRABOCCA } from './paradiso.js';
 import { aggiornaMosse, aggiornaLoro } from './riapertura.js';
+import { quanto } from './car.js';
 import { LEGAMI_K, SUOI_K } from './coppia.js';
 import { LEGAMI_S, SUOI_S } from './sarta.js';
 import { LEGAMI_L, SUOI_L } from './lampionaio.js';
@@ -91,6 +92,13 @@ zitta(NEMICI, 'coppia', { id: 'coppia', n: 'In coppia', mosse }); // non è un n
 const DUE = new Set('madre.onda re.marea cristallo.schegge temporale.grandine forno.fumo campanona.rimbomba fuochi.petardi maestro.piatti'.split(' ')); // queste prendono tutti e due
 export const tutti = e => DUE.has(e.imp ? e.int : e.id + '.' + e.int);
 
+// ================= LA VELOCITÀ =================
+// In due si va uno alla volta, dal più svelto al più lento, eroi e nemici in un ordine solo. Un eroe va veloce quanto la sua Destrezza
+const medie = {}, sortaDi = N => N.boss ? 'b' : N.elite ? 'e' : 'n', pesoDi = N => (N.hp[0] + N.hp[1]) / 2;
+const media = N => { const k = N.z + sortaDi(N); if (medie[k]) return medie[k]; const l = Object.values(NEMICI).filter(x => x.hp && x.z === N.z && sortaDi(x) === sortaDi(N)).map(pesoDi); return medie[k] = l.reduce((a, b) => a + b, 0) / l.length; };
+export const velEroe = P => quanto(P, 'des');
+export const velNemico = (id, piano) => { const V = REGOLE.vel, N = NEMICI[id], q = N.hp ? V.scarto * Math.log2(media(N) / pesoDi(N)) : 0; return Math.max(1, Math.round(V.base + V.piano * (piano - 1) + Math.max(-V.massimo, Math.min(V.massimo, q)) + (V.suoi[id] || 0))); };
+
 // ================= LO SCONTRO DI UNO DEI DUE =================
 const POSTO = ['calore', 'banda', 'stal', 'campana', 'vento', 'rata', 'bilancia', 'furia', 'scia', 'tg'];
 export class ScontroD extends Scontro {
@@ -104,9 +112,14 @@ export class ScontroD extends Scontro {
   usa(a, i = this.tg) {
     i = this.ok(i); if (i < 0 || !this.puo(a, i)) return false; const A = this.aiuto(); if (A) { this.evento({ t: 'aiuto', da: A.chi, i }); A.d.prima?.(this, a, i); }
     const r = super.usa(a, i); if (!r) return r; this.scia = this.P.chi;
-    if (A) { this.f.preso = 1; if (!this.fine) A.d.dopo?.(this, a, i); this.f.preso = 1; } this.tg = this.ok(this.tg); return r;
+    if (A) { this.f.preso = 1; if (!this.fine) A.d.dopo?.(this, a, i); this.f.preso = 1; } this.tg = this.ok(this.tg); this.L?.sblocca(this); return r;
   }
   dai(n) { const g = this.guardia; super.dai(n); const d = this.guardia - g; if (d > 0) this.chiama('protetto', d); }
+  // ---------- uno alla volta ----------
+  get mioTurno() { return !this.L || this.L.tocca === this.k; }
+  puo(a, i = this.tg) { return this.mioTurno && super.puo(a, i); }
+  combo(id) { const r = super.combo(id); this.L?.sblocca(this); return r; }
+  respira(n) { if (this.L && !this.mioTurno && n > 0) { this.g.fiatoExtra = (this.g.fiatoExtra || 0) + n; return; } super.respira(n); } // il Fiato che arriva mentre aspetti lo trovi al tuo turno
   passa(n) { if (n <= 0 || this.fine) return; this.guardia += n; this.evento({ t: 'guardia', n, tot: this.guardia }); } // Guardia che arriva dal compagno: così com'è, senza rimbalzare
   vista(a, i) { const A = this.aiuto(); if (!A?.d.prima || i < 0) return this; const c = this.copia(); A.d.prima(c, a, i); return c; } // per i numeri sulle carte: com'è il nemico un attimo prima del colpo
   // ---------- nemici in comune ----------
@@ -114,9 +127,9 @@ export class ScontroD extends Scontro {
   quasiMorto() { super.quasiMorto(); if (this.fine === 'perso') this.L?.cade(this); }
   pianifica(e) { if (this.L) this.L.pianifica(e, this); else super.pianifica(e); }
   previsto(e) { const b = this.L?.bs[e.ber]; return Scontro.prototype.previsto.call(b && b.fine !== 'perso' ? b : this, e); }
-  fineTurno() { if (this.L) this.L.fineGiro(); else super.fineTurno(); }
+  fineTurno() { if (!this.L) super.fineTurno(); else if (this.mioTurno) this.L.passaTurno(this); }
   peggio() { return peggiore(Math.min(...(this.L?.vivi() || [this]).map(b => b.P.hp / b.P.hpMax)), this.foes); }
-  copia() { return this.L.copia().bs[this.k]; }
+  copia() { const D = this.L.copia(); D.tocca = this.k; return D.bs[this.k]; } // le anteprime si fanno anche mentre aspetti
 }
 for (const k of POSTO) Object.defineProperty(ScontroD.prototype, k, { configurable: true, get() { return this.muto ? undefined : (this.L || this)['_' + k]; }, set(v) { if (!this.muto) (this.L || this)['_' + k] = v; } }); // la regola del posto è una sola per tutti e due
 
@@ -127,9 +140,9 @@ export class Lotta {
     if (o.furia) D._furia = o.furia + 2; if (o.calore != null) D._calore = o.calore; if (o.banda) D._banda = { k: null, fr: [], p: 0, f: 0 }; if (o.stal) D._stal = { i: -1 }; if (o.campana) D._campana = { n: 0 }; if (o.vento) D._vento = { n: 0 }; if (o.rata) D._rata = { a: '', f: 1 }; if (o.bilancia) D._bilancia = { p: 0 }; if (o.nuovo) D.nuovo = 1;
     if (o.tipo === 'boss' && ids.length > 1 && ids.every(id => NEMICI[id].boss)) D.doppio = 1; eroi.forEach((P, k) => D.siede(k, P)); const l = D.vivi(); for (const id of ids) l[0].aggiungi(id, true);
     for (const b of l) { ARMI[b.P.arma.id].ini?.(b); b.chiama('inizioScontro'); if (o.sorpresa === 'mia') b.g.fiatoExtra = 1; }
-    D.pianificaTutti(); D.apre(true); if (o.sorpresa === 'loro') { l[0].dici('Vi hanno preso alle spalle!'); for (const b of l) b.fiato = Math.max(1, b.fiato - 1); } return D;
+    D.svelti = o.sorpresa || ''; if (o.sorpresa === 'loro') { l[0].dici('Vi hanno preso alle spalle!'); for (const b of l) b.g.fiatoExtra = -1; } D.pianificaTutti(); D.primo = 1; D.ordina(); for (const b of l) b.fiato = 3; return D; // il primo passo lo fa chi apre lo scontro, con avanti(): così si vede
   }
-  static riprendi(d, eroi) { const D = new Lotta({ ...d, bs: {} }); for (const k in d.bs) D.siede(+k, eroi[k], d.bs[k]); return D; }
+  static riprendi(d, eroi) { const D = new Lotta({ ...d, bs: {} }); for (const k in d.bs) D.siede(+k, eroi[k], d.bs[k]); if (!D.ordine) { D.svelti = ''; D.ordina(); } return D; }
   siede(k, P, dati) {
     if (!dati) P.presta = null; aggancia(P); lega(P); const b = new ScontroD(P); zitta(b, 'L', this); zitta(b, 'muto', 0); b.ev = this.ev; b.k = k; b.foes = this.foes; b.tipo = this.tipo; b.scala = this.scala; b.morso = this.morso;
     if (dati) { const { foes, ...q } = dati; Object.assign(b, q); } else { b.g = { azioni: 0, colpi: 0, topi: 0, eco: [], canna: 0, carica: 0, occhio: 0, corrente: 0, colpiti: 0, mano: 0 }; if (this.nuovo) b.ver = { colpo: 1, tecnica: 1, mano: 1 }; }
@@ -170,27 +183,47 @@ export class Lotta {
     if (o.imp === 'coppia') { o.imp = null; this.pianifica(o, b); }
   }
   // ---------- il giro ----------
-  apre(primo) { const l = this.vivi(); l.forEach((b, j) => { b.muto = j ? 1 : 0; b.nuovoTurno(primo); b.muto = 0; }); }
-  fineGiro() {
-    let l = this.vivi(); if (this.fine) return; const a = l[0]; a.evento({ t: 'fineTurno' });
-    for (const b of l) { if (this._vento) spazza(b); b.chiama('fineTurno'); if (!b.fine) b.morsi(); if (this.fine) return; }
-    (l.find(b => b.P._h.restaBrucia || b.P._h.bruciato) || a).scatta(); if (this.fine) return;
+  // Ogni giro si mettono in fila eroi e nemici, dal più svelto. «passo» dice a che punto siamo, «tocca» quale eroe può muovere (-1: nessuno)
+  ordina() {
+    const l = this.vivi(), piano = l[0]?.P.piano || 1, S = this.primo ? this.svelti : '', q = [...l.map(b => ({ q: 'h' + b.k, v: velEroe(b.P) + (S === 'mia' ? 99 : 0), o: b.k })), ...this.foes.filter(e => e.hp > 0).map(e => ({ q: 'n' + e.uid, v: velNemico(e.id, piano) + (S === 'loro' ? 99 : 0), o: 9 + this.foes.indexOf(e) }))].sort((x, y) => y.v - x.v || x.o - y.o); // a pari velocità passa prima l'eroe
+    if (this.doppio && q[0].q[0] === 'n') { const j = q.findIndex(x => x.q[0] === 'h'); q.unshift(...q.splice(j, 1)); } // due boss preparano insieme: prima uno di voi deve poterlo vedere
+    this.ordine = q.map(x => x.q); this.passo = -1; this.tocca = -1; this.aperto = 0;
+  }
+  avanti() { // va avanti finché non tocca a un eroe, o finché è finita
+    for (let n = 0; n < 99 && !this.fine; n++) {
+      this.tocca = -1; if (++this.passo >= this.ordine.length) { this.fineGiro(); if (this.fine) return; continue; } const q = this.ordine[this.passo], u = +q.slice(1);
+      if (q[0] === 'n') { const e = this.foes.find(x => x.uid === u); if (e && e.hp > 0) { this.segnaPasso(); this.muove(e); } continue; }
+      const b = this.bs[u]; if (!b || b.fine === 'perso') continue; this.tocca = b.k; this.ora = b.k; this.segnaPasso(); b.muto = this.aperto ? 1 : 0; this.aperto = 1; b.nuovoTurno(!!this.primo); b.muto = 0; if (b.fine === 'perso') continue; return;
+    }
+  }
+  segnaPasso() { this.vivi()[0]?.evento({ t: 'passo', p: this.passo, l: this.ordine, q: this.ordine[this.passo], g: this.turno }); }
+  sblocca(b) { if (b.fine === 'perso' && this.tocca === b.k && this.ev && !this.fine) this.avanti(); } // è caduto nel suo turno: si va avanti
+  passaTurno(b) { // un eroe ha finito
+    if (this.fine) return; b.evento({ t: 'fineTurno' }); if (this._vento) spazza(b); b.chiama('fineTurno'); if (!b.fine) b.morsi(); if (this.fine) return;
+    b.st.forza = b.st.forzaFissa || 0; if (b.st.debole > 0) b.st.debole--; if (b.st.buio > 0) b.st.buio--; this.avanti();
+  }
+  muove(e) { // tocca a un nemico: prima i suoi malanni, poi la sua mossa, poi pensa alla prossima, così la vedi in tempo
+    let b = this.bersaglio(e); if (!b) return; const l = this.vivi(), i = this.foes.indexOf(e); (l.find(x => x.P._h.restaBrucia || x.P._h.bruciato) || b).scatta(e); if (this.fine || e.hp <= 0) return;
+    if (!NEMICI[e.id].tiene) e.guardia = 0; b = this.bersaglio(e);
+    if (e.st.congelato || e.st.stordito) { b.evento({ t: 'salta', i, k: e.st.congelato ? 'congelato' : 'stordito' }); if (e.st.congelato) e.m.sgelo = this.turno + REGOLE.gelo.fermo[NEMICI[e.id].boss ? 1 : 0]; e.st.congelato = 0; e.st.stordito = 0; e.m.fatto = null; NEMICI[e.id].interrotto?.(b, e); }
+    else {
+      const anche = tutti(e), m = b.mossa(e); b.agisci(e, i);
+      if (anche && m) for (const c of this.vivi()) if (c !== b && e.hp > 0) { const x = typeof m.x === 'function' ? m.x(c, e) : m.x || 1; if (m.d != null) for (let q = 0; q < x && c.fine !== 'perso' && e.hp > 0; q++) c.subisci(typeof m.d === 'function' ? m.d(c, e) : m.d, e, m); if (c.fine !== 'perso' && m.fx && m.t === 'mal') m.fx(c, e, i, 1); }
+    }
+    if (this.fine || e.hp <= 0) return; if (e.st.debole > 0) e.st.debole--; const t = this.vivi().map(x => [x, x.turno]); for (const [x] of t) x.turno = this.turno; e.ber = null; this.pianifica(e, this.vivi()[0]); for (const [x, n] of t) x.turno = n; // la sceglie come se il giro fosse finito
+  }
+  fineGiro() { // hanno mosso tutti: i malanni degli eroi, la regola del posto, e si ricomincia
+    let l = this.vivi(); if (this.fine) return; const a = l[0];
     if (this._bilancia) { const p = Math.abs(this._bilancia.p), chi = l.find(b => b.f.azioni > 0) || a; pesa(chi); if (chi.f.pari) for (const b of l) b.f.pari = 1; if (p >= TRABOCCA && chi.f.azioni > 0) for (const b of l) if (b !== chi) b.subisci(luceTua(b), null); if (this.fine) return; }
     if (this.nuovo) { for (const b of l) aggiornaMosse(b); aggiornaLoro(l.find(b => b.k === this.ora) || a); }
     l = this.vivi(); if (this._stal && l.length) { (l.find(b => b.k === this.ora) || l[0]).crolla(); if (this.fine) return; }
     l = this.vivi(); if (this._campana?.n === 3 && l.length) { l.sort((x, y) => x.P.hp / x.P.hpMax - y.P.hp / y.P.hpMax)[0].rintocca(); if (this.fine) return; }
     l = this.vivi(); if (this._calore != null && l.length) { l[0].scalda(1); if (this._calore >= 6 && !this.foes.some(e => e.hp > 0 && NEMICI[e.id].mangia)) { l[0].apreForno(); if (!this.fine) for (const b of l.slice(1)) b.subisci(Math.round(5 * b.morso), null); } if (this.fine) return; }
-    l = this.vivi(); for (const b of l) { b.st.forza = b.st.forzaFissa || 0; if (b.st.debole > 0) b.st.debole--; if (b.st.buio > 0) b.st.buio--; }
+    l = this.vivi();
     if (this._furia && this.turno > this._furia) { if (this.turno === this._furia + 1) l[0].dici('I nemici si infuriano!'); for (const e of this.foes) if (e.hp > 0) l[0].potenzia(e, 'forza', Math.max(1, Math.round(this.morso * 0.7))); }
-    for (const e of this.foes.slice()) {
-      if (e.hp <= 0 || this.fine) continue; if (!NEMICI[e.id].tiene) e.guardia = 0; const i = this.foes.indexOf(e), b = this.bersaglio(e); if (!b) break;
-      if (e.st.congelato || e.st.stordito) { b.evento({ t: 'salta', i, k: e.st.congelato ? 'congelato' : 'stordito' }); if (e.st.congelato) e.m.sgelo = this.turno + REGOLE.gelo.fermo[NEMICI[e.id].boss ? 1 : 0]; e.st.congelato = 0; e.st.stordito = 0; e.m.fatto = null; NEMICI[e.id].interrotto?.(b, e); continue; }
-      const anche = tutti(e), m = b.mossa(e); b.agisci(e, i);
-      if (anche && m) for (const c of this.vivi()) if (c !== b && e.hp > 0) { const x = typeof m.x === 'function' ? m.x(c, e) : m.x || 1; if (m.d != null) for (let q = 0; q < x && c.fine !== 'perso' && e.hp > 0; q++) c.subisci(typeof m.d === 'function' ? m.d(c, e) : m.d, e, m); if (c.fine !== 'perso' && m.fx && m.t === 'mal') m.fx(c, e, i, 1); }
-    }
-    if (this.fine) return; for (const e of this.foes) if (e.hp > 0 && e.st.debole > 0) e.st.debole--; { const v = this.vivi(); (v.find(b => b.P._h.restaBagnato) || v[0])?.asciuga(); }
+    if (this.fine) return; { const v = this.vivi(); (v.find(b => b.P._h.restaBagnato) || v[0])?.asciuga(); }
     for (const b of this.vivi()) { if (b.st.brucia > 0) { const n = b.st.brucia; b.st.brucia = Math.floor(n / 2); b.malanno('brucia', n); } if (b.st.muffa > 0 && !b.fine) { const n = b.st.muffa; b.st.muffa--; b.malanno('muffa', n); } if (b.st.crepa > 0) b.st.crepa--; }
-    if (this.fine) return; this.turno++; this.pianificaTutti(); this.apre();
+    if (this.fine) return; this.turno++; this.primo = 0; for (const e of this.foes) if (e.hp > 0 && !e.int) this.pianifica(e, this.vivi()[0]); if (this.doppio) this.mischia(); this.ordina();
   }
 }
 const lega = P => { const D = legame(P); if (D?.h) for (const k in D.h) (P._h[k] ||= []).push({ fn: D.h[k], v: 0, id: 'legame' }); };

@@ -547,8 +547,8 @@ export class Scontro {
     this.evento({ t: 'malanno', k, n, hp: Math.max(0, this.P.hp) });
     if (this.P.hp <= 0) this.quasiMorto();
   }
-  scatta() { // Brucia e Muffa sui nemici
-    for (const e of this.foes.slice()) {
+  scatta(solo) { // Brucia e Muffa sui nemici. solo: a uno, quando tocca a lui
+    for (const e of this.foes.slice()) { if (solo && e !== solo) continue;
       const i = this.foes.indexOf(e);
       if (e.hp > 0 && e.st.brucia > 0) this.brucia(i);
       if (e.hp > 0 && e.st.muffa > 0) { this.colpisci(i, e.st.muffa, { f: 'stato', k: 'muffa', perf: true }); }
