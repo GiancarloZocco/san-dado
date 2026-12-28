@@ -189,7 +189,7 @@ export class Lato {
   quantoGrande(E) { return (E.grande || 1) * (E.salti && this.eroi.length > 1 ? 0.74 : 1); } // una mitica è grande: in due si stringe, se no copre il compagno e i nemici
   posto(i) { const n = this.eroi.length, su = i === (this.ora || 0); return n < 2 ? [this.eroi[i]?.salti ? 0.22 : 0.19, 0.7] : su ? [0.26, 0.95] : [0.115, -0.85]; }
   mio(i = this.ora || 0) { const q = this.eroi[i]?.io; return q ? this.dove(q.wx ?? 0, 0.95, q.wz ?? 1) : [this.W / 2, this.H * 0.8]; }
-  testa(i = this.ora || 0) { const q = this.eroi[i]?.io; return this.dove(q?.wx ?? 0, 1.85, q?.wz ?? 1); }
+  testa(i = this.ora || 0) { const q = this.eroi[i]?.io; return this.dove(q?.wx ?? 0, 1.85, q?.wz ?? 1).slice(0, 2); } // solo x e y: «dove» dà anche la distanza, e finiva scritta al posto del numero
   cima(i = this.ora || 0) { const E = this.eroi[i], q = E?.io; return this.dove(q?.wx ?? 0, 2.12 * (E ? this.quantoGrande(E) : 1), q?.wz ?? 1)[1]; } // sopra la testa, cappello compreso
   amicaXY() { const [q, z] = [0.355, 1.35]; return this.dove(this.xDa(q, z), 0.45, z); }
 

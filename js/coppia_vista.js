@@ -5,7 +5,7 @@ import { SEMI, inMano, prossime, PREVISIONI, DISEGNI, FASI, crescita, legati, AR
 
 const carta = (s, cls = '', k = 1.7) => `<i class="ct ${s || ''} ${cls}">${gli(s ? SEMI[s].g : 'carta', k)}</i>`, COLORI = { coppe: [87, 86], denari: [85, 90], spade: [88, 35], bastoni: [89, 23] };
 // sui nemici: la carta che hanno addosso, e il filo tra quelli legati. dove: per ogni nemico, il punto dello schermo in cui sta la carta
-export const cartaDi = e => { const s = inMano(e); return s ? `<span class="sua">${carta(s, '', 1.35)}${e.st[s] > 1 ? `<em>${e.st[s]}</em>` : ''}</span>` : ''; };
+export const cartaDi = e => { const s = inMano(e); return s ? `<span class="inmano">${carta(s, '', 1.35)}${e.st[s] > 1 ? `<em>${e.st[s]}</em>` : ''}</span>` : ''; };
 export function fili(foes, dove, { tutte, uniti, tira }) {
   const l = foes.map((e, i) => ({ i, s: e.hp > 0 && dove[i] ? inMano(e) : null })).filter(q => q.s).sort((a, b) => dove[a.i][0] - dove[b.i][0]); let h = '';
   for (const s of tutte ? ['*'] : [...new Set(l.map(q => q.s))]) { const g = tutte ? l : l.filter(q => q.s === s); for (let k = 1; k < g.length; k++) { const [x, y] = dove[g[k - 1].i], [X, Y] = dove[g[k].i], in_ = dove.filter((q, j) => q && foes[j].hp > 0 && q[0] > x + 6 && q[0] < X - 6), c = in_.length ? 2 * (Math.min(...in_.map(q => q[2])) - 5) - (y + Y) / 2 : Math.max(y, Y) + 16, d = `M${x | 0} ${y | 0}Q${(x + X) / 2 | 0} ${c | 0} ${X | 0} ${Y | 0}`; /* se in mezzo c'è uno che non c'entra, il filo gli passa sopra la testa */ h += `<path class="f0" d="${d}"/><path class="f1" d="${d}"/>`; } }

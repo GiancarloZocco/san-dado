@@ -24,7 +24,7 @@ const POSTO = 'feccia.linea', LETTERE = 'bcdfghjkmnpqrstvwxz23456789', CODICE = 
 const leggiCodice = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5);
 
 // ================= LA STANZA =================
-// Il filo tra i due telefoni. Dentro passano solo mosse e stato del gioco: nessun nome, nessun account.
+// Il filo tra i due telefoni. Dentro passano solo mosse, stato del gioco, consigli e chat: nessun nome, nessun account, e niente resta sul server.
 function stanza({ arriva, cambia }) {
   let codice = '', io = '', ws = null, aperta = false, mia = {}, timer = 0, prove = 0, oste = false, risposta = null, chiave = memo('feccia.linea.chiave'), sentito = 0; const gente = new Map();
   if (!chiave) { chiave = sigla(32); memo('feccia.linea.chiave', chiave); }
@@ -58,6 +58,64 @@ function stanza({ arriva, cambia }) {
 async function stringi(s) { let b = new TextEncoder().encode(s), z = 0; if (window.CompressionStream) try { b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); z = 1; } catch { } let t = ''; for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode(...b.subarray(i, i + 8192)); return [btoa(t), z]; }
 async function allarga(d, z) { let b = Uint8Array.from(atob(d), c => c.charCodeAt(0)); if (z) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); return new TextDecoder().decode(b); }
 
+// ================= LA CHAT =================
+// È quella del tavolo dell'ospedale (feccia/chiacchiere/), con titolo e scritte da fuori: chi gioca si scrive senza uscire dal gioco. La tiene l'oste, che mette in fila i messaggi;
+// l'altro lascia i suoi nella propria scheda della stanza, finché l'oste non li ha presi. Restano sui due telefoni finché la pagina è aperta.
+const LUNGO = 200, TIENE = 60, FUMETTO = '<svg viewBox="0 0 12 11" aria-hidden="true"><path d="M1 1h10v7H6v1H5v1H3V8H1z"/><path class="righe" d="M3 3h6v1H3zM3 5h4v1H3z"/></svg>';
+const ripulisci = t => String(t ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, LUNGO);
+// di: { stanza(), oste(), dillo(pacco), scheda(cose), chi(), colore(chi), suona(), cambia(), titolo, vuota, scrivi }
+function chiacchiere(di) {
+  const TIT = di.titolo || 'Chat del tavolo', VUOTA = di.vuota || 'Ancora niente. Qui vi scrivete tra voi: il Primario non legge.', SCRIVI = di.scrivi || 'Scrivi agli altri';
+  let l = [], n = 0, attesa = [], nuovi = 0, d = null, bolla = 0, chiesto = 0, k = 0, caricata = '';
+  const posto = () => 'feccia.chat.' + (di.stanza() || 'qui'), salva = () => { try { sessionStorage.setItem(posto(), JSON.stringify({ n, l })); } catch { } };
+  function carica() { const p = posto(); if (caricata === p) return; caricata = p; l = []; n = 0; try { const v = JSON.parse(sessionStorage.getItem(p) || 'null'); if (v && Array.isArray(v.l)) { l = v.l.map(buono).filter(Boolean); n = l.length ? l[l.length - 1].n : 0; } } catch { } }
+  const buono = m => { const t = ripulisci(m?.t); return t && Number.isFinite(m.n) ? { n: m.n, id: String(m.id || '').slice(0, 90), c: typeof m.c === 'string' ? m.c.slice(0, 12) : null, s: ripulisci(m.s).slice(0, 14) || 'Amico', t } : null; };
+  const mio = m => { if (m.mio) return true; const io = di.chi(); return m.id.startsWith(io.io + ':') || !!io.chi && m.c === io.chi && m.s === io.nome; }; // chi ricarica la pagina cambia sigla, ma resta lui
+  function metti(m) { l.push(m); if (l.length > TIENE) l.splice(0, l.length - TIENE); n = Math.max(n, m.n); attesa = attesa.filter(x => x.id !== m.id); }
+  function arrivati(q) { // messaggi appena entrati nella lista
+    salva(); if (d) return disegna(); const altri = q.filter(m => !mio(m)); if (!altri.length) return; nuovi += altri.length; di.cambia(); di.suona(); mostra(altri[altri.length - 1], altri.length);
+  }
+
+  // ---- l'oste: mette in fila
+  function accetta(id, s, c, testo) { carica(); const t = ripulisci(testo); if (!t || l.some(m => m.id === id)) return null; const m = { n: n ? n + 1 : Math.floor(Date.now() / 1000), id, c: c || null, s: ripulisci(s).slice(0, 14) || 'Amico', t }; metti(m); return m; } // il primo numero viene dall'ora: se chi tiene il tavolo riapre la pagina, i nuovi vengono sempre dopo i vecchi
+  const spedisci = (q, storia) => { for (let i = 0; i < q.length; i += 8) di.dillo({ p: 'chat', l: q.slice(i, i + 8), ...(storia ? { s: 1 } : {}) }); };
+  const letti = {}; function legge(peer, s, c, pr) { // la scheda di un amico: i suoi messaggi, e se gliene manca qualcuno
+    const q = []; for (const x of Array.isArray(pr.msg) ? pr.msg.slice(-5) : []) if (Array.isArray(x) && Number.isFinite(x[0])) { const m = accetta(`${peer}:${x[0]}`, s, c, x[1]); if (m) q.push(m); }
+    if (q.length) { spedisci(q); arrivati(q); } const v = pr.cv; if (Array.isArray(v) && letti[peer] !== v[0]) { letti[peer] = v[0]; spedisci(l.filter(m => m.n > (+v[1] || 0)), true); }
+  }
+  // ---- l'amico: riceve, e se si accorge di essere indietro richiede
+  function riceve(x) { carica(); const q = (Array.isArray(x?.l) ? x.l.slice(0, 12) : []).map(buono).filter(m => m && !l.some(y => y.n === m.n)); if (!q.length) return; const prima = n; for (const m of q) metti(m); l.sort((a, b) => a.n - b.n); if (attesa.length !== inviati) lascia(); if (prima || !x.s) return arrivati(q); salva(); if (d) return disegna(); nuovi += q.filter(m => !mio(m)).length; di.cambia(); } // appena entrato: i messaggi di prima si contano, senza suonare uno per uno
+  function indietro(ultimo) { carica(); const ora = performance.now(); if (di.oste() || !(ultimo > n) || ora - chiesto < 1500) return; chiesto = ora; di.scheda({ cv: [Date.now() % 1e9 + ++k, n] }); }
+  let inviati = 0; const lascia = () => { inviati = attesa.length; di.scheda({ msg: attesa.length ? attesa.map(m => [m.o, m.t]) : null }); };
+
+  function manda(testo) {
+    carica(); const t = ripulisci(testo), io = di.chi(); if (!t) return false; if (di.oste()) { const m = accetta(`${io.io}:${Date.now()}`, io.nome, io.chi, t); if (m) { spedisci([m]); arrivati([m]); } return true; }
+    if (attesa.length >= 5) return false; const o = Math.max(Date.now(), (attesa[attesa.length - 1]?.o || 0) + 1); attesa.push({ id: `${io.io}:${o}`, o, t, mio: 1, s: io.nome, c: io.chi }); lascia(); disegna(); return true;
+  }
+
+  // ---- il foglio della chat
+  function disegna() {
+    if (!d) return; const b = d.querySelector('.detti'), basso = b.scrollHeight - b.scrollTop - b.clientHeight < 60; b.textContent = ''; let prec = '';
+    for (const m of [...l, ...attesa]) { const p = document.createElement('p'), io = mio(m); p.className = (io ? 'io' : '') + (attesa.includes(m) ? ' va' : ''); if (m.s !== prec) { const s = document.createElement('b'); s.textContent = io ? 'Tu' : m.s; const c = di.colore(m.c); if (c) s.style.color = c; p.append(s); } prec = m.s; const q = document.createElement('span'); q.textContent = m.t; p.append(q); b.append(p); }
+    if (!b.childNodes.length) { const p = document.createElement('p'); p.className = 'vuota'; p.textContent = VUOTA; b.append(p); } if (basso || attesa.length) b.scrollTop = b.scrollHeight;
+  }
+  const vv = window.visualViewport, sta = () => { if (d && vv) { d.style.top = vv.offsetTop + 'px'; d.style.height = vv.height + 'px'; d.querySelector('.detti').scrollTop = 1e6; } }; vv?.addEventListener('resize', sta); vv?.addEventListener('scroll', sta); // con la tastiera aperta resta sopra
+  function chiudi() { d?.remove(); d = null; }
+  function apri() {
+    if (d) return chiudi(); carica(); viaBolla(); nuovi = 0; di.cambia(); d = document.createElement('div'); d.id = 'chat'; d.innerHTML = `<div role="dialog" aria-label="${TIT}"><header><b>${TIT}</b><button type="button" data-via aria-label="Chiudi la chat">×</button></header><div class="detti" role="log" aria-live="polite"></div><form><input maxlength="${LUNGO}" autocomplete="off" enterkeyhint="send" placeholder="${SCRIVI}" aria-label="Il tuo messaggio"><button class="tasto forte">Invia</button></form></div>`;
+    const i = d.querySelector('input'); d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-via]')) chiudi(); }); d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); if (manda(i.value)) i.value = ''; i.focus(); }); d.querySelector('form button').addEventListener('pointerdown', e => e.preventDefault()); // la tastiera non si chiude a ogni invio
+    document.body.append(d); disegna(); sta(); d.querySelector('.detti').scrollTop = 1e6; if (matchMedia('(hover:hover) and (pointer:fine)').matches) i.focus();
+  }
+  addEventListener('keydown', e => { if (d?.contains(e.target)) { e.stopImmediatePropagation(); if (e.key === 'Escape') chiudi(); } }, true); // qui dentro le lettere sono lettere, non comandi
+
+  // ---- a chat chiusa: l'ultimo messaggio passa in alto per qualche secondo
+  const viaBolla = () => { clearTimeout(bolla); document.querySelector('#chatNuovo')?.remove(); };
+  function mostra(m, quanti) { viaBolla(); const b = document.createElement('button'), s = document.createElement('b'), t = document.createElement('span'), c = di.colore(m.c); b.id = 'chatNuovo'; s.textContent = m.s + (quanti > 1 ? ` (${quanti})` : ''); if (c) s.style.color = c; t.textContent = m.t; b.append(s, t); b.onclick = apri; document.body.append(b); bolla = setTimeout(viaBolla, 5500); }
+
+  return { apri, legge, riceve, indietro, get nuovi() { return nuovi; }, get aperta() { return !!d; }, get ultimo() { carica(); return n; }, tasto: () => `<button data-chat aria-label="${TIT}${nuovi ? `, ${nuovi} ${nuovi === 1 ? 'nuovo' : 'nuovi'}` : ''}">${FUMETTO}${nuovi ? `<u>${Math.min(99, nuovi)}</u>` : ''}</button>`,
+    via(dimentica) { chiudi(); viaBolla(); nuovi = 0; attesa = []; inviati = 0; if (dimentica) { l = []; n = 0; salva(); } caricata = ''; } };
+}
+
 // ================= L'IMPRONTA =================
 // Un numero che cambia se cambia qualcosa della partita. Fuori resta quello che è di un telefono solo: chi è davanti, le medaglie, le battute, chi hai sotto mira
 const FUORI = new Set('davanti presi tro fatti avvisi arrivati frase visto parla vittorie quadri scontro _tg tg ora ultimaC detto'.split(' '));
@@ -89,6 +147,13 @@ export function linea(T) {
   const nota = (...a) => { diario.push([Math.round(performance.now()), ...a]); if (diario.length > 200) diario.shift(); };
 
   const D0 = { ...DUE };
+  // ================= LA CHAT: chi gioca si scrive senza uscire dal gioco =================
+  const chiSono1 = () => on() && S.P?.due ? mio().chi : mioChi(), suona = () => suono.fx('arriva');
+  const CH = chiacchiere({ stanza: () => ST.codice, oste: () => ruolo === 'oste', dillo: x => ST.manda('chat', x), scheda: x => ST.scheda(x), chi: () => ({ io: ST.io, nome: corto(chiSono1()), chi: chiSono1() }), colore: c => c && c !== chiSono1() ? '#fbc447' : '', suona, titolo: 'Chat', vuota: 'Ancora niente. Qui vi scrivete tra voi due.', scrivi: 'Scrivi un messaggio',
+    cambia: () => { ultimaS = ''; disegna(); const b = el.foglio.querySelector('.linsala .linchat'); if (b) b.outerHTML = tastoChat(); } });
+  const tastoChat = () => `<button class="tasto piano linchat" data-a="linChat">Chat${CH.nuovi ? ` <u>${CH.nuovi}</u>` : ''}</button>`;
+  azioni.linChat = () => CH.apri();
+
   // Le carte si provano su una copia dello scontro, e una copia a metà lascia segni su quello vero: su un telefono sì e sull'altro no. Qui si copia fino in fondo
   const copia0 = Lotta.prototype.copia; Lotta.prototype.copia = function () { const D = copia0.call(this); if (on()) for (const b of Object.values(D.bs)) for (const o of [b.f, b.g]) for (const q in o) { const v = o[q]; if (Array.isArray(v)) o[q] = v.slice(); else if (v && Object.getPrototypeOf(v) === Object.prototype) o[q] = { ...v }; } return D; };
 
@@ -127,8 +192,18 @@ export function linea(T) {
     if (nome === 'passa' || nome === 'perChi' && !comune()) return faccia(+s[0]); if (nome === 'gira' || nome === 'passo') return f(...a); if (LETTURE.has(nome)) return comune() && APRONO.has(nome) ? undefined : perMe(() => f(...a));
     if (nome === 'chiudi' && !comune()) return f(...a); if (SUE.has(nome)) return suaCosa(nome, s); if (nome === 'bevi') return S.P.fiasca.n && mio().hp < mio().hpMax ? chiedi([nome]) : undefined;
     if (!comune()) return perMe(() => f(...a)); // non c'è niente di aperto per tutti e due: è una cosa da guardare
-    const no = divieto(io, nome); if (no) return nega(no); const t = tasto(scritto([nome, ...s])); if (!t) return; if (!t.dataset.ok && (DUE_TOCCHI.has(nome) || nome === 'prendi' && preziosa(s[0]))) return f(...a); // la prima volta avvisa e basta: succede solo qui
+    const no = divieto(io, nome); if (no) return consiglia(scritto([nome, ...s])) || nega(no); const t = tasto(scritto([nome, ...s])); if (!t) return; if (!t.dataset.ok && (DUE_TOCCHI.has(nome) || nome === 'prendi' && preziosa(s[0]))) return f(...a); // la prima volta avvisa e basta: succede solo qui
     chiedi([nome, ...s]);
+  }
+  // ---- quando sceglie l'altro, toccare una carta gliela consiglia. Sta nella scheda di questo telefono, legata al foglio aperto: cambiato il foglio, non vale più
+  let consiglio = null, sentita = ''; const FERMA = '[data-a]:not([data-a^="leggi"]):not([data-a="chiudi"])';
+  const segnoFoglio = () => mescolato([...el.foglio.querySelectorAll(FERMA)].map(b => b.dataset.a + '|' + (b.querySelector('strong')?.textContent || '')).join()), titoloDi = b => (b?.querySelector('strong')?.textContent || b?.querySelector('b')?.textContent || b?.childNodes[0]?.textContent || b?.textContent || '').trim().slice(0, 48), altrui = k => divieto(k, 'prendi'); // altrui(k): la carta che si sceglie adesso non è per k
+  function consiglia(s) { if (!presente() || !tasto(s)) return false; const f = segnoFoglio(); consiglio = consiglio?.s === s && consiglio.f === f ? null : { s, f }; suono.fx(consiglio ? 'prendi' : 'gira'); ST.scheda({ cons: consiglio }); disegna(); return true; }
+  function consigli() { // i nastri sulle carte: il mio consiglio quando sceglie lui, il suo quando scelgo io. Dice che cosa scrivere sulla striscia
+    const aperta = comune() && presente(); if (consiglio && (!aperta || !altrui(io))) { consiglio = null; ST.scheda({ cons: null }); } const mioTurno = aperta && !altrui(io), c = !aperta ? null : mioTurno ? altrui(1 - io) && altro.cons : consiglio;
+    const b = c && typeof c.s === 'string' && c.f === segnoFoglio() ? tasti(c.s)[0] : null; for (const q of el.foglio.querySelectorAll('.consi')) if (q !== b) { q.classList.remove('consi'); q.querySelector('.nastro')?.remove(); }
+    if (!b) { if (!mioTurno) sentita = ''; else if (!c) sentita = ''; return null; } if (!b.classList.contains('consi')) { b.classList.add('consi'); const n = document.createElement('span'); n.className = 'nastro'; n.innerHTML = `${DUE.faccia(sq()[mioTurno ? 1 - io : io].chi, 24)}<span>${mioTurno ? `${esc(nome(1 - io))} te la consiglia` : 'Gliela consigli tu'}</span>`; b.prepend(n); }
+    if (mioTurno) { const k = c.s + c.f; if (sentita !== k) { sentita = k; suona(); } } return { mio: !mioTurno, d: titoloDi(b) };
   }
   const suaCosa = (nome, s) => S.foglio?.di === 1 - io ? dici(`Lo decide ${nomeAltro()}.`, 1700, lotta()) : chiedi([nome, ...s]);
   // ---- chi è davanti. Durante le mosse del compagno sul palco va avanti lui, ma i comandi e le carte restano quelli di questo telefono
@@ -147,7 +222,7 @@ export function linea(T) {
   }
   function proponi(k, a, x, r) { // solo l'oste
     if (!valida(k, a, x)) return ST.manda('no', { r }); const s = scritto(a);
-    if (INSIEME.has(a[0]) && presente() && !(a[0] === 'prendi' && !S.P.sospeso?.due) && !(a[0] === 'scelta' && S.foglio?.ev == null)) { if (!vuole || vuole.s !== s || vuole.k === k) { if (vuole?.s === s && vuole.k === k) return ST.manda('no', { r }); vuole = { k, s, a, x, t: performance.now(), d: (tasto(s)?.querySelector('b,strong')?.textContent || tasto(s)?.childNodes[0]?.textContent || tasto(s)?.textContent || 'Finire qui la discesa').trim().slice(0, 48) }; suono.fx('prendi'); ST.manda('no', { r }); dilloA(); return; } }
+    if (INSIEME.has(a[0]) && presente() && !(a[0] === 'prendi' && !S.P.sospeso?.due) && !(a[0] === 'scelta' && S.foglio?.ev == null)) { if (!vuole || vuole.s !== s || vuole.k === k) { if (vuole?.s === s && vuole.k === k) return ST.manda('no', { r }); vuole = { k, s, a, x, t: performance.now(), d: titoloDi(tasto(s)) || 'Finire qui la discesa' }; suono.fx('prendi'); ST.manda('no', { r }); dilloA(); return; } }
     vuole = null; ordina(k, a, x, r);
   }
   function ordina(k, a, x, r) { const pl = (a[0] === 'passo' || a[0] === 'gira') && piano(a[0], +a[1]), m = { n: ++n, k, a, x: x || 0, r: r || 0, s: S.stato[0], h: pl ? 0 : impronta() }; API.spia?.(m.n, 1); ST.manda('m', m); if (LOTTA.has(a[0])) pronti = a[0] === 'fine' ? [0, 0] : pronti.map((p, j) => j === k ? 0 : p); esegui(m); dilloA(); }
@@ -183,7 +258,7 @@ export function linea(T) {
   // ================= QUELLO CHE ARRIVA =================
   function ricevi(t, x, da) {
     if (ruolo !== 'ospite' || !x || altro && da !== altro.da) return;
-    if (t === 'no') { if (attesa && attesa.id === x.r) attesa = null; return giro(); } if (t === 'z') { if (on() && S.stato !== 'finita') T.finePartita(!!x.v); return; } if (t === 'm' && Array.isArray(x.a)) { if (coda.length > 300) coda.length = 0; if (x.r && attesa?.id === x.r) attesa.t = performance.now(); coda.push(x); return giro(); }
+    if (t === 'chat') return CH.riceve(x); if (t === 'no') { if (attesa && attesa.id === x.r) attesa = null; return giro(); } if (t === 'z') { if (on() && S.stato !== 'finita') T.finePartita(!!x.v); return; } if (t === 'm' && Array.isArray(x.a)) { if (coda.length > 300) coda.length = 0; if (x.r && attesa?.id === x.r) attesa.t = performance.now(); coda.push(x); return giro(); }
     if (t === 's') { if (!intera || intera.v !== x.v) intera = { v: x.v, l: [], q: 0 }; if (intera.l[x.i] == null) { intera.l[x.i] = x.d; intera.q++; } if (intera.q === x.c) { const l = intera.l; intera = null; allarga(l.join(''), x.z).then(s => carica(JSON.parse(s))).catch(e => { console.error(e); chiesto = 0; }); } }
   }
   const ultima = c => Array.isArray(c?.q) && c.q.length && +c.q[c.q.length - 1][0] || 0;
@@ -193,10 +268,10 @@ export function linea(T) {
       for (const [da, { x }] of ST.gente) { if (!x.g || typeof x.id !== 'string') continue; if (!ospite && x.v) ospite = x.id; if (x.id === ospite) c = { da, ...x }; else bussa = { id: x.id, da, t: ora }; }
       if (bussa && !ST.gente.has(bussa.da)) bussa = null; if (c) { altroT = ora; if (visto < 0) visto = ultima(c); } // quello che aveva chiesto prima che arrivassi non vale più
       else if (fase === 'sala' && ospite && ora - altroT > 6000) ospite = null; // se n'è andato prima di cominciare: il posto torna libero
-      const prima = altro; altro = c; if (c && Array.isArray(c.q)) for (const t of c.q) if (Array.isArray(t) && t[0] > visto && Array.isArray(t[1])) { visto = t[0]; chieste.push({ id: t[0], a: t[1].slice(0, 6), x: t[2], t: ora }); }
+      if (c) CH.legge(c.da, PERSONAGGI[c.chi] ? corto(c.chi) : 'Amico', c.chi, c); const prima = altro; altro = c; if (c && Array.isArray(c.q)) for (const t of c.q) if (Array.isArray(t) && t[0] > visto && Array.isArray(t[1])) { visto = t[0]; chieste.push({ id: t[0], a: t[1].slice(0, 6), x: t[2], t: ora }); }
       if (c && on() && c.vuole && c.vuole !== chiesto) { chiesto = c.vuole; manca = true; } if (!!prima !== !!c || prima?.chi !== c?.chi || prima?.pr !== c?.pr) { if (fase === 'sala') rifaiSala(); if (on() && !c) vuole = null; if (on() && prima && !c) suono.fx('no'); if (on() && !prima && c) suono.fx('arriva'); }
     } else {
-      for (const [da, { x }] of ST.gente) if (x.o) c = { da, ...x }; const prima = altro; altro = c; if (c) altroT = ora; if (c && c.v !== VERSIONE) return versioni(); if (c && c.ospite && c.ospite !== mioId) return piena(c); if (!c) { if (!!prima && fase === 'sala') rifaiSala(); return; }
+      for (const [da, { x }] of ST.gente) if (x.o) c = { da, ...x }; const prima = altro; altro = c; if (c) altroT = ora; if (c && c.v !== VERSIONE) return versioni(); if (c && c.ospite && c.ospite !== mioId) return piena(c); if (c) CH.indietro(c.cn); if (!c) { if (!!prima && fase === 'sala') rifaiSala(); return; }
       if (cercando) cercando = false; if (fase === 'sala') { if (c.fase === 'gioco' && c.ospite === mioId) { iniziata ||= ora; if (ora - iniziata > 2500) chiediStato(); } if (!prima || prima.chi !== c.chi || prima.diff !== c.diff || prima.fase !== c.fase) rifaiSala(); }
       else if (on()) { if (guida !== c.guida && Number.isInteger(c.guida)) { guida = c.guida; } const pr = JSON.stringify(pronti); if (Array.isArray(c.pronti)) pronti = c.pronti; vuole = c.vuole2 || null; if (pr !== JSON.stringify(pronti) && lotta() && !S.occupato) hud(); if (!prima || prima.da !== c.da) chiediStato(); if (attesa && c.visto >= attesa.id && performance.now() - attesa.t > 700 && !coda.length) attesa = null; }
     }
@@ -204,7 +279,7 @@ export function linea(T) {
   }
   let manca = false, vinta = 0, iniziata = 0, entrato = 0;
   function dilloA(tutto) { // la scheda di questo telefono: quello che vale adesso, così chi rientra lo trova già
-    if (!fase) return; battito = performance.now(); if (ruolo === 'oste') ST.scheda({ o: 1, v: VERSIONE, fase, ospite, chi: S.P?.due !== undefined && on() ? mio().chi : mioChi(), diff: S.M.diff ?? null, guida, pronti, visto, vuole2: vuole ? { k: vuole.k, s: vuole.s, d: vuole.d } : null, n, b: Date.now() });
+    if (!fase) return; battito = performance.now(); if (ruolo === 'oste') ST.scheda({ o: 1, v: VERSIONE, fase, ospite, chi: S.P?.due !== undefined && on() ? mio().chi : mioChi(), diff: S.M.diff ?? null, guida, pronti, visto, vuole2: vuole ? { k: vuole.k, s: vuole.s, d: vuole.d } : null, n, cn: CH.ultimo || null, b: Date.now() });
     else ST.scheda({ g: 1, v: VERSIONE, id: mioId, chi: mioChi(), pr: prontoSala ? 1 : null, m: fase === 'sala' ? pacchetto() : null, n, b: Date.now(), ...(tutto || {}) }); disegna();
   }
   const mioChi = () => S.M.liberi[S.M.chi] ? S.M.chi : 'garzone';
@@ -281,8 +356,8 @@ export function linea(T) {
   // ================= LA STRISCIA: chi c'è, chi guida, chi si aspetta =================
   function disegna() {
     if (!on() || S.stato === 'osteria' || S.stato === 'finita' || !S.P) { striscia?.remove(); striscia = null; ultimaS = ''; el.gioco.classList.remove('lin', 'nonguida'); return; }
-    if (!striscia) { striscia = document.createElement('div'); striscia.id = 'linea'; striscia.setAttribute('role', 'status'); el.gioco.append(striscia); } el.gioco.classList.add('lin'); el.gioco.classList.toggle('nonguida', insieme() && io !== guida);
-    const A = esc(nome(1 - io)), f = DUE.faccia(sq()[1 - io].chi, 24), b = (a, t, c = '') => `<button data-a="${a}" class="${c}">${t}</button>`; let h = '', cl = '';
+    if (!striscia) { striscia = document.createElement('div'); striscia.id = 'linea'; striscia.setAttribute('role', 'status'); striscia.addEventListener('click', e => { if (e.target.closest('[data-chat]')) { suono.tocco?.(); CH.apri(); } }); el.gioco.append(striscia); } el.gioco.classList.add('lin'); el.gioco.classList.toggle('nonguida', insieme() && io !== guida);
+    const A = esc(nome(1 - io)), cc = consigli(), f = DUE.faccia(sq()[1 - io].chi, 24), b = (a, t, c = '') => `<button data-a="${a}" class="${c}">${t}</button>`; let h = '', cl = '';
     if (sola) h = `${f}<b>Muovi tu anche ${esc(aChi(suo().chi, 2))}</b>${ruolo === 'oste' && ST.codice ? `<em>${COD()}</em>` : ''}`;
     else if (!ST.aperta) { cl = 'male'; h = `<b>Sei senza linea, riprovo</b>${performance.now() - altroT > 5000 ? b('linSola', ruolo === 'oste' ? 'Gioco io tutti e due' : 'Vado avanti io') : ''}`; }
     else if (!altro) { cl = 'male'; h = `${f}<b>${A} non è in linea${ruolo === 'oste' ? `. Codice <em>${COD()}</em>` : ''}</b>${performance.now() - altroT > 5000 ? b('linSola', ruolo === 'oste' ? 'Muovo io' : 'Vado avanti io') : ''}`; }
@@ -290,9 +365,10 @@ export function linea(T) {
     else if (negato && performance.now() < negato.fino) { cl = 'forte'; h = `${f}<b>${esc(negato.t)}</b>`; }
     else if (vuole) { cl = 'forte'; h = vuole.k === io ? `${f}<b>Aspetti l'ok di ${A}</b>${b('linNo', 'Annulla')}` : `${f}<b>${A}: «${esc(String(vuole.d || ''))}»</b>${b('linNo', 'Aspetta')}${b('linVa', 'Va bene', 'si')}`; }
     else if (lotta()) h = `${f}<b>${pronti[1 - io] ? `${A} ha finito` : pronti[io] ? `${A} sta giocando` : `Con ${A}`}</b>`;
-    else if (comune()) h = `${f}<b>${divieto(io, '') ? `Sceglie ${A}` : divieto(1 - io, '') ? 'Scegli tu' : `Decidi con ${A}`}</b>`;
+    else if (cc) { cl = cc.mio ? '' : 'forte'; h = `${f}<b>${cc.mio ? `Hai consigliato: ` : `${A} consiglia: `}${esc(cc.d)}</b>`; }
+    else if (comune()) h = `${f}<b>${divieto(io, '') ? `Sceglie ${A}. Tocca una carta per consigliarla` : S.foglio?.pr && altrui(io) ? `Per ${A}: tocca una carta per consigliarla` : divieto(1 - io, '') ? 'Scegli tu' : `Decidi con ${A}`}</b>`;
     else h = io === guida ? `${f}<b>Guidi tu</b>${b(`linGuida:${1 - io}`, `Fai guidare ${esc(aChi(suo().chi, 2))}`)}` : `${f}<b>Guida ${A}</b>${b(`linGuida:${io}`, 'Guido io')}`;
-    const s = cl + h; if (s !== ultimaS) { ultimaS = s; striscia.className = cl; striscia.innerHTML = h; }
+    if (altro && !sola && ST.aperta) h += CH.tasto(); const s = cl + h; if (s !== ultimaS) { ultimaS = s; striscia.className = cl; striscia.innerHTML = h; }
     if (comune()) for (const t of el.foglio.querySelectorAll('.voluto')) if (!vuole || t.dataset.a !== vuole.s) t.classList.remove('voluto'); if (vuole && comune()) for (const t of tasti(vuole.s)) t.classList.add('voluto');
   }
   function rispondi(k, si) { if (!vuole) return; const v = vuole; if (!si) { vuole = null; if (v.k !== k) dici(`${nome(k)}: aspetta.`, 1800); return dilloA(); } if (v.k === k) return; vuole = null; if (valida(v.k, v.a, v.x)) ordina(v.k, v.a, v.x, 0); dilloA(); }
@@ -319,14 +395,14 @@ export function linea(T) {
   azioni.linUnisci = no => { if (fase === 'sala') lascia(); if (!CASA) return azioni.linApri(); foglio(`<div class="spazio"></div><h2>Unisciti</h2><p style="font-size:18px">Scrivi il codice che vede chi ha creato la stanza.</p><input class="lincampo" maxlength="9" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Codice della stanza" placeholder="K7RMP"><p class="no" id="linNo" role="status">${no === 'no' ? 'Quel codice non va: sono cinque tra lettere e numeri.' : ''}</p><button class="tasto forte" data-a="linEntra">Entra</button><button class="tasto piano" data-a="tornaOsteria">Indietro</button><div class="spazio"></div>`); const i = el.foglio.querySelector('.lincampo'); i.oninput = () => { if (CODICE.test(leggiCodice(i.value))) azioni.linEntra(); }; i.onkeydown = e => { if (e.key === 'Enter') azioni.linEntra(); }; i.focus({ preventScroll: true }); };
   azioni.linEntra = () => { const i = el.foglio.querySelector('.lincampo'), c = leggiCodice(i?.value); if (!CODICE.test(c)) { suono.fx('no'); const p = el.foglio.querySelector('#linNo'); if (p) p.textContent = 'Sono cinque, tra lettere e numeri.'; return i?.focus(); } i.blur(); const p = posto(); if (p?.codice === c) return p.ruolo === 'oste' ? riapri(p) : rientra(p); entraSala(c); };
   function entraSala(c) { fase = 'sala'; ruolo = 'ospite'; io = 1; altro = null; coppia = S.M.coppia; S.M.coppia = null; prontoSala = false; entrato = performance.now(); ST.entra(c); dilloA(); azioni.prepara(); setTimeout(() => { if (fase === 'sala' && ruolo === 'ospite' && !altro) rifaiSala(); }, 5200); }
-  function lascia() { const era = fase; bisogno = false; if (era === 'sala') S.M.coppia = coppia; ST.chiudi(); fase = null; ruolo = null; altro = null; ospite = null; vuole = null; coda = []; chieste = []; q = []; sola = false; prontoSala = false; cercando = false; salto = false; if (location.search.includes('stanza=')) history.replaceState(null, '', location.pathname); if (era === 'gioco') { S.b = S.vis = S.g = null; S.occupato = false; S.mov = null; vista.att.clear(); S.P = soloP; soloP = null; osteria(S.frase); } el.gioco.classList.remove('ospite'); disegna(); T.registra(true); }
+  function lascia() { const era = fase; bisogno = false; CH.via(); consiglio = null; if (era === 'sala') S.M.coppia = coppia; ST.chiudi(); fase = null; ruolo = null; altro = null; ospite = null; vuole = null; coda = []; chieste = []; q = []; sola = false; prontoSala = false; cercando = false; salto = false; if (location.search.includes('stanza=')) history.replaceState(null, '', location.pathname); if (era === 'gioco') { S.b = S.vis = S.g = null; S.occupato = false; S.mov = null; vista.att.clear(); S.P = soloP; soloP = null; osteria(S.frase); } el.gioco.classList.remove('ospite'); disegna(); T.registra(true); }
   const altri = () => ['garzone', ...Object.keys(S.M.liberi)].filter(x => PERSONAGGI[x]);
   function sala() {
     const c = altro?.chi, stesso = c && c === mioChi(), pr = altro?.pr;
-    if (ruolo === 'oste') return `<div class="linsala"><h3>Il codice della stanza</h3><button class="lincod" data-a="linInvita" aria-label="Codice ${[...COD()].join(' ')}. Tocca per mandarlo">${COD()}<small>tocca per mandarlo</small></button><p>Chi scende con te apre Feccia, tocca «Unisciti» e lo scrive.</p><p class="${altro ? 'si' : ''}">${!altro ? 'Ancora non è entrato nessuno.' : stesso ? `È entrato, ma avete scelto tutti e due ${esc(aChi(c, 2))}: uno dei due cambia.` : pr ? `Tutto pronto: con te viene ${esc(aChi(c, 2))}. Scendete quando vuoi.` : `È entrato, e sta guardando ${esc(aChi(c, 2))}.`}</p><h3>Tu chi sei?</h3></div>`;
+    if (ruolo === 'oste') return `<div class="linsala"><h3>Il codice della stanza</h3><button class="lincod" data-a="linInvita" aria-label="Codice ${[...COD()].join(' ')}. Tocca per mandarlo">${COD()}<small>tocca per mandarlo</small></button><p>Chi scende con te apre Feccia, tocca «Unisciti» e lo scrive.</p><p class="${altro ? 'si' : ''}">${!altro ? 'Ancora non è entrato nessuno.' : stesso ? `È entrato, ma avete scelto tutti e due ${esc(aChi(c, 2))}: uno dei due cambia.` : pr ? `Tutto pronto: con te viene ${esc(aChi(c, 2))}. Scendete quando vuoi.` : `È entrato, e sta guardando ${esc(aChi(c, 2))}.`}</p>${altro ? tastoChat() : ''}<h3>Tu chi sei?</h3></div>`;
     if (!altro) return `<div class="linsala"><h3>Stanza ${COD()}</h3><p>${performance.now() - entrato > 5000 ? 'Qui dentro non c\'è nessuno. Controlla il codice, o chiedi se la stanza è ancora aperta.' : 'Busso. Un attimo.'}</p>${performance.now() - entrato > 5000 ? '<button class="tasto forte" data-a="linUnisci">Riscrivi il codice</button>' : ''}</div>`;
     if (altro.fase === 'gioco') return `<div class="linsala"><h3>Un attimo</h3><p>${esc(corto(c))} sta ancora guardando com'è andata. Intanto scegli con chi scendi.</p></div>`;
-    return `<div class="linsala"><h3>${esc(corto(c))} ti aspetta</h3><p>Scegli con chi scendi${altro.diff != null && T.durezza(altro.diff) ? `: andate a ${esc(T.durezza(altro.diff))}` : ''}. Hai le tue cose, e quello che guadagni resta tuo.</p>${stesso ? `<p class="no">${altri().length > 1 ? `${esc(corto(c))} è già preso: scegline un altro.` : `Il Garzone è già preso, e tu per ora hai solo lui. Chiedi al tuo amico di scendere con un altro.`}</p>` : prontoSala ? '<p class="si">Sei pronto. Si parte appena tocca lui.</p>' : ''}</div>`;
+    return `<div class="linsala"><h3>${esc(corto(c))} ti aspetta</h3><p>Scegli con chi scendi${altro.diff != null && T.durezza(altro.diff) ? `: andate a ${esc(T.durezza(altro.diff))}` : ''}. Hai le tue cose, e quello che guadagni resta tuo.</p>${stesso ? `<p class="no">${altri().length > 1 ? `${esc(corto(c))} è già preso: scegline un altro.` : `Il Garzone è già preso, e tu per ora hai solo lui. Chiedi al tuo amico di scendere con un altro.`}</p>` : prontoSala ? '<p class="si">Sei pronto. Si parte appena tocca lui.</p>' : ''}${tastoChat()}</div>`;
   }
   function vestiSala() { // la schermata di sempre, con due ritocchi
     el.gioco.classList.toggle('ospite', ruolo === 'ospite'); const c = altro?.fase === 'gioco' ? null : altro?.chi, stesso = c && c === mioChi(), b = el.foglio.querySelector('[data-a="parti"]'); if (c) { const t = el.foglio.querySelector(`[data-a="scegli:chi:${c}"]`); if (t && c !== mioChi()) { t.classList.add('preso'); t.dataset.a = 'indizio:' + c; const s = t.querySelector('small'); if (s) s.textContent = 'preso'; } }
