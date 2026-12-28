@@ -53,6 +53,14 @@ export function tavolo(T) {
   function puo(mia, turno, str, scelta) { const [a, b, c] = str.split(':'); if (a === 'chi') return mia(turno) && +b === turno; if (a === 'ris' && b === 'chi') return mia(+c); if (scelta && a === 'ris' && /^[0-3]$/.test(b) && mia(+b)) return true; return mia(turno); }
   const turnoOra = () => { const f = !el.foglio.hidden && el.foglio, q = f && f.querySelector('.chi3 [aria-pressed="true"]')?.dataset.a; if (q && /^ris:chi:\d$/.test(q)) return +q.slice(8); const d = f && f.querySelector('[data-di]')?.dataset.di; return d != null && S.O?.eroi[d] ? +d : S.O?.k ?? 0; }; // data-di: questo cartello è di uno solo, anche se il turno è di un altro (chi ha alzato la cornetta, chi tira il dado)
 
+  // ================= LE COSE DI UNO SOLO =================
+  // data-per="0 2": lo vede solo il telefono di quei personaggi. data-tranne: solo gli altri. Ogni telefono lo decide per se'.
+  const mioK = k => ruolo === 'oste' ? diChi(+k) === 'io' : ruolo === 'ospite' ? oste()?.presence.eroi?.[+k] === chi : true, tocca1 = s => s.split(' ').some(mioK);
+  function segreti() { for (const p of [el.foglio, el.sopra]) for (const n of p.querySelectorAll('[data-per],[data-tranne]')) { const via = n.dataset.per != null ? !tocca1(n.dataset.per) : !ruolo || tocca1(n.dataset.tranne); if (n.hidden !== via) n.hidden = via; } }
+  function sussurra(k, f, d, fa, s = 'sussurro') { // un suono (e un velo) per uno solo
+    if (ruolo !== 'oste') return fa(); if (diChi(k) !== 'io') return logga('sus', diChi(k), s, f, d); const o = orecchio.f; orecchio.f = null; try { fa(); } finally { orecchio.f = o; } sentito.velo = vista.velo;
+  }
+
   // ================= CONSIGLIA: quando sceglie un altro, toccare una carta gliela consiglia =================
   // Il nastro lo mette chi tiene il tavolo dentro la carta, e così arriva a tutti insieme al resto della pagina.
   const consigliabile = t => { const a = t?.dataset.a || ''; return !t || t.disabled ? '' : el.foglio.contains(t) ? /^(ris|prendi|compra|scelta|innesta|vai):/.test(a) && !/^ris:(ok|chi)/.test(a) && !t.closest('.chi3') ? 'carta' : '' : S.stato === 'scontro' || F0?.st === 'scontro' ? /^(usa|nemico):/.test(a) ? 'mossa' : '' : ''; };
@@ -70,7 +78,7 @@ export function tavolo(T) {
     try { await room.prepara?.(); await room.emit('pezzo', { p: 'prova' }); } catch (e) { return avvisa('Il tavolo non si apre', e?.code === 'not_permitted' ? 'Può aprirlo solo chi ha fatto il gioco. Quando lo apre, qui compare il tasto per sederti.' : 'Il collegamento non risponde. Riprova tra poco.'); }
     ruolo = 'oste'; sedie = {}; visti = {}; ver = {}; code = {}; eventi = []; orecchio.f = (n, a) => logga('s', n, a);
     for (const n of EFF) { const f = vista[n]; let dentro = 0; vista[n] = (...a) => { if (!dentro) logga(n, a.map(x => typeof x === 'number' ? Math.round(x * 100) / 100 : x)); dentro++; try { return f.apply(vista, a); } finally { dentro--; } }; } // gli effetti si raccontano a tutti
-    for (const p of PARTI) { const m = new MutationObserver(() => sporche.add(p)); m.observe(el[p], { subtree: true, childList: true, attributes: true, characterData: true }); guardiani.push(m); }
+    for (const p of PARTI) { const m = new MutationObserver(() => { sporche.add(p); if (p === 'foglio' || p === 'sopra') segreti(); }); m.observe(el[p], { subtree: true, childList: true, attributes: true, characterData: true }); guardiani.push(m); }
     ore = [setInterval(giroOste, 85), setInterval(spedisci, 42)]; await room.presence({ oste: 1, t0: Date.now(), nome, osp: null, chi: null, q: null }); arriva({ peers: gente }); giroOste(); OSP().inizio();
   }
   function smetti() { ore.forEach(clearInterval); guardiani.forEach(g => g.disconnect()); guardiani = []; for (const n of EFF) delete vista[n]; orecchio.f = null; CH.via(true); ruolo = null; sedie = {}; viaStriscia(); T.misura(); room?.presence({ oste: null, f: null, ev: null, ver: null, sedie: null, cn: null }).catch(() => { }); if (S.O) { dici('Tavolo chiuso. La partita continua da sola.', 3000); OSP().facce(); } else OSP().inizio(); }
@@ -93,7 +101,7 @@ export function tavolo(T) {
     if (!S.O) return; const mia = k => diChi(k) === peer, turno = turnoOra(), sopra = !el.foglio.hidden; if (typeof x === 'string' && x.length > 60) return;
     const premi = n => { if (!n) return; permesso = true; try { n.click(); } finally { permesso = false; } };
     if (tipo === 'cons') { const c = Object.keys(sedie).find(q => sedie[q].peer === peer); if (c && typeof x === 'string' && !mia(turno)) consiglia(c, pulito(sedie[c].nome), x); return; }
-    if (tipo === 'a') { if (typeof x !== 'string' || VIETATI.test(x)) return; const n = [...(sopra ? el.foglio : el.gioco).querySelectorAll('[data-a]')].find(q => q.dataset.a === x && !q.disabled && (q.offsetParent || q.closest('#sopra'))); if (n && puo(mia, turno, x, !!n.closest('.chi3.alte'))) premi(n); }
+    if (tipo === 'a') { if (typeof x !== 'string' || VIETATI.test(x)) return; const n = [...(sopra ? el.foglio : el.gioco).querySelectorAll('[data-a]')].find(q => q.dataset.a === x && !q.disabled && (q.offsetParent || q.closest('#sopra') || q.closest('[data-per]') && mia(+q.closest('[data-per]').dataset.per))); if (n && puo(mia, turno, x, !!n.closest('.chi3.alte'))) premi(n); }
     else if (!mia(turno)) return;
     else if (tipo === 'mini' && !sopra) premi(el.mini); else if (tipo === 'zaino' && !sopra) premi(document.querySelector('#bZaino'));
     else if (tipo === 'fuori' && sopra) premi(el.foglio.querySelector('[data-a="chiudi"]'));
@@ -107,7 +115,7 @@ export function tavolo(T) {
   const FACCE = () => T.OSP.FAC || {};
   function leggi(n) { // un pezzo di pagina, raccontato con le sue parole
     if (n.nodeType === 3) return n.nodeValue; if (n.nodeType !== 1) return null; const t = n.nodeName.toLowerCase(); if (!TAG.has(t)) return null; const a = {};
-    for (const { name, value } of n.attributes) { if (!ATT.test(name)) continue; if (name === 'src') { const f = FACCE(); for (const c in f) if (f[c] === value) a.src = 'F:' + c; } else a[name] = value; }
+    const suo = n.hasAttribute('data-per') || n.hasAttribute('data-tranne'); for (const { name, value } of n.attributes) { if (!ATT.test(name) || suo && name === 'hidden') continue; if (name === 'src') { const f = FACCE(); for (const c in f) if (f[c] === value) a.src = 'F:' + c; } else a[name] = value; }
     if (t === 'canvas') { const r = S.ritratti.find(q => q.c === n); if (r) return [t, a, 0, { r: [r.f, r.n, r.q || 0, r.fr || 4] }]; try { return [t, a, 0, { i: n.width ? n.toDataURL('image/webp', 0.62) : '' }]; } catch { return [t, a, 0]; } }
     const f = []; for (const c of n.childNodes) { const q = leggi(c); if (q != null && q !== '') f.push(q); } return f.length ? [t, a, f] : [t, a];
   }
@@ -127,7 +135,7 @@ export function tavolo(T) {
   }
   let ultimoF = '';
   function giroOste() {
-    if (ruolo !== 'oste') return; const ora = performance.now(), O = S.O; accogli();
+    if (ruolo !== 'oste') return; const ora = performance.now(), O = S.O; accogli(); segreti();
     if (O) {
       const t = turnoOra(), di = O.eroi.map((_, k) => nomeDi(k)); disegnaStriscia(O.eroi.map(P => P.chi), t, scritta(diChi(t) === 'io', di[t], OSP().passiOra)); tocca(diChi(t) === 'io'); OSP().tieniTurno();
       for (const p of PARTI) if (sporche.has(p) && !code[p] && ora - (sentito['t' + p] || 0) > (p === 'mini' ? 420 : 110)) { sporche.delete(p); sentito['t' + p] = ora; prepara(p); if (p === 'foglio' && el.foglio.querySelector('canvas:not(.rit)')) setTimeout(() => sporche.add('foglio'), 320); }
@@ -157,6 +165,7 @@ export function tavolo(T) {
   function effetto(n, a) {
     const kx = vista.W / (F0.W || vista.W), ky = vista.H / (F0.H || vista.H); if (n === 's') return a[0] === 'fx' ? suono.fx(...a[1]) : a[0] === 'azione' ? suono.azione(...a[1]) : a[0] === 'nemico' ? suono.nemico(...a[1]) : 0;
     if (EFF.includes(n)) { const [x, y, ...r] = a[0]; return vista[n](x * kx, y * ky, ...r); } if (n === 'mov') { mov = { da: a[0], a: a[1], ms: a[2], lin: a[3], passo: a[4], t: 0 }; Object.assign(cam, a[0]); return; } if (n === 'velo') { vista.velo = { c: a[0], f: a[1], t: a[2], d: a[3] }; return; } if (n === 'scossa' || n === 'guasto') { vista[n] = a[0]; return; }
+    if (n === 'sus') { if (a[0] === io()) { suono.fx(a[1]); if (a[3]) vista.velo = { c: [90, 40, 120], f: a[2], t: 0, d: a[3] }; } return; }
     if (n === 'att') { const e = foes.get(a[0]); if (e) vista.attore(e)[a[1]] = a[2]; }
   }
   function pezzo(m) { // arriva un boccone
@@ -166,7 +175,7 @@ export function tavolo(T) {
   function metti(p, x) {
     if (!specchio) { delete ho[p]; return; }
     if (p === 'mappa') { mondi.m = { ...x, c: Array.from(x.c, Number) }; M = null; } else if (p === 'cose') { mondi.c = x; M = null; }
-    else { const [n, nf] = x; if (!Array.isArray(n)) return; vesti(el[p], n); if (p === 'foglio' && nf !== mondi.nf) { mondi.nf = nf; el.foglio.scrollTop = 0; } ritratti = ritratti.filter(r => r.c.isConnected); }
+    else { const [n, nf] = x; if (!Array.isArray(n)) return; vesti(el[p], n); if (p === 'foglio' || p === 'sopra') segreti(); if (p === 'foglio' && nf !== mondi.nf) { mondi.nf = nf; el.foglio.scrollTop = 0; } ritratti = ritratti.filter(r => r.c.isConnected); }
   }
   function verifica() { // manca qualcosa? si richiede
     const o = oste(); if (!o || !specchio) return; const ora = performance.now(), v = o.presence.ver || {}, l = []; for (const p in v) if (ho[p] !== v[p] && !(arrivi[p] && ora - arrivi[p].t < 900)) { mancaDa[p] ||= ora; if (ora - mancaDa[p] > (ho[p] ? 1000 : 250)) { l.push(p); mancaDa[p] = ora; } } else delete mancaDa[p];
@@ -259,5 +268,5 @@ export function tavolo(T) {
   function arriva(c) { gente = c.peers; if (ruolo === 'oste') { accogli(); return; } if (ruolo === 'ospite') return segui(); const o = oste(), k = o ? o.peer : ''; if (k !== cera) { cera = k; if (el.foglio.querySelector('.porta-osp') && !S.O) OSP().inizio(); else if (o && !S.O) dici(`${pulito(o.presence.nome)} ha aperto il tavolo.`, 3600); } }
   async function entraSubito() { for (let i = 0; i < 200 && (S.stato === 'carica' || !el.foglio.querySelector('.porta-osp')); i++) await attesa(50); if (!ruolo && !S.O && el.foglio.querySelector('.porta-osp')) chiedeNome('Entra nella stanza', 'siedi'); } // è arrivato dal link: dritto al nome, poi al personaggio
   async function collega() { try { room = await window.claude?.use?.('room') || null; } catch { room = null; } provata = true; if (!room) return; const perso = () => { if (specchio) velo('Collegamento perso', 'Ricarica la pagina per tornare al tavolo.'); room = null; }; room.onPeers(arriva, perso); room.on('pezzo', pezzo, () => { }); if (room.codice && !room.mia) entraSubito(); }
-  return { collega, riquadro, seduti, spia, disegna, misura, nomeSedia: c => sedie[c]?.nome || '', get specchio() { return specchio; }, get ruolo() { return ruolo; }, get turni() { return ruolo === 'oste' && Object.keys(sedie).length > 0; }, giocatore: k => { const e = S.O.eroi, mie = e.filter(P => !sedie[P.chi]).length; return sedie[e[k].chi]?.nome || (mie > 1 ? CHI[e[k].chi].n : pulito(nome)); } };
+  return { collega, segreti, sussurra, riquadro, seduti, spia, disegna, misura, nomeSedia: c => sedie[c]?.nome || '', get specchio() { return specchio; }, get ruolo() { return ruolo; }, get turni() { return ruolo === 'oste' && Object.keys(sedie).length > 0; }, giocatore: k => { const e = S.O.eroi, mie = e.filter(P => !sedie[P.chi]).length; return sedie[e[k].chi]?.nome || (mie > 1 ? CHI[e[k].chi].n : pulito(nome)); } };
 }
