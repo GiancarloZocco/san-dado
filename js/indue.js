@@ -46,10 +46,10 @@ export function inDue(T) {
     cambia(p); registra();
   };
   azioni.perChi = i => { // sopra un foglio: il premio, l'incontro, il banco o la scheda passano all'altro
-    const p = squadra(S.P)[+i]; if (!p || p === S.P) return; const f = S.foglio || {}, y = el.foglio.scrollTop; cambia(p); const s = p.sospeso;
+    const p = squadra(S.P)[+i]; if (!p || p === S.P) return; const f = S.foglio || {}, y = el.foglio.scrollTop; if (f.pr && p.sospeso?.ognuno && !p.sospeso.due[p.chi]) return; cambia(p); const s = p.sospeso;
     if (f.pr && s?.due) { s.pr = s.due[p.chi]; registra(); mostraPremio(s.pr); } else if (f.ev) mostraEvento(f.ev, f.x, f.y); else if (f.banco) bottega(); else if (f.scheda) zaino(); else if (f.oste) T.oste(f.oste); else if (f.patto !== undefined || f.angolo) mostraPatto(f.patto); el.foglio.scrollTop = y;
   };
-  const perChi = t => { const l = squadra(S.P); return l.length < 2 ? '' : `<div class="perchi">${t ? `<p>${esc(t)}${t === 'A chi va?' ? ' <small>Le scelte cambiano, e se ne prende una sola.</small>' : ''}</p>` : ''}<div>${l.map((p, i) => `<button data-a="perChi:${i}" aria-pressed="${p === S.P}">${faccia(p.chi, 34)}<b>${esc(corto(p.chi))}</b></button>`).join('')}</div></div>`; };
+  const perChi = t => { const l = squadra(S.P); return l.length < 2 ? '' : `<div class="perchi">${t ? `<p>${esc(t)}${t === 'A chi va?' ? ' <small>Le scelte cambiano, e se ne prende una sola.</small>' : t === 'Una a testa' ? ' <small>Ognuno sceglie la sua.</small>' : ''}</p>` : ''}<div>${l.map((p, i) => `<button data-a="perChi:${i}" aria-pressed="${p === S.P}">${faccia(p.chi, 34)}<b>${esc(corto(p.chi))}</b></button>`).join('')}</div></div>`; };
   // ---------- durante lo scontro ----------
   const haMosse = b => b && !b.fine && AZ.some(a => b.puo(a) && !b.credito(a));
   function tasti(finito) { // passa all'altro, o finisci il turno
