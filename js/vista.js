@@ -194,7 +194,7 @@ export class Vista {
     const S = [];
     const metti = (f, nome, x, y, alt, op = {}) => { const ox = x - px, oy = y - py, d = ox * dx + oy * dy; if (d < 0.18 || d > 11) return; const s = (ox * rx + oy * ry) / (fov * fov); S.push({ f, nome, d, s, x, y, alt, ...op }); };
     for (const t of m.torce) { const q = DIR[t.d]; metti('mondo', 'torcia', t.x + 0.5 + q[0] * 0.4, t.y + 0.5 + q[1] * 0.4, 0.5, { su: 0.34, luce: 1, vel: 110, alone: 1 }); }
-    for (const c of m.cose) { if (c.via) continue; const [n, alt, op] = this.aspetto(c); if (n) metti('mondo', n, c.x + 0.5, c.y + 0.5, alt, op); if (c.ic) metti('icone', c.ic, c.x + 0.5, c.y + 0.5, 0.36, { su: 0.44 + 0.02 * Math.sin(this.t * 0.004 + c.x), luce: 1, icona: 1, avanti: 0.05 }); }
+    for (const c of o.amico ? [...m.cose, o.amico] : m.cose) { if (c.via) continue; const [n, alt, op] = this.aspetto(c); if (n) metti('mondo', n, c.x + 0.5, c.y + 0.5, alt, op); if (c.ic) metti('icone', c.ic, c.x + 0.5, c.y + 0.5, 0.36, { su: 0.44 + 0.02 * Math.sin(this.t * 0.004 + c.x), luce: 1, icona: 1, avanti: 0.05 }); }
     for (const g of m.guardie) {
       if (g.fatta || g === o.senza) continue;
       const lx = rx / fov, ly = ry / fov, boss = g.tipo === 'boss', posti = this.schiera(g, boss);
@@ -246,6 +246,7 @@ export class Vista {
     }
   }
   aspetto(c) {
+    if (c.t === 'amico') return [c.fig || 'eroe', 0.84, { vel: 280 }];
     const suo = AMB[this.zona].cose?.[c.t + (c.v || 0)]; if (suo) return [...suo, {}];
     const T = { forziere: ['forziere', 0.6, { fr: c.aperto ? 1 : 0 }], fontana: ['fontana', 0.86, { vel: 140 }], mercante: ['mercante', 0.92, { vel: 260 }], arrotino: ['arrotino', 0.8, { vel: 90 }], scale: ['scale', 0.98, { vel: 150 }], barile: ['barile' + (c.v || 0), 0.5, {}], decoro: ['decoro' + (c.v || 0), [0.24, 0.34, 0.34][c.v || 0], {}], oste: ['oste', 0.86, { vel: 260 }], diva: ['diva', 0.86, { vel: 280 }], dottore: ['dottore', 0.88, { vel: 260 }], lettino: ['ev_lettino', 0.98, { vel: 260, luce: 1 }], fili: ['diva_fili', 0.84, { vel: 320, su: 0.3, luce: 1 }] };
     if (c.t === 'porta' || c.t === 'uscita') return ['ev_porta' + (c.v === 'd' ? 'rossa' : 'bianca'), 1, { vel: 200, luce: 1 }]; if (c.t === 'custode') return [c.v === 'd' ? 'ragioniere' : 'turnista', 0.94, { vel: 260, luce: 1 }]; if (c.t === 'piede') return [c.v === 'd' ? 'piede' : 'piedeb', 0.44, { luce: 1 }];

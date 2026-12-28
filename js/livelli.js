@@ -15,7 +15,7 @@ import { spintaArma } from './oste.js';
 export const serveExp = liv => Math.min(REGOLE.soglie.max, REGOLE.soglie.base + REGOLE.soglie.passo * (liv - 1));
 export const expDi = (P, tipo) => (REGOLE.exp[tipo] ?? REGOLE.exp.normale) + Math.round(REGOLE.exp.piano * (P.piano - 1));
 export const tocca = (P, liv) => liv >= REGOLE.ascesa.livello && !P.ruolo && (P.mae ?? 3) > 0; // è il momento di scegliere il ruolo
-const inDue = P => P.due ? REGOLE.due.exp : 1; // in due l'EXP si divide
+const inDue = P => P.due || P.diviso ? REGOLE.due.exp : 1; // in due l'EXP si divide, anche quando siete divisi
 export function guadagna(P, tipo, k = 1) { // EXP di uno scontro. I livelli saliti aspettano in P.daSalire: la pagina li fa scegliere uno alla volta
   return aggiungiExp(P, Math.round((expDi(P, tipo) * k + 3 * (P.suoi?.impara || 0)) * inDue(P)));
 }

@@ -131,7 +131,7 @@ export const TARA = REGOLE.tara;
 const CRESCIUTI = { 1: { 2: { normale: [1.28, 1.15], elite: [1.38, 1.07], boss: [1.4, 0.94] } }, 2: { 2: { normale: [1.1, 1.06], elite: [1.3, 1.24], boss: [1.06, 1.06] } } };
 export const durezza = P => REGOLE.difficolta[P.diff ?? 1]; // la difficoltà scelta per questa discesa
 export const difficolta = (P, tipo = 'normale', z = zona(P)) => {
-  const r = P.riserva || 0, D = durezza(P), t = TARA[tipo], k = P.piano - 1, [a, b] = CRESCIUTI[z]?.[zona(P)]?.[tipo] || [1, 1], N = acceso(P) ? (radice(P).due ? REGOLE.car.due : REGOLE.car.nemici)[Math.min(3, zona(P))] : [1, 1];
+  const r = P.riserva || 0, D = durezza(P), t = TARA[tipo], k = P.piano - 1, [a, b] = CRESCIUTI[z]?.[zona(P)]?.[tipo] || [1, 1], N = acceso(P) ? (radice(P).due || P.diviso ? REGOLE.car.due : REGOLE.car.nemici)[Math.min(3, zona(P))] : [1, 1];
   return { scala: (t.hp[k] || TARA.elite.hp[k]) * (1 + 0.14 * r) * a * (tipo === 'boss' ? D.boss : D.hp) * N[0], morso: (t.mo[k] || TARA.elite.mo[k]) * (1 + 0.1 * r) * b * D.mo * N[1] };
 };
 export function iniziaScontro(P, g, sorpresa) {
@@ -143,7 +143,7 @@ export function iniziaScontro(P, g, sorpresa) {
   if (P.cartello && g.tipo === 'boss') { k *= 0.8; P.cartello = 0; } // il suo nome era già su una fossa
   const L = g.scena || g.teatro ? {} : LUOGHI[luogo(P)]; // la regola del posto. Nelle stanze segrete non vale
   const T = REGOLE.posti[L.id]?.[g.tipo]; if (T) { k *= T[0]; f *= T[1]; }
-  const N = REGOLE.due.nemici[g.tipo]?.[zona(P)] || [1, 1], due = !!radice(P).due; if (due) { k *= g.tipo === 'boss' && g.ids.length < 2 ? N[0] * 1.7 : N[0]; f *= N[1]; const q = REGOLE.due.duri[[...g.ids].sort().join('+')]; if (q) { k *= q; f *= (1 + q) / 2; } }
+  const N = REGOLE.due.nemici[g.tipo]?.[zona(P)] || [1, 1], due = !!radice(P).due; if (due || P.diviso) { k *= g.tipo === 'boss' && g.ids.length < 2 ? N[0] * 1.7 : N[0]; f *= N[1]; const q = REGOLE.due.duri[[...g.ids].sort().join('+')]; if (q) { k *= q; f *= (1 + q) / 2; } }
   const opz = { tipo: g.tipo, scala: scala * k, morso: morso * f, sorpresa, furia: durezza(P).furia, mente: durezza(P).mente, calore: L.caldo ? 1 : null, banda: L.banda, stal: L.stal, campana: L.campana, vento: L.vento, rata: L.rata, bilancia: L.bilancia, nuovo: L.nuovo }; if (g.scopo && !due) { opz.scopo = { id: g.scopo, z: g.zs }; if (g.el) { const D = difficolta(P, 'elite', NEMICI[g.el].z), t = REGOLE.posti[L.id]?.elite || [1, 1]; Object.assign(opz.scopo, { el: g.el, ke: D.scala * t[0] / opz.scala, me: D.morso * t[1] / opz.morso }); } }
   if (due) return Lotta.nuova(squadra(P), g.ids, opz).bs[radice(P).davanti]; return Scontro.nuovo(P, g.ids, opz);
 }
