@@ -222,7 +222,7 @@ export class Lotta {
     l = this.vivi(); if (this._campana?.n === 3 && l.length) { l.sort((x, y) => x.P.hp / x.P.hpMax - y.P.hp / y.P.hpMax)[0].rintocca(); if (this.fine) return; }
     l = this.vivi(); if (this._calore != null && l.length) { l[0].scalda(1); if (this._calore >= 6 && !this.foes.some(e => e.hp > 0 && NEMICI[e.id].mangia)) { l[0].apreForno(); if (!this.fine) for (const b of l.slice(1)) b.subisci(Math.round(5 * b.morso), null); } if (this.fine) return; }
     l = this.vivi();
-    if (this._furia && this.turno > this._furia) { if (this.turno === this._furia + 1) l[0].dici('I nemici si infuriano!'); for (const e of this.foes) if (e.hp > 0) l[0].potenzia(e, 'forza', Math.max(1, Math.round(this.morso * 0.7))); }
+    if (this._furia && this.turno > this._furia) { if (this.turno === this._furia + 1) l[0].dici('I nemici si infuriano!'); for (const e of this.foes) if (e.hp > 0) l[0].infuria(e); }
     if (this.fine) return; { const v = this.vivi(); (v.find(b => b.P._h.restaBagnato) || v[0])?.asciuga(); }
     for (const b of this.vivi()) { if (b.st.brucia > 0) { const n = b.st.brucia; b.st.brucia = Math.floor(n / 2); b.malanno('brucia', n); } if (b.st.muffa > 0 && !b.fine) { const n = b.st.muffa; b.st.muffa--; b.malanno('muffa', n); } if (b.st.crepa > 0) b.st.crepa--; }
     if (this.fine) return; this.turno++; this.primo = 0; for (const e of this.foes) if (e.hp > 0 && !e.int) this.pianifica(e, this.vivi()[0]); if (this.doppio) this.mischia(); this.ordina();

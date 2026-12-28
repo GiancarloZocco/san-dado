@@ -520,7 +520,7 @@ export class Scontro {
     if (this.fine) return;
     if (this.st.debole > 0) this.st.debole--;
     if (this.st.buio > 0) this.st.buio--; // prima che tocchi a loro: chi te lo mette adesso te lo lascia per tutto il turno dopo
-    if (this.furia && this.turno > this.furia) { if (this.turno === this.furia + 1) this.dici('I nemici si infuriano!'); for (const e of this.foes) if (e.hp > 0) this.potenzia(e, 'forza', Math.max(1, Math.round(this.morso * 0.7))); }
+    if (this.furia && this.turno > this.furia) { if (this.turno === this.furia + 1) this.dici('I nemici si infuriano!'); for (const e of this.foes) if (e.hp > 0) this.infuria(e); }
     for (const e of this.foes.slice()) {
       if (e.hp <= 0 || this.fine) continue;
       if (!NEMICI[e.id].tiene) e.guardia = 0;
@@ -597,6 +597,7 @@ export class Scontro {
     if (this.mente && !this.fine) pensa(this);
   }
   segna(e, k, tot, o = {}) { e.st[k] = tot; this.evento({ t: 'segno', i: this.foes.indexOf(e), k, tot, ...o }); } // un contatore sopra un nemico
+  infuria(e) { const n = Math.min(Math.max(1, Math.round(this.morso * 0.7)), REGOLE.furiaTetto - (e.m.furia || 0)); if (n > 0) { e.m.furia = (e.m.furia || 0) + n; this.potenzia(e, 'forza', n); } } // la furia si ferma al tetto: senza, negli scontri lunghi si arrivava a 100
   potenzia(e, k, n) { e.st[k] = (e.st[k] || 0) + n; this.evento({ t: 'stato', i: this.foes.indexOf(e), k, n, tot: e.st[k] }); }
   sana(e, n) { const v = Math.min(n, e.max - e.hp); if (v > 0) { e.hp += v; this.evento({ t: 'sana', i: this.foes.indexOf(e), n: v, hp: e.hp }); } }
 
