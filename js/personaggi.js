@@ -33,13 +33,13 @@ export function cambiaMaschera(b, doppio) {
 
 // car: le caratteristiche alla D&D (forza, destrezza, costituzione, intelligenza, saggezza, carisma). Pronte per la mappa dell'ospedale, ancora non usate.
 export const PERSONAGGI = {
-  garzone: { n: 'Il garzone', fig: 'eroe', car: { for: 13, des: 12, cos: 15, int: 8, sag: 10, car: 11 }, classe: null, gusti: { servizio: 3 }, dice: 'Tuttofare', q: 'La scopa è lì. La cantina pure.', t: 'Usa le armi che trova. In un turno ogni mossa diversa dalla prima gli dà 3 Guardia. E una volta per discesa, se cade, ne arriva subito un altro con metà della vita.',
+  garzone: { n: 'Il garzone', fig: 'eroe', car: { for: 13, des: 11, cos: 15, int: 8, sag: 9, car: 14 }, classe: null, gusti: { servizio: 3 }, dice: 'Tuttofare', q: 'La scopa è lì. La cantina pure.', t: 'Usa le armi che trova. In un turno ogni mossa diversa dalla prima gli dà 3 Guardia. E una volta per discesa, se cade, ne arriva subito un altro con metà della vita.',
     h: { // Tuttofare: chi cambia mossa si copre. E il ricambio, che è già sulle scale
       dopoAzione(b, v, a) { if (b.fine) return; const u = b.f.tutto || (b.f.tutto = {}); if (u[a]) return; u[a] = 1; if (Object.keys(u).length > 1) b.dai(b.m(3)); },
       morte(b) { const P = b.P; if (P.hp > 0 || P.ricambio) return; P.ricambio = 1; P.hp = Math.ceil(P.hpMax * 0.5); if (P.poi) P.nome = P.poi; b.evento({ t: 'rialzati', hp: P.hp, s: P.poi ? `Arriva ${P.poi}!` : 'Ne arriva un altro!' }); },
     } },
   diva: {
-    n: 'La Primadonna', fig: 'diva', car: { for: 9, des: 14, cos: 10, int: 12, sag: 12, car: 18 }, hp: 52, classe: ['scena', 'gatta', 'magia', 'sangue', 'bestie'], gusti: { scena: 5, gatta: 5, magia: 1.6, sangue: 1.6, bestie: 1, fortuna: 0.8, tiro: 0.4, mischia: 0.3, guardia: 0.3 },
+    n: 'La Primadonna', fig: 'diva', car: { for: 9, des: 14, cos: 10, int: 15, sag: 10, car: 18 }, hp: 52, classe: ['scena', 'gatta', 'magia', 'sangue', 'bestie'], gusti: { scena: 5, gatta: 5, magia: 1.6, sangue: 1.6, bestie: 1, fortuna: 0.8, tiro: 0.4, mischia: 0.3, guardia: 0.3 },
     spiriti: { eco: 3, sete: 2.4, brace: 1.5, brina: 1.3, topo: 1.3, bottaio: 0.35 }, dice: 'Scena, Magia, Sangue, Bestie', arma: 'maschere', mano: 'carezza', q: 'Silenzio in sala.', t: 'Recita con due maschere, e Nana combatte con lei.',
     sempre: { n: 'Nana', og: 'carezza', t: () => 'A fine turno graffia, ruba o fa le fusa. La vedi prima di decidere, e nessuno può farle male.' },
     stanza: 'camerino', mancina: 'Giocattolo di Nana', suoi: 'Costume', libera: { maschere: 1, carezza: 1 },
@@ -70,7 +70,7 @@ export const PERSONAGGI = {
     },
   },
   zolfo: {
-    n: 'Mastro Zolfo', fig: 'zolfo', hp: 50, car: { for: 8, des: 13, cos: 10, int: 18, sag: 6, car: 13 }, classe: ['chimica', 'reagente', 'magia', 'tiro'], gusti: { chimica: 5, reagente: 5, magia: 1.7, tiro: 1.2, fortuna: 1, sangue: 0.6, guardia: 0.5, mischia: 0.3, bestie: 0.3 },
+    n: 'Mastro Zolfo', fig: 'zolfo', hp: 44, car: { for: 7, des: 12, cos: 9, int: 18, sag: 15, car: 10 }, classe: ['chimica', 'reagente', 'magia', 'tiro'], gusti: { chimica: 5, reagente: 5, magia: 1.7, tiro: 1.2, fortuna: 1, sangue: 0.6, guardia: 0.5, mischia: 0.3, bestie: 0.3 },
     spiriti: { brace: 2.4, lampo: 2.2, brina: 2, muffa: 1.6, eco: 1.1, topo: 1, bottaio: 0.7, sete: 0.6 }, dice: 'Chimica, Magia, Tiro', arma: 'becher', mano: 'annusa', q: 'Stavolta non dovrebbe esplodere.', t: 'Non ha un\'arma: ha un becher, e improvvisa.',
     sempre: { n: 'Ricette segrete', og: 'becher', t: b => `Rosso, giallo e blu fanno 19 ricette. Quelle che scopri restano nel ricettario per sempre: ne conosci ${(b?.P?.note || []).length}.` },
     stanza: 'laboratorio', mancina: 'Dalla sua bandoliera', suoi: 'Appunto', libera: { becher: 1, annusa: 1 }, inizio: M => ({ note: [...(M.ricette || [])], lanciate: [] }),
@@ -86,7 +86,7 @@ export const PERSONAGGI = {
     },
   },
   ctrlz: {
-    n: 'Ctrl+Z', fig: 'ctrlz', hp: 48, car: { for: 8, des: 13, cos: 9, int: 17, sag: 13, car: 12 }, classe: ['codice', 'scorciatoia', 'magia', 'tiro'], gusti: { codice: 5, scorciatoia: 5, magia: 1.6, tiro: 1.2, fortuna: 1, guardia: 0.8, bestie: 0.6, sangue: 0.5, mischia: 0.3 },
+    n: 'Ctrl+Z', fig: 'ctrlz', hp: 43, car: { for: 8, des: 13, cos: 9, int: 18, sag: 10, car: 15 }, classe: ['codice', 'scorciatoia', 'magia', 'tiro'], gusti: { codice: 5, scorciatoia: 5, magia: 1.6, tiro: 1.2, fortuna: 1, guardia: 0.8, bestie: 0.6, sangue: 0.5, mischia: 0.3 },
     spiriti: { eco: 2.4, lampo: 2.2, topo: 1.7, brina: 1.2, brace: 1, muffa: 1, bottaio: 0.8, sete: 0.7 }, dice: 'Codice, Magia, Tiro', arma: 'terminale', mano: 'annulla', q: 'Sul mio computer funziona.', t: 'Scrive un programma mentre lo picchiano. Parte lento, poi non lo fermi più.',
     sempre: { n: 'Bug', og: 'pz_bug', t: () => 'Ogni riga del programma ha l\'8% di avere un Bug: succede un\'altra cosa. Quasi sempre migliore.' },
     stanza: 'ufficio', mancina: 'Dal suo cestino', suoi: 'Patch', libera: { terminale: 1, annulla: 1 }, inizio: () => ({ righe: 0 }),
@@ -100,7 +100,7 @@ export const PERSONAGGI = {
     },
   },
   tempera: {
-    n: 'Madama Tempera', fig: 'tempera', hp: 48, car: { for: 9, des: 16, cos: 11, int: 12, sag: 12, car: 16 }, classe: ['pittura', 'colore', 'bestie', 'magia'], gusti: { pittura: 5, colore: 5, bestie: 2, magia: 1.2, fortuna: 1, guardia: 0.9, sangue: 0.7, mischia: 0.5, tiro: 0.5 },
+    n: 'Madama Tempera', fig: 'tempera', hp: 48, car: { for: 9, des: 16, cos: 11, int: 10, sag: 14, car: 16 }, classe: ['pittura', 'colore', 'bestie', 'magia'], gusti: { pittura: 5, colore: 5, bestie: 2, magia: 1.2, fortuna: 1, guardia: 0.9, sangue: 0.7, mischia: 0.5, tiro: 0.5 },
     spiriti: { eco: 1.9, muffa: 1.8, topo: 1.6, sete: 1.4, brina: 1.4, brace: 1.2, bottaio: 1.1, lampo: 0.9 }, dice: 'Pittura, Bestie, Magia', arma: 'pennello', mano: 'cornice', q: 'Non toccare, è ancora fresco.', t: 'Fa il ritratto ai nemici, e il ritratto sta dalla sua parte.',
     sempre: { n: 'Capolavoro', og: 'f_quadro', t: () => 'Un ritratto con 7 pennellate è un Capolavoro: resta con te per tutto il piano. Ogni nemico dipinto ha il suo carattere.' },
     stanza: 'atelier', mancina: 'Dalla sua valigetta', suoi: 'Colore', libera: { pennello: 1, cornice: 1 }, inizio: () => ({ opere: 0, capolavoro: null }),

@@ -93,7 +93,7 @@ export class Scontro {
     for (const id of ids) b.aggiungi(id, true);
     P.presta = null; aggancia(P); ARMI[P.arma.id].ini?.(b);
     b.chiama('inizioScontro');
-    if (opz.sorpresa === 'mia') b.g.fiatoExtra = 1;
+    if (opz.sorpresa === 'mia') { b.g.fiatoExtra = 1; b.g.primo = 1; }
     b.foes.forEach(e => b.pianifica(e));
     if (opz.sorpresa === 'loro') { b.dici('Ti hanno preso alle spalle!'); b.nuovoTurno(true); b.fiato = Math.max(1, b.fiato - 1); }
     else b.nuovoTurno(true);
@@ -138,7 +138,7 @@ export class Scontro {
   pc(v) { return Math.max(1, Math.round(v * (ARMI[this.P.arma.id].pc ?? 1))); } // bonus fissi, a misura di arma
   a(n) { return Math.round(n * (1 + 0.25 * (this.P.arma.lv || 0)) * (this.ka || 1) * (this.P._car?.k || 1)); }   // numeri dell'arma: livello, taratura, caratteristica
   m(n) { return Math.round(n * (1 + 0.35 * (this.P.mano?.lv || 0))); }   // numeri della mancina
-  c(n) { return Math.round(n * (1 + 0.35 * (this.P.incanto?.lv || 0))); } // numeri dell'incanto
+  c(n) { return Math.round(n * (1 + 0.35 * (this.P.incanto?.lv || 0)) * (this.P._car?.i || 1)); } // numeri dell'incanto: livello, Intelligenza
   proc(v) { return Math.max(1, Math.round(v * (ARMI[this.P.arma.id].proc || 1))); }
   ha(id) { return this.P.cimeli.includes(id); }
   rifai() { return aggancia(this.P); } // quando nel mezzo di uno scontro cambia quello che hai addosso
@@ -588,6 +588,10 @@ export class Scontro {
     if (this.fine || e.hp <= 0) return;
     if (m.g) { e.guardia += Math.round(m.g * this.scala); this.evento({ t: 'guardiaN', i, n: Math.round(m.g * this.scala), tot: e.guardia }); }
     m.fx?.(this, e, i, presi);
+  }
+  prima(l) { // i più svelti di te, all'inizio: una mossa sola, prima che tu ti muova
+    for (const e of l) { if (this.fine || e.hp <= 0) continue; const i = this.foes.indexOf(e); this.agisci(e, i); if (this.mente) coda(this, e, i); if (!this.fine && e.hp > 0) this.pianifica(e); }
+    if (this.mente && !this.fine) pensa(this);
   }
   segna(e, k, tot, o = {}) { e.st[k] = tot; this.evento({ t: 'segno', i: this.foes.indexOf(e), k, tot, ...o }); } // un contatore sopra un nemico
   potenzia(e, k, n) { e.st[k] = (e.st[k] || 0) + n; this.evento({ t: 'stato', i: this.foes.indexOf(e), k, n, tot: e.st[k] }); }

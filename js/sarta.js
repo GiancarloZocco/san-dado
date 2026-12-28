@@ -208,7 +208,7 @@ export const votoS = b => { if (b.P.chi !== 'sarta') return 0; const s = abito(b
 
 export const PERSONAGGI_S = {
   sarta: {
-    n: 'La Sarta', corto: 'Sarta', prep: ['alla ', 'con la ', 'la '], fig: 'sarta', hp: 46, car: { for: 9, des: 17, cos: 12, int: 11, sag: 14, car: 11 }, classe: ['sartoria', 'filo', 'guardia', 'mischia'], gusti: { sartoria: 5, filo: 5, guardia: 1.7, mischia: 1.4, scena: 1, fortuna: 0.8, magia: 0.8, sangue: 0.7, tiro: 0.6, bestie: 0.6 },
+    n: 'La Sarta', corto: 'Sarta', prep: ['alla ', 'con la ', 'la '], fig: 'sarta', hp: 46, car: { for: 9, des: 17, cos: 14, int: 10, sag: 10, car: 14 }, classe: ['sartoria', 'filo', 'guardia', 'mischia'], gusti: { sartoria: 5, filo: 5, guardia: 1.7, mischia: 1.4, scena: 1, fortuna: 0.8, magia: 0.8, sangue: 0.7, tiro: 0.6, bestie: 0.6 },
     spiriti: { bottaio: 2.2, topo: 1.9, eco: 1.8, brina: 1.4, brace: 1.1, muffa: 1, sete: 0.8, lampo: 0.8 }, dice: 'Sartoria, Armatura, Mischia', arma: 'forbici', mano: 'rammendo', q: 'Stai fermo, che ti prendo le misure.', t: 'Ogni mossa diversa è una toppa sul vestito. Finché lo porti ti ripara. Quando vuoi lo strappi, e fa malissimo.',
     sempre: { n: 'Il vestito di toppe', og: 'rocchetto', t: b => `Ogni mossa diversa da quella prima cuce una toppa. Ognuna ferma il ${quota(b)} dei danni che prendi, e il vestito resta addosso anche dopo lo scontro. Lo strappi con la Tecnica, quando decidi tu.` },
     stanza: 'sartoria', mancina: 'Dal cestino del cucito', suoi: 'Merceria', libera: { forbici: 1, rammendo: 1 }, inizio: () => ({ abito: '', cucite: 0, strappi: 0 }), dove: 'Qualcuno, laggiù, cuce di notte. Dicono che apra solo a chi è già cambiato almeno una volta.',

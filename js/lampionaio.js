@@ -183,7 +183,7 @@ export const votoL = b => { if (b.P.chi !== 'lampionaio' && !b.foes.some(e => e.
 
 export const PERSONAGGI_L = {
   lampionaio: {
-    n: 'Il Lampionaio', corto: 'Lampionaio', prep: ['al ', 'con il ', 'il '], fig: 'lampionaio', hp: 52, car: { for: 11, des: 14, cos: 13, int: 10, sag: 16, car: 10 }, classe: ['lumi', 'strada', 'tiro', 'guardia'], gusti: { lumi: 5, strada: 5, tiro: 1.6, guardia: 1.4, mischia: 0.9, fortuna: 0.7, magia: 0.7, sangue: 0.5, bestie: 0.5 },
+    n: 'Il Lampionaio', corto: 'Lampionaio', prep: ['al ', 'con il ', 'il '], fig: 'lampionaio', hp: 52, car: { for: 11, des: 12, cos: 13, int: 9, sag: 16, car: 14 }, classe: ['lumi', 'strada', 'tiro', 'guardia'], gusti: { lumi: 5, strada: 5, tiro: 1.6, guardia: 1.4, mischia: 0.9, fortuna: 0.7, magia: 0.7, sangue: 0.5, bestie: 0.5 },
     spiriti: { brace: 2.3, lampo: 2, sete: 1.6, eco: 1.4, bottaio: 1.2, topo: 0.9, brina: 0.8, muffa: 0.7 }, dice: 'Luci, Strada, Tiro', arma: 'pertica', mano: 'fiammiferi', q: 'Attento, lì c\'è un gradino.', t: 'Decide chi sta alla luce e chi in ombra. I primi prendono più botte, i secondi ne danno di meno.',
     sempre: { n: 'Accendo o spengo', og: 'pertica', t: b => `Prima di ogni Colpo scegli tu. Alla luce, un nemico prende il ${perc(luceDi(b?.P))}% di danni in più da tutti, finché non lo spegni. In ombra ci vede poco: il suo prossimo attacco fa il ${perc(ombraDi(b?.P))}% di danni in meno.` },
     stanza: 'guardiola', mancina: 'Dalla sua cintura', suoi: 'Ferro del mestiere', libera: { pertica: 1, fiammiferi: 1 }, inizio: () => ({ luci: 0 }), dove: 'Chi spegne quattro candele vive nella stessa discesa, più giù trova qualcuno che vuole sapere chi è stato.',

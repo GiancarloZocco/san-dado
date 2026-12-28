@@ -385,14 +385,14 @@ export const votoK = b => b.P.chi === 'cartomante' ? b.vivi().reduce((s, i) => {
 
 export const PERSONAGGI_K = {
   cartomante: {
-    n: 'La Cartomante', corto: 'Cartomante', prep: ['alla ', 'con la ', 'la '], fig: 'cartomante', hp: 50, car: { for: 8, des: 15, cos: 10, int: 12, sag: 16, car: 15 }, classe: ['carte', 'sorte', 'magia', 'fortuna'], gusti: { carte: 5, sorte: 5, fortuna: 1.7, magia: 1.5, sangue: 0.8, guardia: 0.7, bestie: 0.6, tiro: 0.5, mischia: 0.3 },
+    n: 'La Cartomante', corto: 'Cartomante', prep: ['alla ', 'con la ', 'la '], fig: 'cartomante', hp: 50, car: { for: 8, des: 13, cos: 10, int: 14, sag: 16, car: 15 }, classe: ['carte', 'sorte', 'magia', 'fortuna'], gusti: { carte: 5, sorte: 5, fortuna: 1.7, magia: 1.5, sangue: 0.8, guardia: 0.7, bestie: 0.6, tiro: 0.5, mischia: 0.3 },
     spiriti: { sete: 2.2, topo: 2, muffa: 1.8, eco: 1.4, brina: 1.2, brace: 1.1, lampo: 1, bottaio: 0.7 }, dice: 'Carte, Magia, Fortuna', arma: 'mazzo', mano: 'mescola', q: 'Lo sapevo che venivi.', t: 'Dà carte ai nemici. Chi ha la stessa carta è legato: ne colpisci uno e lo sentono tutti.',
     sempre: { n: 'La stessa sorte', og: 'mazzo', t: b => `Ogni Colpo dà una carta al nemico. ${FILO(b)} Vale per danni e malanni. Se è rimasto da solo, ne prende un quarto in più.` },
     stanza: 'tenda', mancina: 'Dalle sue tasche', suoi: 'Portafortuna', libera: { mazzo: 1, mescola: 1 }, inizio: () => ({ calate: 0, coppie: 0 }), dove: 'Chi vince tre scontri di fila senza un graffio, più giù sente mescolare un mazzo.',
     carta: (b, a, i, m) => a !== 'colpo' || mia(b).carte || !b.g.mazzo ? m : (q => ({ ...q, gl: [...(m.gl || []), ...gl(b)] }))(cosa(b, i, m)), h: CARTE_H, lascia: LASCIA_K.cartomante,
   },
   astrologo: {
-    n: 'L\'Astrologo', corto: 'Astrologo', prep: ['all\'', 'con l\'', 'l\''], fig: 'astrologo', hp: 55, car: { for: 9, des: 11, cos: 12, int: 17, sag: 15, car: 9 }, classe: ['astri', 'almanacco', 'magia', 'tiro'], gusti: { astri: 5, almanacco: 5, magia: 1.7, tiro: 1.5, guardia: 0.9, fortuna: 0.8, sangue: 0.5, bestie: 0.5, mischia: 0.4 },
+    n: 'L\'Astrologo', corto: 'Astrologo', prep: ['all\'', 'con l\'', 'l\''], fig: 'astrologo', hp: 50, car: { for: 8, des: 12, cos: 10, int: 18, sag: 16, car: 10 }, classe: ['astri', 'almanacco', 'magia', 'tiro'], gusti: { astri: 5, almanacco: 5, magia: 1.7, tiro: 1.5, guardia: 0.9, fortuna: 0.8, sangue: 0.5, bestie: 0.5, mischia: 0.4 },
     spiriti: { lampo: 2.3, brina: 2, eco: 1.8, bottaio: 1.3, brace: 1.1, topo: 1, muffa: 0.8, sete: 0.7 }, dice: 'Astri, Magia, Tiro', arma: 'astrolabio', mano: 'oroscopo', q: 'Era previsto. Più o meno.', t: 'Fa previsioni e poi le fa avverare. Ogni volta si accende una stella, e lui picchia più forte.',
     sempre: { n: 'Previsioni', og: 'astrolabio', t: b => `A ogni turno fai una previsione. Se si avvera si accende una stella, che resta per tutta la discesa: ognuna ti dà il ${String(+(splende(b?.P) * 100).toFixed(1)).replace('.', ',')}% di danni in più.${b?.P?.stelle ? ` Adesso ne hai ${b.P.stelle}.` : ''}` },
     stanza: 'osservatorio', mancina: 'Dal suo cassetto', suoi: 'Strumento', libera: { astrolabio: 1, oroscopo: 1 }, inizio: () => ({ stelle: 0, avverate: 0 }), dove: 'Dicono che dal fondo di un pozzo si vedano le stelle anche di giorno. Al settimo piano un pozzo c\'è.',

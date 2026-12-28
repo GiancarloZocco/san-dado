@@ -1,6 +1,6 @@
 // TUTTI I NUMERI DEL BILANCIAMENTO, in un posto solo. Per ritoccare la difficoltà o i premi si cambia questo file e basta.
 // Prova una variante senza toccarlo:  cd prova/scena && node curva.mjs 60 - garzone,zolfo "exp.normale=12 livello.vita=3"
-export const VERSIONE = '28 dicembre, 02:33'; // si legge in fondo alle Impostazioni e nella stanza di prova
+export const VERSIONE = '28 dicembre, 02:36'; // si legge in fondo alle Impostazioni e nella stanza di prova
 export const REGOLE = {
   // i piani: quanti scontri ci sono per forza fino alle scale e quanti in tutto (primo e secondo piano di ogni posto), quanti prima del boss, quanto è lunga la strada (passaggi)
   piano: { minimo: [3, 4], tutto: [5, 6], primaDelBoss: 2, lung: [8, 11] },
@@ -99,8 +99,10 @@ export const REGOLE = {
   prove: { base: 22, punto: 7, piu: 4, livello: 1, min: 15, max: 88 },
   // le caratteristiche negli scontri (car.js). punto: quanto picchia di più l'arma per ogni punto oltre "pari"; minimo: più piano di così no. armi: quanto pesa di più, tra le scelte, trovare un'arma. zaino: quante armi di scorta. oste: ogni quanto compare (piani 1-3, 4-6, 7-9, 10-12), entro quale piano arriva di sicuro, prezzi [base, in più a piano]
   // la velocità, in due: chi agisce prima in ogni giro. Un eroe va veloce quanto la sua Destrezza. Un nemico parte da base, cresce di piano a ogni piano, e più è leggero rispetto a quelli del suo posto più è svelto (scarto, fino a massimo). suoi: chi fa eccezione
-  vel: { base: 11, piano: 0.4, scarto: 3, massimo: 4, suoi: { lumacone: -5, pepita: -3, fungo: -2, armatura: -2, lapide: -3, monaco: 2, ombra: 3, occhi: 2, cavallo: 4, autoscontro: 4, ragna: 2, rider: 4, drone: 3, pecora: -2, giostra: 2 } },
-  car: { on: 1, punto: 0.04, pari: 13, minimo: 0.72, armi: 6, libera: 22, tua: 3, suoi: 2.6, nemici: [[1.03, 1], [1.12, 1.04], [1.2, 1.07], [1.2, 1.07]], due: [[1.03, 1], [1.12, 1.04], [1.2, 1.07], [1.2, 1.07]], // in due (0: spento): quanto crescono i nemici quando si scende in coppia
+  vel: { base: 11, piano: 1.4, scarto: 3, massimo: 4, suoi: { lumacone: -5, pepita: -3, fungo: -2, armatura: -2, lapide: -3, monaco: 2, ombra: 3, occhi: 2, cavallo: 4, autoscontro: 4, ragna: 2, rider: 4, drone: 3, pecora: -2, giostra: 2 } },
+  // cosa fa ogni caratteristica da sola, qualunque arma tu abbia: quanto per ogni punto sopra zero (10). La vita conta solo i punti messi e i cimeli. gradini: a quanto cambia la Tecnica dell'arma
+  doti: { zero: 10, gradini: [20, 26, 32], for: { colpo: 0.012, vita: 1 }, des: { schiva: 0.005, tetto: 0.15 }, cos: { vita: 4, guardia: 0.012 }, int: { tecnica: 0.012, ricarica: 10 }, sag: { mali: 0.03, tuoi: 0.025, tetto: 0.6 }, car: { critico: 0.007, monete: 0.02, prezzi: 0.008, tetto: 0.25 } },
+  car: { on: 1, punto: 0.033, pari: 14, minimo: 0.8, armi: 6, libera: 22, tua: 3, suoi: 2.6, nemici: [[1.03, 1], [1.12, 1.04], [1.2, 1.07], [1.2, 1.07]], due: [[1.03, 1], [1.12, 1.04], [1.2, 1.07], [1.2, 1.07]], // in due (0: spento): quanto crescono i nemici quando si scende in coppia
     oste: { quando: [0.16, 0.45, 0.6, 0.6], entro: 4, reset: [35, 5], punto: [55, 9], arma: [60, 10], fondi: [40, 0] } },
   // monete: da, a, in più per ogni giro di tre piani
   oro: { normale: [9, 14, 3], elite: [26, 34, 5], boss: [60, 60, 15] },

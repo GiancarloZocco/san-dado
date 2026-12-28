@@ -1,5 +1,5 @@
-// Le caratteristiche negli scontri. Ogni arma scala su una: ogni punto la fa picchiare più forte, e a 16, 20 e 24 la sua Tecnica cambia.
-// Un punto a ogni livello, da mettere dove vuoi; qualche cimelio ne dà uno o due. I numeri sono in REGOLE.car.
+// Le caratteristiche. Ognuna fa sempre qualcosa, qualunque arma tu abbia (EFFETTI, i numeri in REGOLE.doti). In più ogni arma scala su una: ogni punto la fa picchiare più forte, e a certi gradini la sua Tecnica cambia (REGOLE.car).
+// A ogni livello tutte salgono di uno, e un punto in più lo metti dove vuoi; qualche cimelio ne dà uno o due.
 import { PERSONAGGI } from './personaggi.js';
 import { REGOLE } from './regole.js';
 import { NEMICI } from './nemici.js';
@@ -17,7 +17,25 @@ export const DANNO = {
 };
 export const base = (P, k) => (PERSONAGGI[P?.chi] || PERSONAGGI.garzone).car[k];
 export const daCimeli = (P, k) => { let n = 0; for (const c of P.cimeli || []) n += DANNO[c]?.[k] || 0; return n; };
-export const quanto = (P, k) => base(P, k) + (acceso(P) ? (P.punti?.[k] || 0) + daCimeli(P, k) : 0);
+export const scelti = (P, k) => acceso(P) ? (P.punti?.[k] || 0) + daCimeli(P, k) : 0; // quello che ci hai messo tu, senza i livelli
+export const quanto = (P, k) => base(P, k) + (acceso(P) ? scelti(P, k) + (P.liv || 1) - 1 : 0);
+// ---------- cosa fanno, sempre ----------
+const D = () => REGOLE.doti, su = (P, k) => Math.max(0, quanto(P, k) - D().zero), conResto = (b, k, n) => { if (!(n > 0)) return n; const r = b.g.resti ||= {}, x = n + (r[k] || 0), v = Math.floor(x + 1e-9); r[k] = x - v; return Math.max(1, v); }; // le frazioni non si perdono: si sommano alla volta dopo
+export const vitaDi = P => acceso(P) ? D().cos.vita * scelti(P, 'cos') + D().for.vita * scelti(P, 'for') : 0;
+export function vitaGiusta(P) { const v = vitaDi(P), d = v - (P.vitaCar || 0); if (!d) return; P.vitaCar = v; P.hpMax += d; P.hp = P.hp <= 0 ? P.hp : Math.max(1, d > 0 ? P.hp + d : Math.min(P.hp, P.hpMax)); }
+const male = k => (b, v, n) => n > 0 ? conResto(b, k, n * (1 + D().sag.mali * su(b.P, 'sag'))) : n;
+const SEMPRE = { h: {
+  danno: (b, v, n, i, o) => o?.f === 'colpo' ? n * (1 + D().for.colpo * su(b.P, 'for')) : o?.f === 'tecnica' ? n * (1 + D().int.tecnica * su(b.P, 'int')) : n,
+  schivata: (b, v, n) => n + Math.min(D().des.tetto, D().des.schiva * su(b.P, 'des')), guardia: (b, v, n) => n * (1 + D().cos.guardia * su(b.P, 'cos')), ricarica: (b, v, n) => n - Math.floor(su(b.P, 'int') / D().int.ricarica),
+  dai_brucia: male('brucia'), dai_muffa: male('muffa'), dai_gelo: male('gelo'), malanno: (b, v, n) => n > 0 ? Math.max(1, Math.round(n * (1 - Math.min(D().sag.tetto, D().sag.tuoi * su(b.P, 'sag'))))) : n,
+  critico: (b, v, n) => n + D().car.critico * su(b.P, 'car'), oro: (P, v, n) => n > 0 ? n * (1 + D().car.monete * su(P, 'car')) : n } };
+export const sconto = P => acceso(P) ? 1 - Math.min(D().car.tetto, D().car.prezzi * su(P, 'car')) : 1;
+const pc = n => Math.round(n * 100) + '%';
+export const EFFETTI = { // [cosa fa in due parole, i numeri con v punti]
+  for: ['Il Colpo picchia di più. E un po\' di vita.', v => `Colpo +${pc(D().for.colpo * v)}`], des: ['La velocità: chi è più svelto muove prima. E ogni tanto schivi.', (v, q) => `Velocità ${q}, schivi il ${pc(Math.min(D().des.tetto, D().des.schiva * v))}`],
+  cos: ['Più vita, e la Guardia vale di più.', v => `Guardia +${pc(D().cos.guardia * v)}`], int: ['Tecnica e Incanti più forti, e gli Incanti si ricaricano prima.', v => `Tecnica e Incanti +${pc(D().int.tecnica * v)}${v >= D().int.ricarica ? `, ricarica −${Math.floor(v / D().int.ricarica)}` : ''}`],
+  sag: ['Brucia, Muffa e Gelo valgono di più. Quelli su di te, meno.', v => `Malanni +${pc(D().sag.mali * v)}, su di te −${pc(Math.min(D().sag.tetto, D().sag.tuoi * v))}`], car: ['Più danni doppi, più monete e prezzi migliori.', v => `Danni doppi ${pc(D().car.critico * v)}, monete +${pc(D().car.monete * v)}`] };
+export const effetto = (P, k, piu = 0) => { const q = quanto(P, k) + piu, v = piu && (k === 'cos' || k === 'for') ? D()[k].vita * piu : 0; return (v ? `+${v} vita, ` : '') + EFFETTI[k][1](Math.max(0, q - D().zero), q); }; // piu: come diventa mettendoci altri punti
 
 // ---------- cosa diventa la Tecnica ----------
 const X = { f: 'altro', k: 'grado' }, vivi = (b, i) => b.vivi().filter(j => j !== i), una = (b, k) => b.g[k] ? 0 : b.g[k] = 1;
@@ -116,7 +134,7 @@ export const GRADI = {
   ultima: ['car', ['Dopo la Tecnica il nemico scelto pesca un\'altra carta.', vero((b, i) => U.cala(b, b.ok(i)))], ['Ti curi di 1 per ogni carta in tavola, fino a 8.', T(b => { const n = Math.min(8, U.carteIn(b)); if (n) b.cura(n); })], [b => `Le carte prendono fuoco: ${A(b, 2)} danni a tutti per ogni carta in tavola, fino a 10.`, T(b => { const n = Math.min(10, U.carteIn(b)); if (n) b.tutti(b.a(2) * n, X); })]],
   tavolino: ['int', ['Dopo la Tecnica il nemico scelto pesca una carta.', vero((b, i) => U.cala(b, b.ok(i)))], ['Il tavolo si alza e ti copre: 7 Guardia.', T(b => G(b, 7))], [b => `Si siede qualcuno che non avevi invitato: ${A(b, 9)} danni a ognuno, ${A(b, 9)} in più a chi ha una carta.`, T(b => { for (const j of b.vivi()) if (!b.fine) b.colpisci(j, b.a(9) * (U.inMano(b.foes[j]) ? 2 : 1), X); })]],
   // ---- l'Astrologo
-  pezzoluna: ['for', ['L\'acqua ti alza: 5 Guardia.', T(b => G(b, 5))], ['La corrente li trascina: Crepa 1 a tutti.', T(b => b.statoTutti('crepa', 1))], [b => `Ne viene giù un altro pezzo: ${A(b, 26)} danni al nemico più in forma.`, T(b => { const j = sulGrosso(b); if (j >= 0) U.cade(b, j, b.a(26)); })]],
+  pezzoluna: ['int', ['L\'acqua ti alza: 5 Guardia.', T(b => G(b, 5))], ['La corrente li trascina: Crepa 1 a tutti.', T(b => b.statoTutti('crepa', 1))], [b => `Ne viene giù un altro pezzo: ${A(b, 26)} danni al nemico più in forma.`, T(b => { const j = sulGrosso(b); if (j >= 0) U.cade(b, j, b.a(26)); })]],
   astrolabio: ['int', ['Dopo la Congiunzione la luna riparte già crescente.', vero(b => { b.g.luna = 1; b.evento({ t: 'luna', k: 1 }); })], ['Cade una stella sul nemico scelto.', T((b, i) => U.cade(b, b.ok(i), b.a(8)))], ['Cadono su tutti, una a testa.', T((b, i) => { for (const j of vivi(b, i)) U.cade(b, j, b.a(8)); })]],
   lungavista: ['sag', ['Visto da vicino è pieno di crepe: Crepa 2 al nemico scelto.', T((b, i) => b.stato(b.ok(i), 'crepa', 2))], ['Tutti gli altri vanno a fuoco di 2.', vero((b, i) => { for (const j of vivi(b, i)) b.segna(b.foes[j], 'punto', Math.min(5, (b.foes[j].st.punto || 0) + 2)); })], ['La lente brucia: metà di quei danni anche agli altri.', spruzzo('lv24', 0.5)]],
   effemeridi: ['int', ['Ogni stella che cade con la Tecnica ti dà 2 Guardia.', { caduta(b) { if (b.f.att === 'tecnica') b.dai(2); } }], ['Dopo la Tecnica scrivi una stella su ognuno.', vero(b => { for (const j of b.vivi()) U.stella(b, j, 1); })], [b => `Ogni stella che cade con la Tecnica rimbalza: ${A(b, 5)} danni a un altro nemico.`, { caduta(b, v, i) { if (b.f.att !== 'tecnica' || b.fine) return; const l = vivi(b, i); if (l.length) b.colpisci(l[Math.floor(b.caso() * l.length)], b.a(5), X); } }]],
@@ -153,7 +171,7 @@ export const GRADI = {
   vivo: [['int', 'for'], ['Il cuore non si ferma più: dopo la Tecnica ti restano 2 cariche.', { tecnica(b) { if (!b.inEco) b.g.cuore = Math.max(2, b.g.cuore || 0); } }], ['Ogni nemico steso dalla Tecnica ti ridà 1 Fiato, fino a 2 a turno.', { ucciso(b, v, i, e, o) { if (o.f === 'tecnica' && (b.f.vv20 || 0) < 2) { b.f.vv20 = (b.f.vv20 || 0) + 1; b.respira(1); } } }],
     [b => `La corrente non sta più dentro: a fine turno un fulmine da ${A(b, 5)} su ognuno, uno per ogni 2 cariche.`, { fineTurno(b) { const k = Math.floor((b.g.cuore || 0) / 2); for (let q = 0; q < k; q++) for (const j of b.vivi()) if (!b.fine) b.fulmine(b.a(5), j); } }]],
 };
-export const GRADINI = [16, 20, 24];
+export const GRADINI = REGOLE.doti.gradini;
 export const carDi = id => GRADI[id]?.[0] || 'for';
 // la mitica prende la più alta fra le due armi da cui nasce
 export const carArma = (P, a = P.arma) => { const k = carDi(a.id); return Array.isArray(k) ? k.slice().sort((x, y) => quanto(P, y) - quanto(P, x))[0] : k; };
@@ -161,9 +179,9 @@ export const gradoA = (P, a = P.arma) => { const v = quanto(P, carArma(P, a)); r
 export const fattore = (P, a = P.arma) => Math.max(REGOLE.car.minimo, 1 + REGOLE.car.punto * (quanto(P, carArma(P, a)) - REGOLE.car.pari));
 // Si rifà ogni volta che cambia quello che hai addosso. Restituisce i gradini aperti, da agganciare come tutto il resto
 export function calcola(P) {
-  if (!acceso(P) || !P.chi) { if (P._car) P._car = null; return []; }
-  const c = { k: fattore(P), g: gradoA(P) }; if (Object.getOwnPropertyDescriptor(P, '_car')) P._car = c; else Object.defineProperty(P, '_car', { value: c, writable: true, enumerable: false, configurable: true });
-  return (GRADI[P.arma.id] || []).slice(1, 1 + c.g).map(g => ({ h: g[1] }));
+  if (!acceso(P) || !P.chi) { if (P._car) P._car = null; return []; } vitaGiusta(P);
+  const c = { k: fattore(P), g: gradoA(P), i: 1 + D().int.tecnica * su(P, 'int') }; if (Object.getOwnPropertyDescriptor(P, '_car')) P._car = c; else Object.defineProperty(P, '_car', { value: c, writable: true, enumerable: false, configurable: true });
+  return [SEMPRE, ...(GRADI[P.arma.id] || []).slice(1, 1 + c.g).map(g => ({ h: g[1] }))];
 }
 export const testoGrado = (id, k, b) => { const t = GRADI[id]?.[k + 1]?.[0]; return typeof t === 'function' ? t(b) : t; };
 

@@ -20,7 +20,7 @@ const zitta = (o, k, v) => Object.defineProperty(o, k, { value: v, writable: tru
 // ================= LA COPPIA =================
 // Cosa è di ognuno. Tutto il resto (mappa, monete, fiaschetta, porte, tempo...) è della coppia, e sta sul primo.
 export const SUOI = new Set(('mae chi nome poi hp hpMax liv exp ruolo suoi arma mano incanto fatti forme doni cimeli innesti montati rifiutati presta note lanciate righe opere capolavoro costumi anime ' +
-  'daSalire appena bottega arrivati ultimaC punta aspetto ricambio subentrato ripreso salvato punti daDare zaino fusa _h _car uno').split(' '));
+  'daSalire appena bottega arrivati ultimaC punta aspetto ricambio subentrato ripreso salvato punti daDare vitaCar zaino fusa _h _car uno').split(' '));
 export function compagno(P1, dati) { // il secondo: di suo ha quello che è scritto qui sopra, e per il resto guarda il primo
   const io = {}; for (const k in dati) if (SUOI.has(k)) io[k] = dati[k]; zitta(io, 'uno', P1);
   return new Proxy(io, {
@@ -98,6 +98,8 @@ const medie = {}, sortaDi = N => N.boss ? 'b' : N.elite ? 'e' : 'n', pesoDi = N 
 const media = N => { const k = N.z + sortaDi(N); if (medie[k]) return medie[k]; const l = Object.values(NEMICI).filter(x => x.hp && x.z === N.z && sortaDi(x) === sortaDi(N)).map(pesoDi); return medie[k] = l.reduce((a, b) => a + b, 0) / l.length; };
 export const velEroe = P => quanto(P, 'des');
 export const velNemico = (id, piano) => { const V = REGOLE.vel, N = NEMICI[id], q = N.hp ? V.scarto * Math.log2(media(N) / pesoDi(N)) : 0; return Math.max(1, Math.round(V.base + V.piano * (piano - 1) + Math.max(-V.massimo, Math.min(V.massimo, q)) + (V.suoi[id] || 0))); };
+
+export const svelti = b => b.L || b.g.primo ? [] : b.foes.filter(e => e.hp > 0 && velNemico(e.id, b.P.piano) > velEroe(b.P)).sort((x, y) => velNemico(y.id, b.P.piano) - velNemico(x.id, b.P.piano)); // da soli: chi ti anticipa, solo al primo giro (dopo vi alternate comunque)
 
 // ================= LO SCONTRO DI UNO DEI DUE =================
 const POSTO = ['calore', 'banda', 'stal', 'campana', 'vento', 'rata', 'bilancia', 'furia', 'scia', 'tg'];

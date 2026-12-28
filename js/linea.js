@@ -130,7 +130,7 @@ const mescolato = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) 
 // se serve l'ok dell'altro in INSIEME, se si fa in combattimento in LOTTA. I conti che cambiano la partita usano caso(P.R) o caso(P.Rb), mai Math.random
 const LOTTA = new Set(['usa', 'combo', 'lume', 'bevi', 'fine']); // in combattimento il resto si legge e basta, ognuno per conto suo
 const SUE = new Set(['miraForma', 'aspetto', 'punto', 'scambia']); // cose del proprio personaggio: si fanno quando si vuole
-const LETTURE = new Set('opzioni cambia mappa zaino linguetta guarda zittisci niente porte ruolo forma miao spiega leggi leggiRuolo tarocco comboInfo trofei vetrina registro appunti copiaAppunti porta portaCopia portaApri portaSi mandaLink titolo lasciato caratteristiche puntiPoi gradinoOk'.split(' '));
+const LETTURE = new Set('opzioni cambia mappa zaino linguetta guarda zittisci niente porte ruolo forma miao spiega leggi leggiRuolo tarocco comboInfo trofei vetrina registro appunti copiaAppunti porta portaCopia portaApri portaSi mandaLink titolo lasciato caratteristiche puntiPoi gradinoOk guidaCarOk'.split(' '));
 const INSIEME = new Set(['prendi', 'rinuncia', 'scelta', 'patto', 'giu', 'strada', 'oltre', 'torna', 'mollaSi']); // le cose che valgono per tutti e due: serve l'ok dell'altro
 const APRONO = new Set('opzioni mappa zaino porte ruolo forma spiega tarocco comboInfo trofei vetrina registro appunti porta titolo lasciato'.split(' ')); // queste coprirebbero una scelta aperta per tutti e due
 const DUE_TOCCHI = new Set(['rinuncia', 'patto', 'ruba']);

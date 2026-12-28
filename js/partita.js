@@ -22,7 +22,7 @@ import { patti, primaDelloScontro, dopoLoScontro, tiraPorta, finePiano, rompi } 
 import { FONTI_M, PESI_M } from './meteo.js';
 import { TETTO, stato as statoMae, quantaXp, daiXp } from './maestria.js';
 import { forzierePieno, svela } from './custode.js';
-import { acceso, puntaSu, DANNO, U } from './car.js';
+import { acceso, puntaSu, DANNO, U, sconto } from './car.js';
 import { graffio } from './personaggi.js';
 import { tuttaNana, inforna } from './armi_sue.js';
 import { versa, lancia, REAGENTI, prepara as stufa } from './ricette.js';
@@ -318,7 +318,7 @@ export function apriForziere(P, segreto) {
   const R = REGOLE.roba, n = monete(P, 10 + zona(P) * 4 + (segreto ? 15 : 0)); P.aperti = (P.aperti || 0) + 1; if (segreto || P.aperti === 1 || caso(P.Rb) < (forzierePieno(P) ?? R.forziere)) return { n, opz: offriCimeli(P, P.cimeli.includes('chiavi') ? 3 : 2) };
   return { n, ...aggiungiExp(P, R.expForziere + Math.round(REGOLE.exp.piano * (P.piano - 1))) };
 }
-export const prezzo = (P, v) => Math.round(v.c * (P.cimeli.includes('bilancia') ? 0.7 : 1) * (1 + REGOLE.patti.ladro * (P.ladro || 0)));
+export const prezzo = (P, v) => Math.round(v.c * sconto(P) * (P.cimeli.includes('bilancia') ? 0.7 : 1) * (1 + REGOLE.patti.ladro * (P.ladro || 0)));
 
 // ---------- fine ----------
 export function chiudiPartita(M, P, vinta) {
