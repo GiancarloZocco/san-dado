@@ -33,6 +33,7 @@ import { cuci, abito, strappo, strappa } from './sarta.js';
 import { allaLuce, alBuio, metti as lume, punta } from './lampionaio.js';
 import { gira, chiudi, totChiuse, chiusi } from './custode.js';
 import { nelloZaino, mitica } from './oste.js';
+import { esito } from './scopi.js';
 
 Object.assign(U, { graffio, tuttaNana, stufa, inforna, avvia, provaCodice, strappa, versa, lancia, REAGENTI, scrivi, esegui, dipingi, agisce, anima, ritocca, rammenda, forza, cala, inMano, carteIn, cade, unisci, prossime, crescita, stella, cuci, abito, strappo, allaLuce, alBuio, lume, punta, gira, chiudi, totChiuse, chiusi }); // le mosse di ognuno, per i cambi della Tecnica e le mitiche
 export { serveExp, grande, aLivelli, livelloTipico } from './livelli.js';
@@ -143,7 +144,7 @@ export function iniziaScontro(P, g, sorpresa) {
   const L = g.scena || g.teatro ? {} : LUOGHI[luogo(P)]; // la regola del posto. Nelle stanze segrete non vale
   const T = REGOLE.posti[L.id]?.[g.tipo]; if (T) { k *= T[0]; f *= T[1]; }
   const N = REGOLE.due.nemici[g.tipo]?.[zona(P)] || [1, 1], due = !!radice(P).due; if (due) { k *= g.tipo === 'boss' && g.ids.length < 2 ? N[0] * 1.7 : N[0]; f *= N[1]; const q = REGOLE.due.duri[[...g.ids].sort().join('+')]; if (q) { k *= q; f *= (1 + q) / 2; } }
-  const opz = { tipo: g.tipo, scala: scala * k, morso: morso * f, sorpresa, furia: durezza(P).furia, mente: durezza(P).mente, calore: L.caldo ? 1 : null, banda: L.banda, stal: L.stal, campana: L.campana, vento: L.vento, rata: L.rata, bilancia: L.bilancia, nuovo: L.nuovo };
+  const opz = { tipo: g.tipo, scala: scala * k, morso: morso * f, sorpresa, furia: durezza(P).furia, mente: durezza(P).mente, calore: L.caldo ? 1 : null, banda: L.banda, stal: L.stal, campana: L.campana, vento: L.vento, rata: L.rata, bilancia: L.bilancia, nuovo: L.nuovo }; if (g.scopo && !due) { opz.scopo = { id: g.scopo, z: g.zs }; if (g.el) { const D = difficolta(P, 'elite', NEMICI[g.el].z), t = REGOLE.posti[L.id]?.elite || [1, 1]; Object.assign(opz.scopo, { el: g.el, ke: D.scala * t[0] / opz.scala, me: D.morso * t[1] / opz.morso }); } }
   if (due) return Lotta.nuova(squadra(P), g.ids, opz).bs[radice(P).davanti]; return Scontro.nuovo(P, g.ids, opz);
 }
 export function monete(P, n) { // con i bonus
@@ -162,15 +163,16 @@ function riposa(P, t) { // quello che uno scontro vinto fa a ognuno: chi era a t
   if (t === 'boss') { const v = Math.min(P.hpMax - P.hp, Math.ceil(P.hpMax * 0.4)); P.hp += v; cura += v; }
   return cura;
 }
-export function dopoScontro(P, g) {
+export function dopoScontro(P, g, b) { // b: lo scontro appena vinto, se aveva uno scopo
   const z = zona(P), t = g.tipo;
   P.stat.scontri++; if (t === 'elite' && g.premio?.t !== 'libera') P.stat.duri = (P.stat.duri || 0) + 1; if (t === 'elite' || t === 'normale') P.ultimi = [...new Set([...g.ids, ...(P.ultimi || [])])].slice(0, 6);
   const [da, a, giro] = REGOLE.oro[t] || REGOLE.oro.normale, oro = monete(P, intero(P.Rb, da, a) + z * giro);
-  const tappi = t === 'boss' ? REGOLE.tappi.boss[z] : t === 'elite' ? REGOLE.tappi.elite : 0;
+  const scopo = g.scopo ? esito(P, g, b) : null; if (scopo?.premio) g.premio = { t: scopo.premio };
+  const tappi = scopo?.duro ? REGOLE.tappi.elite : t === 'boss' ? REGOLE.tappi.boss[z] : t === 'elite' ? REGOLE.tappi.elite : 0;
   P.tappi += tappi;
   const A = radice(P).due ? squadra(P).find(p => p !== P) : null; if (A) riposa(A, t); const cura = riposa(P, t); if (t === 'boss') P.fiasca.n = P.fiasca.max;
   g.fatta = true; const resa = dopoLoScontro(P, g);
-  const E = guadagna(P, t); if (A) E.altro = guadagna(A, t); return { oro, tappi, cura, resa, ...E };
+  const E = guadagna(P, t, scopo ? REGOLE.scopi.exp : 1); if (A) E.altro = guadagna(A, t); return { oro, tappi, cura, resa, scopo, ...E };
 }
 export const porta = P => tiraPorta(P, PIANI); // battuto chi sorveglia le scale: si apre qualcosa?
 

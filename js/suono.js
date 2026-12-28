@@ -5,8 +5,8 @@ import { BRANI_P } from './paradiso.js';
 import { BRANI_R } from './riapertura.js';
 import { BRANI_K, suoniK } from './coppia_vista.js';
 import { BRANI_S, suoniS } from './sarta_vista.js';
-import { suoniB } from './bivio_vista.js';
-import { suoniM } from './meteo_vista.js';
+import { suoniB, suoniM } from './meteo_vista.js';
+import { suoniO } from './scopi.js';
 import { BRANI_L, suoniL } from './lampionaio_vista.js';
 import { suoniC } from './maestria_vista.js';
 import { BRANI_Q, suoniQ } from './custode_vista.js';
@@ -158,7 +158,7 @@ const FX = {
   versione: () => { [67, 74, 79].forEach((m, i) => nota({ w: 'sine', f: hz(m), d: 0.14, v: 0.12, t: ora() + i * 0.045, eco: 0.35 })); },
   ...suoniQ({ nota, fruscio, hz, ora }),
   ...suoniL({ nota, fruscio, hz, ora }),
-  ...suoniK({ nota, fruscio, hz, ora }), ...suoniS({ nota, fruscio, hz, ora }), ...suoniB({ nota, fruscio, hz, ora }), ...suoniM({ nota, fruscio, hz, ora }), ...suoniC({ nota, fruscio, hz, ora }),
+  ...suoniK({ nota, fruscio, hz, ora }), ...suoniS({ nota, fruscio, hz, ora }), ...suoniB({ nota, fruscio, hz, ora }), ...suoniM({ nota, fruscio, hz, ora }), ...suoniO({ nota, fruscio, hz, ora }), ...suoniC({ nota, fruscio, hz, ora }),
   piatto: p => { const k = p ? 1 + 0.06 * Math.min(4, Math.abs(p)) * (p > 0 ? -1 : 1) : 1.5; for (const [q, v] of [[1, 0.09], [2.4, 0.05], [3.9, 0.025]]) nota({ w: 'sine', f: 620 * k * q, d: 0.22 / Math.sqrt(q), v, eco: 0.2 }); },
   luce: () => { [72, 76, 79, 84, 88].forEach((m, i) => nota({ w: 'triangle', f: hz(m), d: 0.7, v: 0.11, t: ora() + i * 0.05, eco: 0.6 })); fruscio({ f: 2400, f1: 7000, tipo: 'highpass', q: 0.4, d: 0.6, a: 0.12, v: 0.12 }); },
   scotta: () => { [84, 79, 75, 70].forEach((m, i) => nota({ w: 0.25, f: hz(m), d: 0.3, v: 0.11, t: ora() + i * 0.06, eco: 0.3, lp: 3000 })); fruscio({ f: 900, f1: 3200, q: 0.6, d: 0.4, v: 0.34, t: ora() + 0.08 }); },

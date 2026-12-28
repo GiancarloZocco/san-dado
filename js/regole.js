@@ -1,11 +1,18 @@
 // TUTTI I NUMERI DEL BILANCIAMENTO, in un posto solo. Per ritoccare la difficoltà o i premi si cambia questo file e basta.
 // Prova una variante senza toccarlo:  cd prova/scena && node curva.mjs 60 - garzone,zolfo "exp.normale=12 livello.vita=3"
-export const VERSIONE = '28 dicembre, 02:36'; // si legge in fondo alle Impostazioni e nella stanza di prova
+export const VERSIONE = '28 dicembre, 03:17'; // si legge in fondo alle Impostazioni e nella stanza di prova
 export const REGOLE = {
   // i piani: quanti scontri ci sono per forza fino alle scale e quanti in tutto (primo e secondo piano di ogni posto), quanti prima del boss, quanto è lunga la strada (passaggi)
-  piano: { minimo: [3, 4], tutto: [5, 6], primaDelBoss: 2, lung: [8, 11] },
+  piano: { minimo: [3, 3], tutto: [4, 4], primaDelBoss: 2, lung: [8, 11], soli: 0.5 }, // "tutto" è quanti scontri mette su un piano (poi spesso ne esce uno in più a guardia di qualcosa): si cambia qui. "soli": quanto escono di meno i nemici da soli
+  // gli scontri con uno scopo (solo da soli): da che piano, quanto spesso ce n'è un secondo sullo stesso piano, quanti al piano del boss, quanta EXP in più.
+  // Le vite sono in parti della vita di un gruppo normale di quel posto; le monete sono [base, in più ogni tre piani]
+  scopi: { daPiano: 2, secondo: 0.6, boss: 1, exp: 1.5,
+    capo: { capo: 0.7, suoi: 0.3, danni: 0.75, copre: 0.2, oro: [9, 3] },
+    assalto: { vita: 0.3, danni: 0.42, turni: 4, tetto: 12, sorso: 4, premio: 8, da: 'modifica', oro: [2, 1], tutti: [15, 5] },
+    rito: { prete: 0.95, guardie: 0.32, danni: 0.85, turni: 3, malconcio: 0.6, premio: 'cimelio', grosso: 'modifica' },
+    ladri: { vita: 0.42, danni: 0.55, turni: [1, 2, 3], premio: 'equip', oro: [18, 6] } },
   // quanta EXP dà uno scontro; "piano" è quella in più per ogni piano sotto al primo
-  exp: { normale: 7, elite: 17, boss: 34, piano: 1.4 },
+  exp: { normale: 7, elite: 17, boss: 34, piano: 1.5 },
   // quanta EXP serve per salire dal livello n al successivo: base + passo x (n - 1), mai più di max
   soglie: { base: 10, passo: 11, max: 140 },
   // cosa dà un livello oltre alla scelta: vita massima, cura (parte della vita massima); ogni quanti livelli la scelta è più rara; quanto l'arma può superare il giro in cui sei

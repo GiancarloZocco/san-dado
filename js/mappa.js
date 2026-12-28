@@ -4,6 +4,7 @@ import { osteScende } from './oste.js';
 import { caso, intero, uno, mescola, pesato } from './caso.js';
 import { GRUPPI, ELITE, BOSS } from './nemici.js';
 import { luogo } from './luoghi.js';
+import { assegna } from './scopi.js';
 import { Pianta, disegna, gira } from './piante.js';
 
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // nord, est, sud, ovest
@@ -13,7 +14,7 @@ export function generaPiano(P) {
   const R = { s: (P.seme ^ Math.imul(P.piano, 7919)) | 0 };
   for (let i = 0; i < 5; i++) caso(R);
   const zona = luogo(P), dentro = (P.piano - 1) % 3; // zona: quale posto è, non a che giro sei
-  return dentro === 2 ? pianoBoss(P, R, zona) : pianoNormale(P, R, zona, dentro);
+  const m = dentro === 2 ? pianoBoss(P, R, zona) : pianoNormale(P, R, zona, dentro); assegna(P, m, R, zona, dentro); return m;
 }
 
 function vuoto(cols, rows) {
@@ -33,7 +34,7 @@ function corridoio(m, a, b, segreto) {
 // i premi delle guardie di un piano
 function gruppo(R, zona, dentro, usati) {
   // mai due volte lo stesso gruppo, e chi si è già visto su questo piano torna di rado
-  let v = GRUPPI[zona].filter(g => g[2] <= dentro).map(g => [g[0], g[1] * (g[2] === dentro ? 1.6 : 0.8) * (usati.has(g[0].join()) ? 0.02 : 1) * [...new Set(g[0])].reduce((p, id) => p * (usati.has(id) ? 0.3 : 1), 1)]);
+  let v = GRUPPI[zona].filter(g => g[2] <= dentro).map(g => [g[0], g[1] * (g[2] === dentro ? 1.6 : 0.8) * (g[0].length < 2 ? REGOLE.piano.soli : 1) * (usati.has(g[0].join()) ? 0.02 : 1) * [...new Set(g[0])].reduce((p, id) => p * (usati.has(id) ? 0.3 : 1), 1)]);
   const g = pesato(R, v); usati.add(g.join()); for (const id of g) usati.add(id); return g.slice();
 }
 

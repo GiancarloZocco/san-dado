@@ -26,7 +26,7 @@ const cresci = (b, n) => Math.round(n * b.scala); // cure e simili, a misura di 
 const cambiaFigura = (b, e, fig, o = {}) => { if ((e.fig || null) === fig) return; e.fig = fig; b.evento({ t: 'figura', i: b.foes.indexOf(e), fig, ...o }); };
 const cuoci = (b, e) => { if (e.m.cotto || e.hp <= 0) return; e.m.cotto = 1; cambiaFigura(b, e, 'cotto', { s: 'Cotto!', fx: 'cotto' }); b.potenzia(e, 'forza', 3); };
 const cambiaIdea = (b, e, k, s, fx) => { if (chiusa(e, k)) { k = riprova(b, e, k); s = fx = ''; } if (e.int === k) return; e.int = k; e.m.ult = k; b.evento({ t: 'intento', i: b.foes.indexOf(e), k, s, fx }); };
-const sparisce = (b, e) => { b.evento({ t: 'fonde', i: b.foes.indexOf(e) }); e.hp = 0; e.morto = true; if (!b.nVivi() && !b.fine) { b.fine = 'vinto'; b.evento({ t: 'vinto' }); } };
+const sparisce = (b, e) => { b.evento({ t: 'fonde', i: b.foes.indexOf(e) }); e.hp = 0; e.morto = true; if (b.scopo) b.vince(); else if (!b.nVivi() && !b.fine) { b.fine = 'vinto'; b.evento({ t: 'vinto' }); } };
 const balla = (b, o) => { const B = b.banda; return !!B && B.f !== 2 && (B.p > 0 || (!!o?.finto && o.f === B.k)); }; // stai andando a tempo con la banda?
 const sbanda = e => { if (e.m.scarta) e.m.scarta = 0; else e.st.schiva = 1; }; // torna a schivare, ma non due turni di fila se non l'hai toccato
 const PULISCE = ['brucia', 'muffa', 'gelo', 'crepa', 'debole', 'bagnato', 'forza', 'schiva'], COLORI = ['colpo', 'tecnica', 'mano'], DETTE = { colpo: 'Colpo', tecnica: 'Tecnica', mano: 'Mancina' };

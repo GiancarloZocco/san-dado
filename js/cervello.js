@@ -16,6 +16,7 @@ import { SCELTE_S } from './sarta_testi.js';
 import { SCELTE_L } from './lampionaio_testi.js';
 import { conosci, chiusa } from './custode.js';
 import { SCELTE_Q } from './custode_testi.js';
+import { MOSSE_S, intento } from './scopi.js';
 
 let A = null; // gli appunti di chi sta giocando
 export const impara = a => { A = a || null; }, sa = () => A;
@@ -60,6 +61,7 @@ export const IMPARATE = {
   x_finta: { n: 'Fa una finta', t: 'mal', dice: 'Picchia piano, ma resti Debole.', d: (b, e) => forzaDi(e.id) * 0.45, fx(b) { b.prendi('debole', 1); } },
 };
 IMPARATE.x_maniglia = { n: 'Scuote la maniglia', t: 'att', dice: 'Gli hai chiuso tutto: fa quello che può.', d: (b, e) => forzaDi(e.id) * 0.5 };
+Object.assign(IMPARATE, MOSSE_S);
 for (const k in NEMICI) Object.setPrototypeOf(NEMICI[k].mosse, IMPARATE);
 const IMPARA = ['x_buca', 'x_varco', 'x_scarta', 'x_copre', 'x_finta'];
 const NON_IMPARA = new Set(['larva', 'pepita', 'aceto', 'lapide', 'pumo', 'giostra', 'capasone', 'riffa', 'pignata', 'trappola', 'palloncino', 'ghiro', 'fondo']); // questi vivono della loro regola
@@ -122,7 +124,7 @@ const serve = (b, e, k) => { const Z = REGOLE.feccia.pazienza, q = Math.max(0.25
 // All'inizio del tuo turno: uno alla volta, ognuno sceglie sapendo cosa hanno scelto gli altri
 export function pensa(b) {
   const inizio = { hp: b.P.hp }; for (const e of b.foes) {
-    if (e.hp <= 0) continue; pesca(b, e); if (e.st.congelato || e.st.stordito) continue; const D = NEMICI[e.id], dopo = DOPO[e.id], i = b.foes.indexOf(e); let k = e.int, l = possibili(b, e);
+    if (e.hp <= 0) continue; pesca(b, e); if (e.st.congelato || e.st.stordito || b.scopo && intento(b, e)) continue; const D = NEMICI[e.id], dopo = DOPO[e.id], i = b.foes.indexOf(e); let k = e.int, l = possibili(b, e);
     if (dopo) { const d = dopo[e.m.fatto]; if (d) { decidi(b, e, d); continue; } if (Object.values(dopo).includes(k)) k = null; } if (!l.length || k && !k.startsWith('x_') && !(SUE[e.id] || l).includes(k)) continue; /* questa è legata alla sua regola */ if (l.length < 2) { decidi(b, e, l[0]); continue; }
     const n = D.boss ? 16 : D.elite ? 12 : 9; let m = null, mv = -1e9; for (const x of l) if (x !== 'x_forte') { const v = prova(b, i, x, n, 2, inizio) + b.caso() * 2; if (v > mv) { mv = v; m = x; } }
     if (l.includes('x_forte') && (!m || prova(b, i, 'x_forte', n, 2, inizio) - mv >= serve(b, e, m))) m = 'x_forte'; decidi(b, e, m);
@@ -143,7 +145,7 @@ function decidi(b, e, k) { if (e.int === k || chiusa(e, k)) return; e.int = k; e
 export function ripensa(b) {
   if (b.fine || b.f.ripensato >= (zona(b) ? 2 : 1)) return; const inizio = { hp: b.P.hp }; let m = null;
   for (const e of b.foes) {
-    if (e.hp <= 0 || e.st.congelato || e.st.stordito || e.m.cambiato === b.turno || !libere(b, e).includes(e.int)) continue; const l = possibili(b, e).filter(k => k !== e.int && NEMICI[e.id].mosse[k].t !== 'car'), i = b.foes.indexOf(e); if (!l.length) continue;
+    if (e.hp <= 0 || e.st.congelato || e.st.stordito || b.scopo && intento(b, e) || e.m.cambiato === b.turno || !libere(b, e).includes(e.int)) continue; const l = possibili(b, e).filter(k => k !== e.int && NEMICI[e.id].mosse[k].t !== 'car'), i = b.foes.indexOf(e); if (!l.length) continue;
     const ora = prova(b, i, null, 8, 1, inizio); for (const k of l) { const v = prova(b, i, k, 8, 1, inizio) - ora; if (v > (k === 'x_forte' ? Math.max(4, serve(b, e, e.int)) : 6) && (!m || v > m.v)) m = { e, k, v }; }
   }
   if (!m || b.caso() > 0.8) return; b.f.ripensato = (b.f.ripensato || 0) + 1; m.e.m.cambiato = b.turno; m.e.int = m.k; m.e.m.ult = m.k; NEMICI[m.e.id].scelta?.(b, m.e); b.evento({ t: 'intento', i: b.foes.indexOf(m.e), k: m.k, s: m.k === 'x_forte' ? 'Adesso!' : 'Ci ripensa', fx: m.k === 'x_forte' ? 'letto' : 'ripensa' });
