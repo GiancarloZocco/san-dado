@@ -117,6 +117,7 @@ export class Scontro {
     const e = this.foes[i];
     if (!e || e.hp <= 0 || this.fine) return 0;
     const dir = DIRETTI[o.f] === 1, d0 = NEMICI[e.id];
+    if (this.g?.pugno && o.f !== 'stato') n = Math.round(n * 1.5);
     if (o.f !== 'stato' && e.st.schiva > 0 && !o.sicuro) {
       e.st.schiva--; this.evento({ t: 'manca', i }); return 0;
     }
@@ -291,6 +292,7 @@ export class Scontro {
     if (e.st.debole > 0) d *= 0.7; if (e.st.ombra > 0 || e.m.tastoni) d *= inOmbra(this);
     d += this.st.crepa || 0;
     d = this.modifica('subisco', d, e);
+    if (this.g?.riparo) d /= 2;
     return Math.max(0, Math.floor(d));
   }
 
@@ -388,7 +390,7 @@ export class Scontro {
     this.g.portata = primo ? 0 : this.guardia;
     this.st.tieni = 0; this.st.contrattacco = 0; this.st.specchio = 0;
     this.f = { colpi: 0, azioni: 0, su: {}, dadi: [] };
-    let x = this.modifica('fiato', 3);
+    let x = this.modifica('fiato', 3) + (this.g?.lungo || 0);
     if (this.g.fiatoExtra) { x += this.g.fiatoExtra; this.g.fiatoExtra = 0; }
     if (this.st.appiccico) { x -= this.st.appiccico; this.st.appiccico = 0; }
     this.fiato = Math.max(1, x);

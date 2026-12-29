@@ -1,21 +1,9 @@
 // Il telefono al tavolo: tiro di Destrezza per la cornetta, chi vince decide chi risponde, e ognuno legge solo quello che ha sentito.
 import { esc } from './testi.js';
 import { uno, caso } from './caso.js';
+import { CHIAMATE_T } from './telefonate_testi.js';
 import { CHI, STAT } from './ospdati.js';
 
-// testi provvisori: nessuno deve tradire il sabotatore, valgono per tutti
-const CHIAMATE_T = [
-  ['Lo tenga per sé. Stasera lei mi serve sveglio, gli altri no.', 'Va bene, resta tra noi', 'Lo dico agli altri'],
-  ['Uno dei suoi amici ha già firmato. Vuole sapere quando?', 'Mi dica quando', 'Non mi interessa'],
-  ['Ho tenuto da parte una cosa per lei. Solo per lei.', 'La prendo', 'Se la tenga'],
-  ['Si è accorto che camminano sempre un passo dietro di lei?', 'Sì, me ne sono accorto', 'Camminiamo insieme'],
-  ['Al prossimo bivio faccia finta di niente e vada a sinistra.', 'D\'accordo', 'Vado dove mi pare'],
-  ['Lei è il più ragionevole. Glielo ha mai detto nessuno?', 'No, mai', 'Me lo dicono tutti'],
-  ['Se le chiedono cosa ho detto, risponda: niente di che.', 'Niente di che', 'Racconto tutto'],
-  ['Il letto sette è libero. Lo vuole lei o lo diamo a un amico?', 'Lo diamo a un amico', 'Non lo vuole nessuno'],
-  ['Ho bisogno di un sì. Uno piccolo. Non se ne accorge nessuno.', 'Sì', 'Riattacco'],
-  ['Qualcuno di voi mente. Vuole essere lei a non farlo per primo?', 'Ci penso io', 'Qui nessuno mente']
-];
 const PREMI = ['monete', 'vita', 'gettone'];
 
 export function telefonata(A) {
@@ -66,7 +54,7 @@ export function telefonata(A) {
       return `Il Primario ha detto: <b>«${esc(c[0])}»</b><br>E la risposta: <b>«${esc(vero ? c[1] : c[2])}»</b>`;
     };
     await tutti(l, i => i === k
-      ? `<h2 class="centro">Hai riattaccato</h2><p class="centro" style="font-size:18px">Hai preso ${vinto.join(' e ')}${si ? '. E la pazzia sale di uno' : ''}.</p><p class="centro">Agli altri racconta quello che vuoi.</p>`
+      ? `<h2 class="centro">Hai riattaccato</h2><p class="centro" style="font-size:18px">Hai preso ${vinto.join(' e ')}${si ? '. E la pazzia sale di uno' : ''}.</p><p class="centro">Agli altri racconta quello che vuoi. Per esempio: «${esc(c[3])}»</p>`
       : `<h2 class="centro">Hai origliato</h2><p class="centro">${STAT[CHI[eroe(i).chi].sua]}: ${dado(orecchi.get(i))}</p><p class="centro" style="font-size:19px">${udito(orecchi.get(i))}</p>`);
     if (!O()) return; A.alto(); A.facce();
     if (si) await sale(k, 1, true);

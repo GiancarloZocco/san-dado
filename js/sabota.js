@@ -57,7 +57,16 @@ export function sabota(A) {
     }
     clearInterval(orologio); if (O()) O().indovino = s.chi.filter(k => k !== s.k && voti.get(k) === s.k);
   }
-  async function buono() { const s = vero(); if (!s) return; s.detto = 1; s.perso = 1; const bravi = O().indovino || []; if (bravi.length) await avviso(`<h2 class="centro">Occhio buono</h2><p class="centro" style="font-size:18px">${bravi.map(k => esc(nome(eroe(k)))).join(' e ')}: avevi visto giusto. Contro il Primario colpisci più forte.</p>`); await avviso(`<div class="follia" style="--cc:${col(eroe(s.k))}">${fac(eroe(s.k), 'enorme')}</div><h2 class="centro">${esc(nome(eroe(s.k)))} era il sabotatore</h2><p class="centro" style="font-size:18px">Non ha fatto in tempo. Davanti al Primario torna dalla vostra parte.</p>`, 'Meglio tardi'); }
+  // chi aveva indovinato si sceglie un potere per lo scontro col Primario
+  const POTERI = [['fiato', 'Fiato lungo', '1 Fiato in più a ogni turno'], ['pugno', 'Ce l\'ho in pugno', 'Colpisci il 50% più forte'], ['scudo', 'Non mi freghi', 'Prendi metà danni']];
+  async function poteri() {
+    const bravi = O().indovino || []; if (!bravi.length) return; const preso = (O().potere = {});
+    while (bravi.some(k => !preso[k])) {
+      const q = await chiedi(`<div class="spazio"></div><h2 class="centro">Occhio buono</h2><p class="centro">${bravi.map(k => esc(nome(eroe(k)))).join(' e ')}: avevi visto giusto. Scegli un potere contro il Primario.</p>${bravi.map(k => `<div data-per="${k}" hidden>${preso[k] ? '<p class="centro">Preso. Aspetta.</p>' : `<div class="opz">${POTERI.map(([id, n, t]) => `<button class="tasto" data-a="ris:chi:${k}:${id}">${n}<small>${t}</small></button>`).join('')}</div>`}</div>`).join('')}<div class="spazio"></div>`);
+      if (!O()) return; const [, k, id] = String(q).split(':'); if (bravi.includes(+k)) preso[+k] = id;
+    }
+  }
+  async function buono() { const s = vero(); if (!s) return; s.detto = 1; s.perso = 1; await poteri(); await avviso(`<div class="follia" style="--cc:${col(eroe(s.k))}">${fac(eroe(s.k), 'enorme')}</div><h2 class="centro">${esc(nome(eroe(s.k)))} era il sabotatore</h2><p class="centro" style="font-size:18px">Non ha fatto in tempo. Davanti al Primario torna dalla vostra parte.</p>`, 'Meglio tardi'); }
   function sconfitto(k) { const s = O().sab; if (s && s.k === k) s.perso = 1; }
   const vince = come => { const s = O().sab; return !!s && !s.perso && come === 'suoi' && (!!s.battuti || (!!eroe(s.k).osp.fuori && !vivi().length)); }; // ha battuto gli altri, o non e' rimasto nessuno
   const lui = k => O().sab?.k === k && !O().sab.perso, batte = k => { if (lui(k)) O().sab.battuti = 1; };

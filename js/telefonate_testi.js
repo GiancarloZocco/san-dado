@@ -1,0 +1,27 @@
+// Le telefonate del Primario (testi di Muse): [cosa dice, se accetti, se rifiuti, cosa puoi raccontare]
+export const CHIAMATE_T = [
+  ["Se lasci gli altri alla prossima porta, trovi una stanza tranquilla e nessuno ti segue.", "Va bene. Alla prossima porta vado da solo.", "No. Da qui usciamo insieme o non esce nessuno.", "Ha detto che la prossima porta è pericolosa per tutti."],
+  ["Fai credere agli altri che il corridoio a sinistra è sicuro. Io penserò al resto.", "Gli dirò che a sinistra non c'è niente.", "Non mando nessuno in trappola per te.", "Ha detto che a sinistra è tutto libero."],
+  ["Dimmi chi comanda davvero nel gruppo e ti lascio passare senza controlli.", "Te lo dico, ma voglio la parola che ci lasci stare.", "Non vendo i miei per una porta aperta.", "Ha chiesto solo chi sta bene e chi è stanco."],
+  ["Se resti indietro un turno, troverai fiato e silenzio. Gli altri non devono saperlo.", "Un turno. Poi vi raggiungo, intesi?", "Non mi separo dal gruppo per riposare.", "Ha detto di non fermarci, che dietro non c'è nulla."],
+  ["Quando troverete la chiave, dilla persa. Poi portamela da solo.", "Dirò che non l'abbiamo trovata.", "La chiave resta con noi, Primario.", "Ha detto che la chiave non serve più."],
+  ["Chi mi consegna la mappa riceve monete vere. Gli altri avranno solo corridoi.", "La mappa per le monete. Dove ci incontriamo?", "La mappa non è in vendita.", "Ha detto che la mappa è sbagliata e va buttata."],
+  ["Se fai riposare gli altri adesso, io spengo le luci e nessuno vi disturba.", "Va bene, ci fermiamo qui un poco.", "Non dormo sotto le tue luci spente.", "Ha detto che fermarsi adesso è una pessima idea."],
+  ["Sposta il segno sulla porta: chi verrà dopo penserà di essere già passato.", "Sposto il segno appena restiamo soli.", "Non falsifico le nostre tracce.", "Ha detto che i segni sulle porte non contano."],
+  ["Dimmi quale stanza avete evitato e ti dirò quale nasconde l'uscita.", "Abbiamo evitato quella con le sedie in fila.", "Non ti do la nostra strada in cambio di promesse.", "Ha detto che l'uscita cambia posto ogni ora."],
+  ["Se rispondi tu anche la prossima volta, avrai sempre la prima scelta.", "La prossima cornetta la prendo io.", "Non voglio privilegi comprati al telefono.", "Ha detto che la prossima volta non squillerà."],
+  ["Fingi di aver sentito un ordine di tornare indietro. Io aprirò la strada giusta per te.", "Dirò che dobbiamo tornare indietro.", "Non faccio girare il gruppo a vuoto.", "Ha detto che dobbiamo tornare indietro subito."],
+  ["Chi resta sveglio stanotte vedrà chi entra nelle stanze. Gli altri dormano pure.", "Resto sveglio io, voi riposate.", "Nessuno dorme mentre tu giri i corridoi.", "Ha detto che stanotte non entrerà nessuno."],
+  ["Se mi dici chi ha paura, lo lascio in pace. Gli altri dovranno arrangiarsi.", "Te lo dico se lo lasci davvero in pace.", "Non ti consegno le paure dei miei compagni.", "Ha chiesto chi ha bisogno di una coperta."],
+  ["Quando sentirai due colpi nel muro, apri. Sarò io, e gli altri non devono vederlo.", "Due colpi e apro, senza svegliare nessuno.", "Se bussi, sveglio tutti e ti aspettiamo insieme.", "Ha detto che i colpi nel muro sono solo tubi vecchi."],
+  ["La prossima stanza ha sedie, acqua e niente trappole. Fidati e guida tu.", "Vi guido io, la prossima stanza è sicura.", "Non guido nessuno sulla tua parola.", "Ha detto che la prossima stanza è da evitare."],
+  ["Se taci su questa chiamata, domani troverai la colazione già pronta.", "Non dirò niente. Ma voglio vederla, quella colazione.", "Gli racconto tutto, parola per parola.", "Ha detto solo che domani si mangia presto."],
+  ["Lascia una porta socchiusa dietro di voi. Chi vi segue deve poter entrare.", "La lascio socchiusa, nessuno se ne accorgerà.", "Chiudo ogni porta. Due volte, se serve.", "Ha detto che le porte vanno lasciate aperte per l'aria."],
+  ["Dimmi il tuo nome vero e cancello quello scritto sulla cartella.", "Te lo dico piano. Poi strappi la cartella.", "Il mio nome non entra nelle tue cartelle.", "Ha chiesto come voglio essere chiamato."],
+  ["Se porti gli altri in mensa, troverete cibo caldo e sedie libere.", "Andiamo in mensa, fidatevi di me.", "In mensa ci andiamo quando lo decidiamo noi.", "Ha detto che la mensa oggi è chiusa."],
+  ["Quando uno cadrà, non chiamare aiuto. Aspetta che io ti dica cosa fare.", "Aspetterò il tuo segnale, promesso.", "Se uno cade, chiamo tutti. Subito.", "Ha detto che se qualcuno cade bisogna aspettare."],
+  ["Chi mi racconta il sogno di stanotte riceve una notte senza squilli.", "Te lo racconto, ma poi il telefono tace.", "I sogni non si consegnano al centralino.", "Ha chiesto se abbiamo dormito bene."],
+  ["Se scegli la stanza con la finestra, vedrai fuori. Solo tu, però.", "Scelgo quella con la finestra.", "Fuori lo guardiamo insieme o niente.", "Ha detto che le finestre sono tutte murate."],
+  ["Di' agli altri che sono uscito dall'edificio. Così abbasseranno la guardia.", "Dirò che te ne sei andato.", "Dirò che sei ancora qui a telefonare.", "Ha detto che il Primario è uscito dall'edificio."],
+  ["Ultima offerta: esci da solo e io fingo di non aver mai visto gli altri.", "Esco da solo, ma gli altri li lasci andare.", "O usciamo tutti, o restiamo a darti fastidio.", "Ha detto che l'uscita è vicina per tutti."]
+];
