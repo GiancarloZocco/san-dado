@@ -56,7 +56,7 @@ export function tavolo(T) {
   // ================= LE COSE DI UNO SOLO =================
   // data-per="0 2": lo vede solo il telefono di quei personaggi. data-tranne: solo gli altri. Ogni telefono lo decide per se'.
   const mioK = k => ruolo === 'oste' ? diChi(+k) === 'io' : ruolo === 'ospite' ? oste()?.presence.eroi?.[+k] === chi : true, tocca1 = s => s.split(' ').some(mioK);
-  function segreti() { for (const p of [el.foglio, el.sopra, el.mini]) for (const n of p.querySelectorAll('[data-per],[data-tranne]')) { const via = n.dataset.per != null ? !tocca1(n.dataset.per) : !ruolo || tocca1(n.dataset.tranne); if (n.hidden !== via) n.hidden = via; } if (ruolo === 'oste' && S.O) velate(S.O.m, S.O.finte, S.O.eroi.some((P, k) => P.osp.paz >= 2 && diChi(k) === 'io')); }
+  function segreti() { for (const p of [el.foglio, el.sopra, el.mini, el.squadra]) for (const n of p.querySelectorAll('[data-per],[data-tranne]')) { const via = n.dataset.per != null ? !tocca1(n.dataset.per) : !ruolo || tocca1(n.dataset.tranne); if (n.hidden !== via) n.hidden = via; } if (ruolo === 'oste' && S.O) velate(S.O.m, S.O.finte, S.O.eroi.some((P, k) => P.osp.paz >= 2 && diChi(k) === 'io')); }
   function velate(m, finte, vede) { const v = vede || !seduti().length && ruolo !== 'ospite' ? null : new Set((finte || []).map(([x, y]) => y * m.w + x)); Object.defineProperty(m, 'velate', { value: v, enumerable: false, configurable: true, writable: true }); } // le crepe inventate: per gli altri sono muri come tutti
   function sussurra(k, f, d, fa, s = 'sussurro') { // un suono (e un velo) per uno solo
     if (ruolo !== 'oste') return fa(); if (diChi(k) !== 'io') return logga('sus', diChi(k), s, f, d); const o = orecchio.f; orecchio.f = null; try { fa(); } finally { orecchio.f = o; } sentito.velo = vista.velo;
@@ -176,7 +176,7 @@ export function tavolo(T) {
   function metti(p, x) {
     if (!specchio) { delete ho[p]; return; }
     if (p === 'mappa') { mondi.m = { ...x, c: Array.from(x.c, Number) }; M = null; } else if (p === 'cose') { mondi.c = x; M = null; }
-    else { const [n, nf] = x; if (!Array.isArray(n)) return; vesti(el[p], n); if (p === 'foglio' || p === 'sopra' || p === 'mini') segreti(); if (p === 'foglio' && nf !== mondi.nf) { mondi.nf = nf; el.foglio.scrollTop = 0; } ritratti = ritratti.filter(r => r.c.isConnected); }
+    else { const [n, nf] = x; if (!Array.isArray(n)) return; vesti(el[p], n); if (p === 'foglio' || p === 'sopra' || p === 'mini' || p === 'squadra') segreti(); if (p === 'foglio' && nf !== mondi.nf) { mondi.nf = nf; el.foglio.scrollTop = 0; } ritratti = ritratti.filter(r => r.c.isConnected); }
   }
   function verifica() { // manca qualcosa? si richiede
     const o = oste(); if (!o || !specchio) return; const ora = performance.now(), v = o.presence.ver || {}, l = []; for (const p in v) if (ho[p] !== v[p] && !(arrivi[p] && ora - arrivi[p].t < 900)) { mancaDa[p] ||= ora; if (ora - mancaDa[p] > (ho[p] ? 1000 : 250)) { l.push(p); mancaDa[p] = ora; } } else delete mancaDa[p];

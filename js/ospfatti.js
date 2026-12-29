@@ -434,6 +434,7 @@ export const SEGRETI = {
 };
 // Come puo' andare a finire
 export const FINALI = {
+  sabotatore: { n: 'Il sabotatore', t: 'Uno di voi lavorava per lui fin dall\'ingresso. Gli altri hanno un letto col nome già scritto. Lui ha la chiave del reparto.', come: 'Siate il sabotatore, arrivate a pazzia 5 e battete gli altri.' },
   dimessi: { n: 'Dimessi', t: 'Il Primario guarda il suo dado: ha fatto uno. Si toglie il camice, lo piega, e per la prima volta dal 1978 timbra l\'uscita.', come: 'Battete il Primario.', buono: 1 },
   chiuso: { n: 'Chiuso per sempre', t: 'Firma. Una firma lunga, con tutti i nomi. Poi spegnete le luci insieme, reparto per reparto, e nessuno resta dentro.', come: 'Nell\'archivio c\'è una lettera che nessuno gli ha mai letto.', buono: 1 },
   insieme: { n: 'In quattro', t: 'Esce con voi. Sul portone si ferma, si gira, dice «arrivo» a nessuno. Poi chiede dov\'è il mare.', come: 'Scoprite perché è rimasto.', buono: 1 },
