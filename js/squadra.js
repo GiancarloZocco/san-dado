@@ -33,7 +33,7 @@ export class ScontroS extends Scontro {
     return super.colpisci(i, n, o);
   }
   stato(i, k, n, c) { if (this.f?.d20 === 1 && this.f.att && !this.inEco) return; super.stato(i, k, n, c); }
-  muore(i, o) { super.muore(i, o); if (this.fine === 'vinto') this.L?.vinta(this); }
+  muore(i, o) { const x = this.foes[i]; if (x?.rialzo && !x.morto) { x.rialzo = 0; x.hp = Math.round(x.max * 0.3); return; } super.muore(i, o); if (this.fine === 'vinto') this.L?.vinta(this); }
   subisci(n, e, o = {}) {
     if (this.fine) return 0; const d = e && o.t ? e.m.d20 || 0 : 0; // solo le mosse vere dei nemici tirano il dado
     if (d === 1) { if (!e.m.fal) { e.m.fal = 1; this.evento({ t: 'nemico1', i: this.foes.indexOf(e) }); } return 0; }
@@ -80,6 +80,8 @@ export class Lotta {
     }
     if (this.vinto) return; for (const e of this.foes) if (e.hp > 0) { if (e.st.debole > 0) e.st.debole--; if (e.st.bagnato > 0) e.st.bagnato--; }
     for (const b of this.vivi()) { if (b.st.brucia > 0) { const n = b.st.brucia; b.st.brucia = Math.floor(n / 2); b.malanno('brucia', n); } if (b.st.muffa > 0 && !b.fine) { const n = b.st.muffa; b.st.muffa--; b.malanno('muffa', n); } if (b.st.crepa > 0) b.st.crepa--; if (b.st.buio > 0) b.st.buio--; }
-    l = this.vivi(); if (!l.length) return; this.turno++; for (const e of this.foes) if (e.hp > 0) l[0].pianifica(e); for (const b of l) b.nuovoTurno();
+    l = this.vivi(); if (!l.length) return; this.turno++; for (const e of this.foes) if (e.hp > 0) l[0].pianifica(e);
+    if (this.foes.some(e => e.squillo && e.hp > 0)) { const b = l[Math.floor(caso(l[0].P.R) * l.length)]; b.st.appiccico = (b.st.appiccico || 0) + 1; }
+    for (const b of l) b.nuovoTurno();
   }
 }

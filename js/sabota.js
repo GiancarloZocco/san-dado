@@ -2,6 +2,7 @@
 // Vince da solo se arriva a pazzia 5 e batte gli altri. Se davanti al Primario non c'è arrivato, torna dalla vostra parte.
 import { MISSIONI } from './ospfatti.js';
 import { esc } from './testi.js';
+import { POTERI, EFFETTI } from './poteri.js';
 import { uno } from './caso.js';
 
 // missioni più lunghe: di base una volta e mezza, tranne quelle che diventerebbero impossibili
@@ -57,15 +58,17 @@ export function sabota(A) {
     }
     clearInterval(orologio); if (O()) O().indovino = s.chi.filter(k => k !== s.k && voti.get(k) === s.k);
   }
-  // chi aveva indovinato si sceglie un potere per lo scontro col Primario
-  const POTERI = [['fiato', 'Fiato lungo', '1 Fiato in più a ogni turno'], ['pugno', 'Ce l\'ho in pugno', 'Colpisci il 50% più forte'], ['scudo', 'Non mi freghi', 'Prendi metà danni']];
-  async function poteri() {
-    const bravi = O().indovino || []; if (!bravi.length) return; const preso = (O().potere = {});
-    while (bravi.some(k => !preso[k])) {
-      const q = await chiedi(`<div class="spazio"></div><h2 class="centro">Occhio buono</h2><p class="centro">${bravi.map(k => esc(nome(eroe(k)))).join(' e ')}: avevi visto giusto. Scegli un potere contro il Primario.</p>${bravi.map(k => `<div data-per="${k}" hidden>${preso[k] ? '<p class="centro">Preso. Aspetta.</p>' : `<div class="opz">${POTERI.map(([id, n, t]) => `<button class="tasto" data-a="ris:chi:${k}:${id}">${n}<small>${t}</small></button>`).join('')}</div>`}</div>`).join('')}<div class="spazio"></div>`);
-      if (!O()) return; const [, k, id] = String(q).split(':'); if (bravi.includes(+k)) preso[+k] = id;
+  // ognuno si sceglie sul suo telefono uno dei suoi tre poteri
+  async function scelta(ks, titolo, testo, lui) {
+    const preso = {}, lista = k => POTERI[k === lui ? 'sabotatore' : eroe(k).chi] || POTERI.garzone;
+    while (ks.some(k => !preso[k])) {
+      const q = await chiedi(`<div class="spazio"></div><h2 class="centro">${titolo}</h2><p class="centro">${testo}</p>${ks.map(k => `<div data-per="${k}" hidden>${preso[k] ? '<p class="centro">Preso. Aspetta.</p>' : `<div class="opz">${lista(k).map(([id, n]) => `<button class="tasto" data-a="ris:chi:${k}:${id}">${n}<small>${EFFETTI[id]}</small></button>`).join('')}</div>`}</div>`).join('')}<div class="spazio"></div>`);
+      if (!O()) break; const [, k, id] = String(q).split(':'); if (ks.includes(+k)) preso[+k] = id;
     }
+    return preso;
   }
+  async function poteri() { const b = O().indovino || []; if (b.length) O().potere = await scelta(b, 'Occhio buono', `${b.map(k => esc(nome(eroe(k)))).join(' e ')}: avevi visto giusto. Scegli un potere contro il Primario.`); }
+  async function duello(g, chi) { suono.fx('boss'); g.pot = await scelta([...chi, g.matto], 'Scegliete le armi', `${esc(nome(eroe(g.matto)))} sta dall'altra parte. Un potere a testa.`, g.matto); }
   async function buono() { const s = vero(); if (!s) return; s.detto = 1; s.perso = 1; await poteri(); await avviso(`<div class="follia" style="--cc:${col(eroe(s.k))}">${fac(eroe(s.k), 'enorme')}</div><h2 class="centro">${esc(nome(eroe(s.k)))} era il sabotatore</h2><p class="centro" style="font-size:18px">Non ha fatto in tempo. Davanti al Primario torna dalla vostra parte.</p>`, 'Meglio tardi'); }
   function sconfitto(k) { const s = O().sab; if (s && s.k === k) s.perso = 1; }
   const vince = come => { const s = O().sab; return !!s && !s.perso && come === 'suoi' && (!!s.battuti || (!!eroe(s.k).osp.fuori && !vivi().length)); }; // ha battuto gli altri, o non e' rimasto nessuno
@@ -75,5 +78,5 @@ export function sabota(A) {
     const q = !tav() ? 'giro' : await chiedi(`<div data-di="${k}"><div data-per="${k}" hidden><h2 class="centro">Tocca a te</h2><div class="opz">${l.map(b => `<button class="tasto" data-a="ris:legg:${b.k}">${esc(e.sab)}: ${esc(nome(eroe(b.k)))}<small>${b.dannoDi(e, 11)} danni. Ha ${b.P.hp} vita</small></button>`).join('')}<button class="tasto" data-a="ris:giro">A tutti quanti<small>${l[0].dannoDi(e, 6)} danni a testa</small></button><button class="tasto piano" data-a="ris:ride">Ride da solo<small>Si para</small></button></div></div><div data-tranne="${k}"><p class="centro">${esc(nome(eroe(k)))} sta scegliendo la mossa.</p></div></div>`);
     const [m, j] = String(q).split(':'); e.int = m === 'legg' || m === 'ride' ? m : 'giro'; if (m === 'legg') e.ber = +j;
   }
-  return { vota, mossa, scegli, carte, turno, tieni, svela, buono, sconfitto, vince, lui, batte };
+  return { duello, vota, mossa, scegli, carte, turno, tieni, svela, buono, sconfitto, vince, lui, batte };
 }
