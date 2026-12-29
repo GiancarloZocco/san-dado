@@ -163,7 +163,7 @@ export function eventi(A) {
   };
   const scegli3 = (fig, n, sotto, frase, mezzo, v) => chiedi(`<div class="spazio"></div>${testa(fig, n, sotto)}<p style="font-size:18px" class="battuta">${esc(frase)}</p>${mezzo}<div class="opz">${v.map(x => `<button class="tasto ${x.piano ? '' : 'forte'}" data-a="ris:${x.a}">${esc(x.t)}<small>${esc(x.s)}</small></button>`).join('')}</div><div class="spazio"></div>`);
   async function davanti(g) { // restituisce i cambiamenti per lo scontro, oppure null se e' finita qui
-    await A.SAB.buono();
+    await A.SAB.vota(); await A.SAB.buono();
     const o = O(), matti = con().filter(k => eroe(k).osp.paz >= 3), fig = ritratto('nemici', 'primario', 1.7), M = mod('primario'); suono.fx('boss');
     const D = o.nuovoP ? '«Benvenuti. Io sono qui dalla volta scorsa. Vi ricordate di me?»' : '«Eccovi. Siete in ritardo di quarantotto anni.»'; let prima = 0;
     for (;;) {

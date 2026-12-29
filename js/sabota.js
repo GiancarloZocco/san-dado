@@ -47,7 +47,17 @@ export function sabota(A) {
   T.azioni.sabtel = async () => { const s = vero(), t = O()?.tur; if (!s || !t || t.k !== s.k || t.tel !== 1 || S.occupato || S.stato !== 'esplora') return; t.tel = 0; t.nota = uno({ s: Math.random() * 1e9 | 0 }, ['«Bravo. Continui così.»', '«Non lo dica agli altri.»', '«La stavo aspettando.»']); await A.F.sale(s.k, 1, true); A.registra(); };
   // ---------- quando si scopre ----------
   async function svela(k) { const s = vero(); if (!s || s.k !== k) return; s.detto = 1; await avviso(`<div class="follia" style="--cc:${col(eroe(k))}">${fac(eroe(k), 'enorme')}</div><h2 class="centro">Era il sabotatore</h2><p class="centro" style="font-size:18px">${esc(nome(eroe(k)))} lavorava per il Primario dal primo passo. Se vi batte, ha vinto lui.</p>`, 'Traditore'); }
-  async function buono() { const s = vero(); if (!s) return; s.detto = 1; s.perso = 1; await avviso(`<div class="follia" style="--cc:${col(eroe(s.k))}">${fac(eroe(s.k), 'enorme')}</div><h2 class="centro">${esc(nome(eroe(s.k)))} era il sabotatore</h2><p class="centro" style="font-size:18px">Non ha fatto in tempo. Davanti al Primario torna dalla vostra parte.</p>`, 'Meglio tardi'); }
+  // voto alla cieca prima di sapere: chi indovina il sabotatore colpisce piu' forte davanti al Primario
+  async function vota() {
+    const s = vero(); if (!s) return; const voti = new Map(), t0 = Date.now(); suono.fx('boss');
+    const orologio = setInterval(() => { const t = Date.now() - t0; if ((t >= 30000 && voti.size >= s.chi.length) || t >= 90000) A.rispondi('fine'); }, 1000);
+    for (;;) {
+      const q = await chiedi(`<div class="spazio"></div><h2 class="centro">Chi di voi lavora per lui?</h2><p class="centro">Parlatene. Il voto si chiude dopo almeno 30 secondi, quando hanno votato tutti.</p><p class="centro">Hanno votato: ${voti.size} su ${s.chi.length}</p>${s.chi.map(k => `<div data-per="${k}" hidden><div class="opz">${s.chi.filter(j => j !== k).map(j => `<button class="tasto ${voti.get(k) === j ? 'forte' : ''}" data-a="ris:chi:${k}:${j}">${esc(nome(eroe(j)))}</button>`).join('')}</div></div>`).join('')}<div class="spazio"></div>`);
+      if (q === 'fine' || !O()) break; const [, k, j] = String(q).split(':'); if (s.chi.includes(+k) && s.chi.includes(+j)) voti.set(+k, +j);
+    }
+    clearInterval(orologio); if (O()) O().indovino = s.chi.filter(k => k !== s.k && voti.get(k) === s.k);
+  }
+  async function buono() { const s = vero(); if (!s) return; s.detto = 1; s.perso = 1; const bravi = O().indovino || []; if (bravi.length) await avviso(`<h2 class="centro">Occhio buono</h2><p class="centro" style="font-size:18px">${bravi.map(k => esc(nome(eroe(k)))).join(' e ')}: avevi visto giusto. Contro il Primario colpisci più forte.</p>`); await avviso(`<div class="follia" style="--cc:${col(eroe(s.k))}">${fac(eroe(s.k), 'enorme')}</div><h2 class="centro">${esc(nome(eroe(s.k)))} era il sabotatore</h2><p class="centro" style="font-size:18px">Non ha fatto in tempo. Davanti al Primario torna dalla vostra parte.</p>`, 'Meglio tardi'); }
   function sconfitto(k) { const s = O().sab; if (s && s.k === k) s.perso = 1; }
   const vince = come => { const s = O().sab; return !!s && !s.perso && come === 'suoi' && (!!s.battuti || (!!eroe(s.k).osp.fuori && !vivi().length)); }; // ha battuto gli altri, o non e' rimasto nessuno
   const lui = k => O().sab?.k === k && !O().sab.perso, batte = k => { if (lui(k)) O().sab.battuti = 1; };
@@ -56,5 +66,5 @@ export function sabota(A) {
     const q = !tav() ? 'giro' : await chiedi(`<div data-di="${k}"><div data-per="${k}" hidden><h2 class="centro">Tocca a te</h2><div class="opz">${l.map(b => `<button class="tasto" data-a="ris:legg:${b.k}">${esc(e.sab)}: ${esc(nome(eroe(b.k)))}<small>${b.dannoDi(e, 11)} danni. Ha ${b.P.hp} vita</small></button>`).join('')}<button class="tasto" data-a="ris:giro">A tutti quanti<small>${l[0].dannoDi(e, 6)} danni a testa</small></button><button class="tasto piano" data-a="ris:ride">Ride da solo<small>Si para</small></button></div></div><div data-tranne="${k}"><p class="centro">${esc(nome(eroe(k)))} sta scegliendo la mossa.</p></div></div>`);
     const [m, j] = String(q).split(':'); e.int = m === 'legg' || m === 'ride' ? m : 'giro'; if (m === 'legg') e.ber = +j;
   }
-  return { mossa, scegli, carte, turno, tieni, svela, buono, sconfitto, vince, lui, batte };
+  return { vota, mossa, scegli, carte, turno, tieni, svela, buono, sconfitto, vince, lui, batte };
 }

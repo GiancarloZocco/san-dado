@@ -21,7 +21,7 @@ const PREMI = ['monete', 'vita', 'gettone'];
 export function telefonata(A) {
   const { S, chiedi, eroe, nome, fac, vivi, suono, vibra, pezzoDado, d20, DADO } = A, O = () => A.O;
   const tira = (i, st) => { const v = eroe(i).osp.car[st] || 24, n = d20(), b = Math.max(0, Math.floor((v - 24) / 4)); return { i, n, b, tot: n + b }; };
-  const dado = r => `<span class="tdado">${pezzoDado(r.n === 20 ? DADO.oro : r.n === 1 ? DADO.rosso : DADO.oro, 'media gira')}</span> <b>${r.tot}</b> <small>(${r.n}${r.b ? ' + ' + r.b : ''})</small>`;
+  const dado = r => `<span class="tdado">${pezzoDado(r.n === 20 ? DADO.oro : r.n === 1 ? DADO.rosso : DADO.oro, 'media gira')}</span> <b>${r.tot}</b> <small>(${r.n}${r.b ? ' + ' + r.b : ''}${r.meno ? ' − ' + r.meno : ''})</small>`;
   const ferma = () => setTimeout(() => A.el.foglio.querySelectorAll('.tdado .gira').forEach(x => x.classList.remove('gira')), 900);
   const chiedo = html => { const p = chiedi(`<div class="spazio"></div>${html}<div class="spazio"></div>`); ferma(); return p; };
   const solo = (k, mio, altri) => `<div data-di="${k}"><div data-per="${k}" hidden>${mio}</div><div data-tranne="${k}">${altri}</div></div>`;
@@ -51,10 +51,12 @@ export function telefonata(A) {
     if (!O()) return; const j = +q;
     if (j !== w && l.includes(j)) { const si = await chiedo(solo(j, `<h2 class="centro">${esc(nome(eroe(w)))} ti passa la cornetta</h2><div class="opz"><button class="tasto forte" data-a="ris:si">Rispondo</button><button class="tasto" data-a="ris:no">No, rispondi tu</button></div>`, `<p class="centro">La cornetta va a ${esc(nome(eroe(j)))}…</p>`)); if (!O()) return; if (si === 'si') k = j; }
     const c = uno({ s: Math.random() * 1e9 | 0 }, CHIAMATE_T.filter(x => !(o.dette ||= []).includes(x[0])).length ? CHIAMATE_T.filter(x => !o.dette.includes(x[0])) : CHIAMATE_T); o.dette.push(c[0]);
-    const scelta = await chiedo(solo(k, `<p class="ora centro">Solo tu senti</p><p class="battuta centro" style="font-size:20px">«${esc(c[0])}»</p><div class="opz"><button class="tasto" data-a="ris:si">${esc(c[1])}<small>Premio doppio, pazzia +1</small></button><button class="tasto" data-a="ris:no">${esc(c[2])}<small>Premio semplice</small></button></div>`, `<h2 class="centro">${esc(nome(eroe(k)))} è al telefono</h2><p class="centro">Zitti, forse si sente qualcosa.</p>`));
+    // chi risponde puo' coprire la cornetta: gli altri lo vedono, e sentono peggio
+    let cop = null, scelta;
+    do { if (scelta === 'copri') cop = tira(k, CHI[eroe(k).chi].sua); scelta = await chiedo(solo(k, `<p class="ora centro">Solo tu senti</p><p class="battuta centro" style="font-size:20px">«${esc(c[0])}»</p><div class="opz"><button class="tasto" data-a="ris:si">${esc(c[1])}<small>Premio doppio, pazzia +1</small></button><button class="tasto" data-a="ris:no">${esc(c[2])}<small>Premio semplice</small></button>${cop ? '' : '<button class="tasto piano" data-a="ris:copri">Copri la cornetta<small>Gli altri sentono peggio, ma ti vedono farlo</small></button>'}</div>${cop ? `<p class="centro">Coperta: agli altri togli ${Math.ceil(cop.tot / 2)}.</p>` : ''}`, `<h2 class="centro">${esc(nome(eroe(k)))} è al telefono</h2><p class="centro">${cop ? 'Copre la cornetta con la mano…' : 'Zitti, forse si sente qualcosa.'}</p>`)); } while (scelta === 'copri' && O());
     if (!O()) return; const si = scelta === 'si'; o.risposto = k; o.ignorate = 0; if (eroe(k).osp.car) A.conta(k, 'telefono');
     const vinto = [premio(k)]; if (si) vinto.push(premio(k));
-    const altri = l.filter(i => i !== k), orecchi = new Map(altri.map(i => [i, tira(i, CHI[eroe(i).chi].sua)]));
+    const altri = l.filter(i => i !== k), orecchi = new Map(altri.map(i => { const r = tira(i, CHI[eroe(i).chi].sua); if (cop) { r.meno = Math.ceil(cop.tot / 2); r.tot = Math.max(0, r.tot - r.meno); } return [i, r]; }));
     const udito = r => {
       if (r.tot < 3) return 'Non senti niente.';
       if (r.tot < 7) return 'Un ronzio, e mezza sillaba. Niente di più.';
