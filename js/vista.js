@@ -121,7 +121,7 @@ export class Vista {
     return V;
   }
   muroDi(m, x, y, f) {
-    const z = AMB[this.zona]; if (m.c[y * m.w + x] === 2) return G.muri[z.crepa];
+    const z = AMB[this.zona]; if (m.c[y * m.w + x] === 2 && !m.velate?.has(y * m.w + x)) return G.muri[z.crepa]; // velate: le crepe che qui vede solo un altro
     const h = hash(x, y, f + 7), k = m.muriFissi?.[x + ',' + y + ',' + f]; if (k) return G.muri[k];
     return G.muri[z.muri[h < 0.62 ? 0 : h < 0.74 ? 3 : h < 0.87 ? 4 : 5]];
   }
