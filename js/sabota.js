@@ -7,6 +7,10 @@ import { uno } from './caso.js';
 // missioni più lunghe: di base una volta e mezza, tranne quelle che diventerebbero impossibili
 const DURE = { venti: 2, uno: 3, stanze: 45, borsa: 7, riposo: 4, paziente: 4, telefono: 4 };
 const NUM = { 2: 'due', 3: 'tre', 4: 'quattro', 5: 'cinque', 6: 'sei', 7: 'sette', 8: 'otto', 9: 'nove', 10: 'dieci', 12: 'dodici', 15: 'quindici', 16: 'sedici', 35: 'trentacinque', 45: 'quarantacinque' };
+// trasformato: [vita, danni] secondo quanti lo affrontano, circa 50 e 50 nelle partite simulate; nel primo reparto un quarto in più
+export const SABO = { 1: [1.05, 0.59], 2: [2.6, 0.85], 3: [4.1, 1.13] };
+// due cimeli veri, se lo affrontano in due o più: Pendolo storto e Contratto con la Feccia, visti dalla sua parte
+export function cimeli(L) { const e = L.foes[0], l = Object.values(L.bs); if (l.length < 2) return 0; for (const b of l) { b.st.debole = 1; b.st.crepa = 2; b.morso *= 1.4; } e.max = e.hp = Math.round(e.max * 0.75); return 1; }
 export const quota = m => m.q || MISSIONI[m.id].q;
 export function compito(m) { // il testo della missione, col numero giusto
   const M = MISSIONI[m.id], q = quota(m); if (q === M.q) return M.t;
@@ -45,6 +49,12 @@ export function sabota(A) {
   async function svela(k) { const s = vero(); if (!s || s.k !== k) return; s.detto = 1; await avviso(`<div class="follia" style="--cc:${col(eroe(k))}">${fac(eroe(k), 'enorme')}</div><h2 class="centro">Era il sabotatore</h2><p class="centro" style="font-size:18px">${esc(nome(eroe(k)))} lavorava per il Primario dal primo passo. Se vi batte, ha vinto lui.</p>`, 'Traditore'); }
   async function buono() { const s = vero(); if (!s) return; s.detto = 1; s.perso = 1; await avviso(`<div class="follia" style="--cc:${col(eroe(s.k))}">${fac(eroe(s.k), 'enorme')}</div><h2 class="centro">${esc(nome(eroe(s.k)))} era il sabotatore</h2><p class="centro" style="font-size:18px">Non ha fatto in tempo. Davanti al Primario torna dalla vostra parte.</p>`, 'Meglio tardi'); }
   function sconfitto(k) { const s = O().sab; if (s && s.k === k) s.perso = 1; }
-  const vince = come => { const s = O().sab; return !!s && !s.perso && eroe(s.k).osp.paz >= 5 && (come === 'suoi' || come === 'ricoverati'); };
-  return { scegli, carte, turno, tieni, svela, buono, sconfitto, vince };
+  const vince = come => { const s = O().sab; return !!s && !s.perso && come === 'suoi' && (!!s.battuti || (!!eroe(s.k).osp.fuori && !vivi().length)); }; // ha battuto gli altri, o non e' rimasto nessuno
+  const lui = k => O().sab?.k === k && !O().sab.perso, batte = k => { if (lui(k)) O().sab.battuti = 1; };
+  async function mossa(L) { // il trasformato sceglie dal suo telefono, quando tocca ai nemici
+    const e = L.foes.find(f => f.sab && f.hp > 0), l = L.vivi(); if (!e || !l.length || e.dorme > 0 || e.st.congelato || e.st.stordito) return; const k = O().sab.k;
+    const q = !tav() ? 'giro' : await chiedi(`<div data-di="${k}"><div data-per="${k}" hidden><h2 class="centro">Tocca a te</h2><div class="opz">${l.map(b => `<button class="tasto" data-a="ris:legg:${b.k}">${esc(e.sab)}: ${esc(nome(eroe(b.k)))}<small>${b.dannoDi(e, 11)} danni. Ha ${b.P.hp} vita</small></button>`).join('')}<button class="tasto" data-a="ris:giro">A tutti quanti<small>${l[0].dannoDi(e, 6)} danni a testa</small></button><button class="tasto piano" data-a="ris:ride">Ride da solo<small>Si para</small></button></div></div><div data-tranne="${k}"><p class="centro">${esc(nome(eroe(k)))} sta scegliendo la mossa.</p></div></div>`);
+    const [m, j] = String(q).split(':'); e.int = m === 'legg' || m === 'ride' ? m : 'giro'; if (m === 'legg') e.ber = +j;
+  }
+  return { mossa, scegli, carte, turno, tieni, svela, buono, sconfitto, vince, lui, batte };
 }
