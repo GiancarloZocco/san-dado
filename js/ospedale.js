@@ -20,6 +20,7 @@ import { STAT, CHI, RAR, percento, TRAPPOLE, MEGA, PORTE, CHIAVI, CASO, NOMI, VU
 import { FATTI, FINALI, SCELTE, TALENTI, ATTREZZI, MISSIONI, FUOCO, MALEDETTI, UNO, VENTI } from './ospfatti.js';
 import { follia } from './follia.js';
 import { eventi } from './ospeventi.js';
+import { telefonata } from './telefonata.js';
 import { sabota, quota, compito, SABO, cimeli } from './sabota.js';
 
 const K = 'feccia.osp.1', AZ = ['colpo', 'tecnica', 'mano', 'incanto'], PI2 = Math.PI / 2;
@@ -672,7 +673,7 @@ export function ospedale(T) {
     async ribalta() { S.fretta = false; suono.fx('boss'); scossa(600); await avviso(`${testa(ritratto('nemici', 'primario', 1.5), 'Gira il tavolo', '«Da adesso si gioca con le mie regole.»')}<p style="font-size:18px">I dadi valgono al contrario: l'1 è un critico, il 20 è un fallimento.</p>`, 'Bara'); },
   });
   const A = { S, el, vista, suono, vibra, attendi, chiedi, avviso, diUno, testa, icona, prova, eroe, nome, fac, col, vivi, con, ferisci, cura, dici, cartello, scossa, ritratto, T, facce, dai: q => dai(q), trappole: () => trappole(), segnaBoss: r => segnaBoss(r), inAtrio: () => inAtrio(), via1: () => via1(), ferisciTutti: n => { for (const i of con()) ferisci(i, n); }, conta: (k, t, n) => conta(k, t, n), lancia: (q, n, f) => lancia(q, n, f), illumina: s => illumina(s), alto: () => alto(), pannello: () => pannello(), mini: () => mini(), piazza, attiva, registra, combatti, imboscata, prossimoPremio, dopoCosa, esperienza, finale, figura: P => CHI[P.chi].fig, get O() { return O; } };
-  const F = follia(A), E = eventi(A), SAB = sabota(A); A.F = F; A.E = E; A.SAB = SAB;
+  const F = follia(A), E = eventi(A), SAB = sabota(A); A.F = F; A.E = E; A.SAB = SAB; Object.assign(A, { pezzoDado, d20: () => 1 + Math.floor(Math.random() * 20), DADO }); A.TEL = telefonata(A);
   // tenere premuta la freccia in avanti: si continua a camminare finche' non succede qualcosa
   let tengo = 0; el.sotto.addEventListener('pointerdown', e => { if (!S.O || !e.target.closest('[data-tieni]')) return; const io = ++tengo; setTimeout(async () => { while (tengo === io && S.O && S.stato === 'esplora' && el.foglio.hidden) { if (S.occupato || S.mov) { await new Promise(r => setTimeout(r, 16)); continue; } if (!(await passo(1, true))) break; } }, 260); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) addEventListener(n, () => { tengo++; });
 
