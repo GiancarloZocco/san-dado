@@ -117,6 +117,7 @@ export class Scontro {
     const e = this.foes[i];
     if (!e || e.hp <= 0 || this.fine) return 0;
     const dir = DIRETTI[o.f] === 1, d0 = NEMICI[e.id];
+    if (o.f !== 'stato') { if (this.g?.tradimento) n = Math.round(n * 0.5); if (e.asceso) n = Math.round(n * 1.5); }
     if ((this.g?.pugno || this.g?.slancio) && o.f !== 'stato') n = Math.round(n * (this.g.pugno ? 1.5 : 1) * (1 + 0.3 * (this.g.slancio || 0)));
     if (o.f !== 'stato' && e.st.schiva > 0 && !o.sicuro) {
       e.st.schiva--; this.evento({ t: 'manca', i }); return 0;

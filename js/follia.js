@@ -81,7 +81,9 @@ export function follia(A) { // A: gli attrezzi dell'ospedale
   function fatto() { S.occupato = false; A.alto(); A.pannello(); A.mini(); A.registra(); return A.prossimoPremio(); }
 
   // ---------- la pazzia che sale, un livello alla volta, spiegata bene ----------
-  async function sale(k, n, segreto) { // segreto: il sabotatore che risponde di nascosto, gli altri non devono accorgersi di niente
+  async function sale(k, n, segreto) {
+    if (O().sab?.tradito && O().sab.k === k) return; // ha gia' scelto da che parte stare
+ // segreto: il sabotatore che risponde di nascosto, gli altri non devono accorgersi di niente
     const P = eroe(k); if (!P || !n) return; const da = P.osp.paz; P.osp.paz = Math.max(0, Math.min(5, da + n)); A.facce(); A.registra(); if (n < 0) return; const l = P.osp.paz, L = LIVELLI[l]; if (l === da) return;
     if (segreto && l < 5) { sussurro(k, 0.8, 700); if (l === 1 && !O().voci) nasceVoci(); if (l === 2) respirano(); return; }
     const solo = tav() && l < 5; if (solo) { sussurro(k, 0.8, 700); setTimeout(() => T.TAV?.sussurra?.(k, 0, 0, () => suono.fx('sussurro')), 500); } else { suono.fx('sussurro'); setTimeout(() => suono.fx('sussurro'), 500); vista.velo = { c: [120, 40, 140], f: 0.8, t: 0, d: 700 }; } vibra(160);

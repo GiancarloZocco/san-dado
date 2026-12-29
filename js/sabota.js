@@ -4,6 +4,7 @@ import { MISSIONI } from './ospfatti.js';
 import { esc } from './testi.js';
 import { POTERI, EFFETTI } from './poteri.js';
 import { uno } from './caso.js';
+import { ARMI } from './armi.js';
 
 // missioni più lunghe: di base una volta e mezza, tranne quelle che diventerebbero impossibili
 const DURE = { venti: 2, uno: 3, stanze: 45, borsa: 7, riposo: 4, paziente: 4, telefono: 4 };
@@ -69,14 +70,38 @@ export function sabota(A) {
   }
   async function poteri() { const b = O().indovino || []; if (b.length) O().potere = await scelta(b, 'Occhio buono', `${b.map(k => esc(nome(eroe(k)))).join(' e ')}: avevi visto giusto. Scegli un potere contro il Primario.`); }
   async function duello(g, chi) { suono.fx('boss'); g.pot = await scelta([...chi, g.matto], 'Scegliete le armi', `${esc(nome(eroe(g.matto)))} sta dall'altra parte. Un potere a testa.`, g.matto); }
+  // ---------- la tentazione: col sabotatore a pazzia 4 il Primario gli parla, una volta sola ----------
+  const tentabile = () => { const s = vero(); return !!s && !s.tentato && !!s.qui && eroe(s.k).osp.paz >= 4 && !eroe(s.k).osp.fuori; };
+  function offerte(c) { const a = Object.values(ARMI).filter(a => a.r === 3), sue = a.filter(x => x.di === c).slice(0, 2), l = [...sue]; while (l.length < 3) { const x = a[Math.random() * a.length | 0]; if (!l.includes(x)) l.push(x); } return l.map(x => x.n); }
+  async function tenta() { // ogni telefono ha una carta da chiudere, cosi' non si capisce a chi parla
+    const s = vero(); if (!s) return null; s.tentato = 1; const armi = offerte(eroe(s.k).chi), letto = new Set(); let presa = null;
+    const dice = (O().indovino || []).length ? '«Ti hanno capito, sai? Per loro sei già finito. Per me no.»' : '«Non sospettano niente. Si fidano ancora. Peccato sprecarlo.»';
+    suono.fx('squillo'); vibra([200, 120, 200]);
+    while (s.chi.some(k => !letto.has(k))) {
+      const q = await chiedi(`<div class="spazio"></div><h2 class="centro">Il Primario sussurra a qualcuno</h2><p class="centro">Guardate solo il vostro telefono.</p>${s.chi.map(k => `<div data-per="${k}" hidden>${letto.has(k) ? '<p class="centro">Fatto. Aspetta.</p>' : k === s.k ? `<p class="centro">${dice}</p><p class="nota centro">Se accetti colpisci la metà, e fra 5 turni diventi tu il Primario. Se rifiuti torni con loro.</p><div class="opz">${armi.map((n, i) => `<button class="tasto" data-a="ris:chi:${k}:${i}">${esc(n)}</button>`).join('')}<button class="tasto piano" data-a="ris:chi:${k}:no">Rifiuta</button></div>` : `<p class="centro">A te non dice niente.</p><button class="tasto forte" data-a="ris:chi:${k}:ok">Avanti</button>`}</div>`).join('')}<div class="spazio"></div>`);
+      if (!O()) return null; const [, k, v] = String(q).split(':'); if (!s.chi.includes(+k)) continue; letto.add(+k); if (+k === s.k && armi[+v]) presa = armi[+v];
+    }
+    s.detto = 1;
+    if (!presa) { s.perso = 1; await avviso(`<div class="follia" style="--cc:${col(eroe(s.k))}">${fac(eroe(s.k), 'enorme')}</div><h2 class="centro">${esc(nome(eroe(s.k)))} gli ha detto di no</h2><p class="centro" style="font-size:18px">Era il sabotatore. Adesso è dei vostri.</p>`, 'Meglio così'); return null; }
+    s.tradito = { arma: presa, turni: 0 };
+    await avviso(`<div class="follia" style="--cc:${col(eroe(s.k))}">${fac(eroe(s.k), 'enorme')}</div><h2 class="centro">Tradimento</h2><p class="centro" style="font-size:18px">${esc(nome(eroe(s.k)))} ha detto di sì. Colpisce la metà, e fra <b>5 turni</b> diventa il Primario. Fate presto.</p>`, 'Traditore');
+    return s.tradito;
+  }
+  const asceso = () => !!O()?.sab?.asceso;
   async function buono() { const s = vero(); if (!s) return; s.detto = 1; s.perso = 1; await poteri(); await avviso(`<div class="follia" style="--cc:${col(eroe(s.k))}">${fac(eroe(s.k), 'enorme')}</div><h2 class="centro">${esc(nome(eroe(s.k)))} era il sabotatore</h2><p class="centro" style="font-size:18px">Non ha fatto in tempo. Davanti al Primario torna dalla vostra parte.</p>`, 'Meglio tardi'); }
   function sconfitto(k) { const s = O().sab; if (s && s.k === k) s.perso = 1; }
   const vince = come => { const s = O().sab; return !!s && !s.perso && come === 'suoi' && (!!s.battuti || (!!eroe(s.k).osp.fuori && !vivi().length)); }; // ha battuto gli altri, o non e' rimasto nessuno
   const lui = k => O().sab?.k === k && !O().sab.perso, batte = k => { if (lui(k)) O().sab.battuti = 1; };
   async function mossa(L) { // il trasformato sceglie dal suo telefono, quando tocca ai nemici
     const e = L.foes.find(f => f.sab && f.hp > 0), l = L.vivi(); if (!e || !l.length || e.dorme > 0 || e.st.congelato || e.st.stordito) return; const k = O().sab.k;
+    if (e.asceso) return primario(L, e, l, k);
     const q = !tav() ? 'giro' : await chiedi(`<div data-di="${k}"><div data-per="${k}" hidden><h2 class="centro">Tocca a te</h2><div class="opz">${l.map(b => `<button class="tasto" data-a="ris:legg:${b.k}">${esc(e.sab)}: ${esc(nome(eroe(b.k)))}<small>${b.dannoDi(e, 11)} danni. Ha ${b.P.hp} vita</small></button>`).join('')}<button class="tasto" data-a="ris:giro">A tutti quanti<small>${l[0].dannoDi(e, 6)} danni a testa</small></button><button class="tasto piano" data-a="ris:ride">Ride da solo<small>Si para</small></button></div></div><div data-tranne="${k}"><p class="centro">${esc(nome(eroe(k)))} sta scegliendo la mossa.</p></div></div>`);
     const [m, j] = String(q).split(':'); e.int = m === 'legg' || m === 'ride' ? m : 'giro'; if (m === 'legg') e.ber = +j;
   }
-  return { duello, vota, mossa, scegli, carte, turno, tieni, svela, buono, sconfitto, vince, lui, batte };
+  async function primario(L, e, l, k) { // il Primario asceso: le mosse del Primario, piu' la leggendaria che ha preso
+    const col1 = (m, b) => `<button class="tasto" data-a="ris:${m}:${b.k}">${m === 'legg' ? esc(e.sab) : 'Prescrive'}: ${esc(nome(eroe(b.k)))}<small>${b.dannoDi(e, m === 'legg' ? 14 : 15)} danni. Ha ${b.P.hp} vita</small></button>`;
+    const q = !tav() ? 'ricovero' : await chiedi(`<div data-di="${k}"><div data-per="${k}" hidden><h2 class="centro">Sei il Primario</h2><div class="opz">${l.map(b => col1('legg', b)).join('')}${l.map(b => col1('ricetta', b)).join('')}<button class="tasto" data-a="ris:ricovero">Ricovero coatto<small>Colpisce tutti</small></button><button class="tasto" data-a="ris:diagnosi">Diagnosi<small>Tutti: poco danno e Crepa</small></button><button class="tasto piano" data-a="ris:firma">Firma<small>Si para e si rinforza</small></button></div></div><div data-tranne="${k}"><p class="centro">Il Primario asceso sta scegliendo.</p></div></div>`);
+    const [m, j] = String(q).split(':'); e.int = ['legg', 'ricetta', 'ricovero', 'diagnosi', 'firma'].includes(m) ? m : 'ricovero'; if (j != null) e.ber = +j;
+  }
+  return { tentabile, tenta, poteri, asceso, duello, vota, mossa, scegli, carte, turno, tieni, svela, buono, sconfitto, vince, lui, batte };
 }
