@@ -128,7 +128,7 @@ export function ospedale(T) {
   const piani = () => { const n = O.ordine.length; for (const P of O.eroi) P.piano = [1, 4, 5, 7][n]; }; // la rarita' dei premi cresce coi boss caduti
 
   // ================= SCHERMATA D'INIZIO =================
-  const VERSIONE = '29 dicembre, 10:15', NOVITA = 'Il sabotatore segreto: con almeno tre telefoni uno di voi può lavorare per il Primario, e lo sa solo lui. Se arriva in fondo alla pazzia passa di là e sceglie le mosse dal suo telefono.';
+  const VERSIONE = '29 dicembre, 11:45', NOVITA = 'Il telefono: tirate per la cornetta, chi vince decide chi risponde, e gli altri provano a origliare.';
   let scelti = ['garzone', 'diva', 'zolfo'], chi1 = 'garzone', in4 = false; // si entra in tre o in quattro
   const quanti = amici => in4 ? 4 : Math.max(3, Math.min(4, amici.length + 1));
   const chiE = c => { const q = CHI[c], C1 = PERSONAGGI[c]; return `<div class="chie" style="--cc:${q.col}"><p><b>${esc(q.n)}.</b> ${esc(C1.t)}</p><div class="scheda20">${Object.keys(STAT).map(k => `<span class="${q.sua === k ? 'propria' : ''}">${gli(SEGNI[k], 1.5)}<b>${q.car[k]}</b><small>${k === 'fort' ? 'Fort' : STAT[k].slice(0, 3)}</small></span>`).join('')}</div><p class="quantip">${gli(SEGNI.des, 1.5)}<b>${passiDa(q.car.des)} passi per turno</b> con gli amici, dalla Destrezza</p></div>`; };
