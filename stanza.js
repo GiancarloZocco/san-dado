@@ -14,8 +14,8 @@
   function collega() {
     if (piano || !codice || (ws && ws.readyState < 2)) return; if (lenta && prove > 1) return void passa(); let w; try { w = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/stanza/${codice}?io=${io}`); } catch { ws = null; if (lenta) passa(); return; }
     if (lenta) setTimeout(() => { if (ws === w && !aperta && !piano) { ws = null; try { w.close(); } catch { } passa(); } }, 5000);
-    w.onopen = () => { if (ws !== w) return; aperta = true; prove = 0; if (sonoOste || attesaOste) manda({ k: 'oste', c: chiave }); dico(); };
-    w.onmessage = ({ data }) => { if (data === 'pong') return; let m; try { m = JSON.parse(data); } catch { return; } arriva(m); };
+    ultimo = Date.now(); w.onopen = () => { if (ws !== w) return; ultimo = Date.now(); aperta = true; prove = 0; if (sonoOste || attesaOste) manda({ k: 'oste', c: chiave }); dico(); };
+    w.onmessage = ({ data }) => { if (ws !== w) return; ultimo = Date.now(); if (data === 'pong') return; let m; try { m = JSON.parse(data); } catch { return; } arriva(m); };
     w.onclose = e => { if (ws !== w) return; aperta = false; ws = null; if (e.code === 4000) return; setTimeout(collega, Math.min(8000, 500 * 2 ** prove++)); };
   }
   function arriva(m) {
@@ -23,7 +23,10 @@
       if (m.k === 'p' && m.x && typeof m.x === 'object') { gente.set(m.da, { peer: m.da, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: true, presence: m.x, updatedAt: Date.now() }); return avvisa(); }
       if (m.k === 'v') { gente.delete(m.da); return avvisa(); } if (m.k === 'e') for (const f of on[m.t] || []) f({ topic: m.t, data: m.x, peer: m.da, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false });
   }
-  setInterval(() => { if (aperta) try { ws.send('ping'); } catch { } }, 20000); addEventListener('online', () => { prove = 0; collega(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { prove = 0; collega(); } });
+  // la linea può morire zitta (telefono che cambia rete o va in pausa): se non torna niente per un po', si rifà da capo senza aspettare che il browser se ne accorga
+  let ultimo = Date.now();
+  const batti = muta => { if (piano || document.hidden) return; if (ws && Date.now() - ultimo > muta) { const w = ws; ws = null; aperta = false; prove = 0; try { w.close(); } catch { } collega(); } else if (aperta) try { ws.send('ping'); } catch { } };
+  setInterval(() => batti(13000), 5000); addEventListener('online', () => { prove = 0; batti(0); collega(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { prove = 0; batti(6000); collega(); } });
   const room = {
     get codice() { return codice; }, get breve() { return codice.startsWith('osp') ? codice.slice(3).toUpperCase() : ''; }, /* cinque caratteri da dire a voce */
     entra(b) { const c = String(b || '').toLowerCase().replace(/[^a-z0-9]/g, ''); if (!/^[a-z0-9]{5}$/.test(c)) return false; location.href = `${location.origin}/?stanza=osp${c}`; return true; }, get link() { return codice ? `${location.origin}/?stanza=${codice}` : ''; }, get mia() { return !!codice && memo('feccia.tavolo.mia') === codice; },

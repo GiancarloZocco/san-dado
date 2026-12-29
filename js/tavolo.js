@@ -154,7 +154,7 @@ export function tavolo(T) {
   function esciOspite() { CH.via(); chi = null; clearInterval(controllo); room?.presence({ osp: null, chi: null, q: null, manca: null, msg: null, cv: null }).catch(() => { }); ruolo = null; stacca(); OSP().inizio(); }
   function manda(...t) { conta = Math.max(conta + 1, Date.now()); coda.push([conta, ...t]); if (coda.length > 5) coda.shift(); room.presence({ q: coda.slice() }).catch(() => { }); }
   function segui() { // è cambiato qualcosa dall'oste
-    const o = oste(); if (ruolo !== 'ospite') return; if (!o) { if (casa) { casa = null; if (specchio) { velo('Il tavolo è fermo', 'Chi lo tiene ha chiuso la pagina o ha perso la linea. Appena torna si riparte da qui.' + (OSP().haCopia ? ' Se non torna, ricarica: la partita è salvata anche su questo telefono, e il tavolo puoi aprirlo tu.' : '')); } else stanza(); } return; }
+    const o = oste(); if (ruolo !== 'ospite') return; if (!o) { if (casa) { casa = null; if (specchio) setTimeout(() => { if (ruolo === 'ospite' && !oste()) aspetta(); }, 5000); else stanza(); } return; }
     if (casa !== o.peer) { casa = o.peer; ho = {}; arrivi = {}; ultimoEv = 0; } const p = o.presence; CH.indietro(p.cn); if (p.b !== ultimoB) { ultimoB = p.b; giocoB = performance.now(); }
     const mio = p.sedie?.[chi]?.[0] === io(); if (!p.f || !mio) { if (specchio) stacca(); return stanza(); }
     if (!specchio) attacca(); F0 = p.f; if (striscia?.classList.contains('fermo')) { striscia.classList.remove('fermo'); velo(''); }
@@ -178,9 +178,11 @@ export function tavolo(T) {
     if (p === 'mappa') { mondi.m = { ...x, c: Array.from(x.c, Number) }; M = null; } else if (p === 'cose') { mondi.c = x; M = null; }
     else { const [n, nf] = x; if (!Array.isArray(n)) return; vesti(el[p], n); if (p === 'foglio' || p === 'sopra' || p === 'mini' || p === 'squadra') segreti(); if (p === 'foglio' && nf !== mondi.nf) { mondi.nf = nf; el.foglio.scrollTop = 0; } ritratti = ritratti.filter(r => r.c.isConnected); }
   }
+  // niente cartelloni: solo una riga in alto, e intanto si continua a vedere la partita
+  function aspetta() { const b = striscia?.querySelector('b'); if (!b) return; striscia.classList.add('fermo'); b.textContent = 'Aspetto chi tiene il tavolo…'; ultimaS = ''; }
   function verifica() { // manca qualcosa? si richiede
     const o = oste(); if (!o || !specchio) return; const ora = performance.now(), v = o.presence.ver || {}, l = []; for (const p in v) if (ho[p] !== v[p] && !(arrivi[p] && ora - arrivi[p].t < 900)) { mancaDa[p] ||= ora; if (ora - mancaDa[p] > (ho[p] ? 1000 : 250)) { l.push(p); mancaDa[p] = ora; } } else delete mancaDa[p];
-    if (l.length) room.presence({ manca: { k: ++nManca + Date.now() % 1e6, l } }).catch(() => { }); if (ora - giocoB > 7000 && !striscia?.classList.contains('fermo')) { striscia?.classList.add('fermo'); velo('Un attimo', 'Chi tiene il tavolo non risponde: forse ha lo schermo spento. Appena torna si riparte da qui.'); }
+    if (l.length) room.presence({ manca: { k: ++nManca + Date.now() % 1e6, l } }).catch(() => { }); if (ora - giocoB > 7000 && !striscia?.classList.contains('fermo')) aspetta();
   }
   // ---- rifare la pagina dell'oste, cambiando solo quello che è cambiato
   const buono = (k, v) => ATT.test(k) && !(k === 'style' && /url\(|expression|javascript|@import/i.test(v)), FAX = v => typeof v === 'string' && v.startsWith('F:') ? FACCE()[v.slice(2)] || '' : '';
