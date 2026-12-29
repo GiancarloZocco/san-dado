@@ -37,8 +37,14 @@ export function telefonata(A) {
 
   async function gira(sale) {
     const o = O(), l = vivi(); suono.fx('squillo'); vibra([200, 120, 200]);
-    const tiri = l.map(i => tira(i, 'des')).sort((a, b) => b.tot - a.tot || b.b - a.b), w = tiri[0].i;
-    await chiedo(`<h2 class="centro">Squilla! Chi prende la cornetta?</h2><p class="centro">Tiro di Destrezza</p>${tiri.map(r => `<p class="centro">${esc(nome(eroe(r.i)))}: ${dado(r)}</p>`).join('')}<div data-di="${w}"><button class="tasto forte" data-a="ris:ok">La prende ${esc(nome(eroe(w)))}</button></div>`);
+    // chi non è di Destrezza può, una volta a partita, tirare con la sua caratteristica
+    const sua = i => CHI[eroe(i).chi].sua, puo = l.filter(i => sua(i) !== 'des' && !(o.scatti ||= []).includes(i)), come = new Map();
+    while (come.size < puo.length) {
+      const q = await chiedo(`<h2 class="centro">Squilla!</h2>` + puo.map(i => `<div data-per="${i}" hidden>${come.has(i) ? '<p class="centro">Aspetti gli altri.</p>' : `<p class="centro">Con cosa ti butti sulla cornetta?</p><div class="opz"><button class="tasto" data-a="ris:chi:${i}:des">Destrezza ${eroe(i).osp.car.des}</button><button class="tasto forte" data-a="ris:chi:${i}:sua">${STAT[sua(i)]} ${eroe(i).osp.car[sua(i)]}<small>Il tuo trucco: una volta a partita</small></button></div>`}</div>`).join(''));
+      if (!O()) return; const [, i, c] = String(q).split(':'); if (puo.includes(+i)) { come.set(+i, c === 'sua' ? sua(+i) : 'des'); if (c === 'sua') o.scatti.push(+i); }
+    }
+    const tiri = l.map(i => ({ ...tira(i, come.get(i) || 'des'), st: come.get(i) || 'des' })).sort((a, b) => b.tot - a.tot || b.b - a.b), w = tiri[0].i;
+    await chiedo(`<h2 class="centro">Squilla! Chi prende la cornetta?</h2>${tiri.map(r => `<p class="centro">${esc(nome(eroe(r.i)))}, ${STAT[r.st]}: ${dado(r)}</p>`).join('')}<div data-di="${w}"><button class="tasto forte" data-a="ris:ok">La prende ${esc(nome(eroe(w)))}</button></div>`);
     if (!O()) return;
     let k = w; const q = await chiedo(solo(w, `<h2 class="centro">La cornetta è tua</h2><p class="centro">Chi risponde?</p><div class="opz">${l.map(i => `<button class="tasto" data-a="ris:${i}">${i === w ? 'Rispondo io' : esc(nome(eroe(i)))}</button>`).join('')}</div>`, `<p class="centro">${esc(nome(eroe(w)))} decide chi risponde.</p>`));
     if (!O()) return; const j = +q;
