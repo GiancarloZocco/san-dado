@@ -29,12 +29,12 @@ export function telefonata(A) {
 
   // la radio: ognuno sceglie sul suo telefono, gli altri non sanno che cosa. Al sabotatore la voce entra di piu'
   async function radio(sale) {
-    const o = O(), l = vivi(), ha = new Map(); suono.fx('sussurro'); vibra([80, 80, 80]);
+    const o = O(), l = vivi(), ha = new Map(), voce = i => o.sab?.k === i && !o.doppia ? 2 : 1; /* il sabotatore la prende doppia solo la prima volta */ suono.fx('sussurro'); vibra([80, 80, 80]);
     while (ha.size < l.length) {
-      const q = await chiedo(`<h2 class="centro">La radio si accende da sola</h2><p class="centro">Ognuno sceglie in segreto. Poi raccontate quello che volete.</p>` + l.map(i => `<div data-per="${i}" hidden>${ha.has(i) ? '<p class="centro">Aspetti gli altri.</p>' : `<div class="opz"><button class="tasto" data-a="ris:chi:${i}:si">Ascolti la voce<small>25 di vita. Pazzia +${o.sab?.k === i ? 2 : 1}</small></button><button class="tasto forte" data-a="ris:chi:${i}:no">Ti tappi le orecchie<small>Non succede niente</small></button></div>`}</div>`).join(''));
+      const q = await chiedo(`<h2 class="centro">La radio si accende da sola</h2><p class="centro">Ognuno sceglie in segreto. Poi raccontate quello che volete.</p>` + l.map(i => `<div data-per="${i}" hidden>${ha.has(i) ? '<p class="centro">Aspetti gli altri.</p>' : `<div class="opz"><button class="tasto" data-a="ris:chi:${i}:si">Ascolti la voce<small>25 di vita. Pazzia +${voce(i)}</small></button><button class="tasto forte" data-a="ris:chi:${i}:no">Ti tappi le orecchie<small>Non succede niente</small></button></div>`}</div>`).join(''));
       if (!O()) return; const [, i, c] = String(q).split(':'); if (l.includes(+i)) ha.set(+i, c);
     }
-    for (const [i, c] of ha) if (c === 'si') { A.cura(i, 25); await sale(i, o.sab?.k === i ? 2 : 1, true); if (!O()) return; }
+    for (const [i, c] of ha) if (c === 'si') { const n = voce(i); if (n > 1) o.doppia = 1; A.cura(i, 25); await sale(i, n, true); if (!O()) return; }
   }
   async function gira(sale) {
     const o = O(), l = vivi(); if (o.chiamate % 2 === 0) return radio(sale); suono.fx('squillo'); vibra([200, 120, 200]);
