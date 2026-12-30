@@ -5,7 +5,7 @@ import { PERSONAGGI } from './personaggi.js';
 import { NEMICI } from './nemici.js';
 import { PEZZI, posti } from './pezzi.js';
 import { GRUPPI_O } from './ospnemici.js';
-import { ScontroS, Lotta } from './squadra.js';
+import { ScontroS, Lotta, resa } from './squadra.js';
 import { segna } from './attesa.js';
 import { genera, distanze, strada as traStanze, REP, REPARTI, D4, PASSO } from './pianta.js';
 import { disegna, crepe } from './carta.js';
@@ -140,7 +140,7 @@ export function ospedale(T) {
   const piani = () => { const n = O.ordine.length; for (const P of O.eroi) P.piano = [1, 4, 5, 7][n]; }; // la rarita' dei premi cresce coi boss caduti
 
   // ================= SCHERMATA D'INIZIO =================
-  const VERSIONE = '30 dicembre, 01:38', NOVITA = 'Col sabotatore a pazzia 4, davanti al Primario qualcuno riceve un\'offerta. Occhio a chi dice di sì.';
+  const VERSIONE = '30 dicembre, 13:20', NOVITA = 'Si parte divisi, chi aspetta ha il diario, e i tiri bassi non vanno più sprecati.';
   let scelti = ['garzone', 'diva', 'zolfo'], chi1 = 'garzone', in4 = false; // si entra in tre o in quattro
   const quanti = amici => in4 ? 4 : Math.max(3, Math.min(4, amici.length + 1));
   const chiE = c => { const q = CHI[c], C1 = PERSONAGGI[c]; return `<div class="chie" style="--cc:${q.col}"><p><b>${esc(q.n)}.</b> ${esc(C1.t)}</p><div class="scheda20">${Object.keys(STAT).map(k => `<span class="${q.sua === k ? 'propria' : ''}">${gli(SEGNI[k], 1.5)}<b>${q.car[k]}</b><small>${k === 'fort' ? 'Fort' : STAT[k].slice(0, 3)}</small></span>`).join('')}</div><p class="quantip">${gli(SEGNI.des, 1.5)}<b>${passiDa(q.car.des)} passi per turno</b> con gli amici, dalla Destrezza</p></div>`; };
@@ -697,7 +697,7 @@ export function ospedale(T) {
     async creatura(e, ...a) { if (S.O) { const [x, y] = cen(e.i); numero(x, y - 34, 'attacca il ritratto', '#ff9d7a', 'picc'); await attendi(140); } return ritratto0(e, ...a); },
     async d20(e, v, W, H) {
       const P = eroe(e.chi), n = e.n, buono = e.rib ? 21 - n : n; if (n === 20) conta(e.chi, 'venti'); if (n === 1) conta(e.chi, 'uno'); if (e.altro) { const q = dadino(e.altro, DADO.nero, Math.max(30, Math.min(vista.W - 40, colonna(e.chi))) + 30, H * 0.8); setTimeout(() => { q.firstChild.classList.remove('gira'); q.lastChild.textContent = e.altro; q.classList.add('fermo', 'scarto'); }, 330); setTimeout(() => q.remove(), 1100); } const x = Math.max(30, Math.min(vista.W - 16, colonna(e.chi))), d = dadino(n, DADO[P.chi], x, H * 0.86); const v1 = (O.colpi = (O.colpi || 0) + 1) > 15 ? 0.55 : 1; suono.fx('dado'); await attendi(330 * v1); d.firstChild.classList.remove('gira'); d.lastChild.textContent = n; d.classList.add('fermo');
-      if (buono === 20) { d.remove(); suono.fx('raro'); vibra(80); if (!vista.quieto) vista.velo = { c: [255, 226, 140], f: 0.5, t: 0, d: 380 }; grido('Critico!', n, 'oro'); await attendi(560); } else if (buono === 1) { d.remove(); suono.fx('bug'); vibra(140); grido('Fallimento totale', n, 'rosso'); scossa(260); await attendi(760); } else { await attendi(110); setTimeout(() => d.classList.add('via'), 520); setTimeout(() => d.remove(), 760); }
+      if (buono === 20) { d.remove(); suono.fx('raro'); vibra(80); if (!vista.quieto) vista.velo = { c: [255, 226, 140], f: 0.5, t: 0, d: 380 }; grido('Critico!', n, 'oro'); await attendi(560); } else if (buono === 1) { d.remove(); suono.fx('bug'); vibra(140); grido('Fallimento totale', n, 'rosso'); scossa(260); await attendi(760); } else { const peggio = e.altro && (e.rib ? e.altro < n : e.altro > n); numero(x, H * 0.86 + 22, `${e.rib ? `capovolto: vale ${buono} · ` : e.altro ? peggio ? 'svantaggio · ' : 'vantaggio · ' : ''}danni ${resa(buono, e.a, P.chi)}%`, e.rib || peggio ? '#ff9d7a' : '#e8e0d0', 'picc'); await attendi(110); setTimeout(() => d.classList.add('via'), 520); setTimeout(() => d.remove(), 760); }
     },
     async fallito() { await attendi(60); },
     async preso(e) { const [x, y] = cen(e.i); numero(x, y - 30, 'preso lo stesso!', '#fbc447', 'picc'); await attendi(160); },

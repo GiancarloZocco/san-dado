@@ -6,7 +6,8 @@ import { ARMI } from './armi.js';
 import { caso } from './caso.js';
 
 const MOSSE = { colpo: 1, tecnica: 1, mano: 1, incanto: 1 }, zitta = (o, k, v) => Object.defineProperty(o, k, { value: v, writable: true, enumerable: false, configurable: true });
-export const quota = (d, min = 0) => d <= 1 ? 0 : Math.max(min, d / 20 * 1.75); // con 11 il colpo fa i danni di sempre
+export const quota = (d, min = 0) => d <= 1 ? 0 : Math.max(min, 0.4 + d / 20); // l'1 va a vuoto, anche un tiro basso graffia; a meta' dado il colpo e' quello di sempre
+export const resa = (d, a, chi) => Math.round(quota(d, a === 'tecnica' && PRONTE[chi] ? 0.65 : 0) * 100); // quanto rende quel tiro, da scrivere sotto il dado
 export const SPINTA = { dottore: 1.5, tempera: 1.45, zolfo: 1.15 }; // in cantina crescono coi pezzi e coi quadri; qui partono da zero, e servono subito
 const spinta = P => { const s = SPINTA[P.chi] || 1; return P.chi === 'dottore' ? 1 + (s - 1) * Math.max(0, Math.min(1, (7 - (P.piano || 1)) / 6)) : s; }; // coi pezzi addosso il dottore non ne ha piu' bisogno
 const PRONTE = { ctrlz: 1, zolfo: 1 }; // chi prepara la Tecnica per piu' mosse: un dado basso non la butta via, solo l'uno
