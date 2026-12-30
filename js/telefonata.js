@@ -27,13 +27,13 @@ export function telefonata(A) {
   async function gira(sale) {
     const o = O(), l = vivi(); suono.fx('squillo'); vibra([200, 120, 200]);
     // chi non è di Destrezza può tirare con la sua caratteristica: parte con un trucco, il Primario può regalarne un altro (massimo due)
-    const sua = i => CHI[eroe(i).chi].sua, puo = l.filter(i => sua(i) !== 'des' && trucchi(i) > 0), come = new Map();
+    const sua = i => CHI[eroe(i).chi].sua, chiesta = uno({ s: Math.random() * 1e9 | 0 }, Object.keys(STAT).filter(x => x !== 'fort' && x !== o.ultimaSt)), puo = l.filter(i => sua(i) !== chiesta && trucchi(i) > 0), come = new Map(); o.ultimaSt = chiesta; // ogni volta ne serve una diversa
     while (come.size < puo.length) {
-      const q = await chiedo(`<h2 class="centro">Squilla!</h2>` + puo.map(i => `<div data-per="${i}" hidden>${come.has(i) ? '<p class="centro">Aspetti gli altri.</p>' : `<p class="centro">Con cosa ti butti sulla cornetta?</p><div class="opz"><button class="tasto" data-a="ris:chi:${i}:des">Destrezza ${eroe(i).osp.car.des}</button><button class="tasto forte" data-a="ris:chi:${i}:sua">${STAT[sua(i)]} ${eroe(i).osp.car[sua(i)]}<small>Il tuo trucco: ne hai ${trucchi(i)}</small></button></div>`}</div>`).join(''));
-      if (!O()) return; const [, i, c] = String(q).split(':'); if (puo.includes(+i)) { come.set(+i, c === 'sua' ? sua(+i) : 'des'); if (c === 'sua') o.trucchi[+i] = trucchi(+i) - 1; }
+      const q = await chiedo(`<h2 class="centro">Squilla!</h2>` + puo.map(i => `<div data-per="${i}" hidden>${come.has(i) ? '<p class="centro">Aspetti gli altri.</p>' : `<p class="centro">Stavolta serve <b>${STAT[chiesta]}</b>. Con cosa ti butti?</p><div class="opz"><button class="tasto" data-a="ris:chi:${i}:des">${STAT[chiesta]} ${eroe(i).osp.car[chiesta]}</button><button class="tasto forte" data-a="ris:chi:${i}:sua">${STAT[sua(i)]} ${eroe(i).osp.car[sua(i)]}<small>Il tuo trucco: ne hai ${trucchi(i)}</small></button></div>`}</div>`).join(''));
+      if (!O()) return; const [, i, c] = String(q).split(':'); if (puo.includes(+i)) { come.set(+i, c === 'sua' ? sua(+i) : chiesta); if (c === 'sua') o.trucchi[+i] = trucchi(+i) - 1; }
     }
-    const tiri = l.map(i => ({ ...tira(i, come.get(i) || 'des'), st: come.get(i) || 'des' })).sort((a, b) => b.tot - a.tot || b.b - a.b), w = tiri[0].i;
-    await chiedo(`<h2 class="centro">Squilla! Chi prende la cornetta?</h2>${tiri.map(r => `<p class="centro">${esc(nome(eroe(r.i)))}, ${STAT[r.st]}: ${dado(r)}</p>`).join('')}<div data-di="${w}"><button class="tasto forte" data-a="ris:ok">La prende ${esc(nome(eroe(w)))}</button></div>`);
+    const tiri = l.map(i => ({ ...tira(i, come.get(i) || chiesta), st: come.get(i) || chiesta })).sort((a, b) => b.tot - a.tot || b.b - a.b), w = tiri[0].i;
+    await chiedo(`<h2 class="centro">Squilla! Chi prende la cornetta?</h2><p class="centro">Stavolta serve ${STAT[chiesta]}.</p>${tiri.map(r => `<p class="centro">${esc(nome(eroe(r.i)))}, ${STAT[r.st]}: ${dado(r)}</p>`).join('')}<div data-di="${w}"><button class="tasto forte" data-a="ris:ok">La prende ${esc(nome(eroe(w)))}</button></div>`);
     if (!O()) return;
     let k = w; const q = await chiedo(solo(w, `<h2 class="centro">La cornetta è tua</h2><p class="centro">Chi risponde?</p><div class="opz">${l.map(i => `<button class="tasto" data-a="ris:${i}">${i === w ? 'Rispondo io' : esc(nome(eroe(i)))}</button>`).join('')}</div>`, `<p class="centro">${esc(nome(eroe(w)))} decide chi risponde.</p>`));
     if (!O()) return; const j = +q;
@@ -53,9 +53,11 @@ export function telefonata(A) {
       const vero = r.n === 20 && caso({ s: Math.random() * 1e9 | 0 }) < 0.01 ? !si : si; // una volta su cento il venti inganna
       return `Il Primario ha detto: <b>«${esc(c[0])}»</b><br>E la risposta: <b>«${esc(vero ? c[1] : c[2])}»</b>`;
     };
+    const sentito = new Map(altri.map(i => [i, udito(orecchi.get(i))])), tieni = (i, t) => ((o.sentito ||= {})[i] ||= []).push(t.replace(/<br>/g, ' ').replace(/<[^>]+>/g, ''));
+    for (const i of altri) tieni(i, `${nome(eroe(k))} ha risposto. ${sentito.get(i)}`); tieni(k, `Hai risposto tu. Il Primario: «${c[0]}» Tu: «${si ? c[1] : c[2]}»`);
     await tutti(l, i => i === k
       ? `<h2 class="centro">Hai riattaccato</h2><p class="centro" style="font-size:18px">Hai preso ${vinto.join(' e ')}${si ? '. E la pazzia sale di uno' : ''}.</p><p class="centro">Agli altri racconta quello che vuoi. Per esempio: «${esc(c[3])}»</p>`
-      : `<h2 class="centro">Hai origliato</h2><p class="centro">${STAT[CHI[eroe(i).chi].sua]}: ${dado(orecchi.get(i))}</p><p class="centro" style="font-size:19px">${udito(orecchi.get(i))}</p>`);
+      : `<h2 class="centro">Hai origliato</h2><p class="centro">${STAT[CHI[eroe(i).chi].sua]}: ${dado(orecchi.get(i))}</p><p class="centro" style="font-size:19px">${sentito.get(i)}</p>`);
     if (!O()) return; A.alto(); A.facce();
     if (si) await sale(k, 1, true);
   }

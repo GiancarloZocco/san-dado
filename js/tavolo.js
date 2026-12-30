@@ -1,6 +1,7 @@
 // Il tavolo: fino a quattro persone nella stessa partita, ognuna dal suo telefono. Chi apre il tavolo (l'oste) gioca davvero;
 // gli altri vedono la stessa scena, disegnata dal loro telefono, e i loro tocchi vanno all'oste, che li esegue come se fossero suoi.
 // Serve la "room" della pagina: ci entra solo chi è stato invitato. Senza, il gioco resta quello di sempre.
+import { diario } from './attesa.js';
 import { ATL } from './atlante.js';
 import { disegnaSu } from './vista.js';
 import { esc } from './testi.js';
@@ -271,5 +272,6 @@ export function tavolo(T) {
   function arriva(c) { gente = c.peers; if (ruolo === 'oste') { accogli(); return; } if (ruolo === 'ospite') return segui(); const o = oste(), k = o ? o.peer : ''; if (k !== cera) { cera = k; if (el.foglio.querySelector('.porta-osp') && !S.O) OSP().inizio(); else if (o && !S.O) dici(`${pulito(o.presence.nome)} ha aperto il tavolo.`, 3600); } }
   async function entraSubito() { for (let i = 0; i < 200 && (S.stato === 'carica' || !el.foglio.querySelector('.porta-osp')); i++) await attesa(50); if (!ruolo && !S.O && el.foglio.querySelector('.porta-osp')) chiedeNome('Entra nella stanza', 'siedi'); } // è arrivato dal link: dritto al nome, poi al personaggio
   async function collega() { try { room = await window.claude?.use?.('room') || null; } catch { room = null; } provata = true; if (!room) return; const perso = () => { if (specchio) velo('Collegamento perso', 'Ricarica la pagina per tornare al tavolo.'); room = null; }; room.onPeers(arriva, perso); room.on('pezzo', pezzo, () => { }); if (room.codice && !room.mia) entraSubito(); }
+  diario(k => mioK(k));
   return { collega, segreti, sussurra, riquadro, seduti, spia, disegna, misura, nomeSedia: c => sedie[c]?.nome || '', get specchio() { return specchio; }, get ruolo() { return ruolo; }, get turni() { return ruolo === 'oste' && Object.keys(sedie).length > 0; }, giocatore: k => { const e = S.O.eroi, mie = e.filter(P => !sedie[P.chi]).length; return sedie[e[k].chi]?.nome || (mie > 1 ? CHI[e[k].chi].n : pulito(nome)); } };
 }

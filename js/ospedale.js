@@ -1,11 +1,12 @@
 // L'ospedale San Dado: una partita in tre o in quattro, coi dadi. Si appoggia al gioco vero: stessi passi, stesse mosse, stesse figure.
 import * as G from './partita.js';
-import { ARMI } from './armi.js';
+import { ARMI, MANI, INCANTI } from './armi.js';
 import { PERSONAGGI } from './personaggi.js';
 import { NEMICI } from './nemici.js';
 import { PEZZI, posti } from './pezzi.js';
 import { GRUPPI_O } from './ospnemici.js';
 import { ScontroS, Lotta } from './squadra.js';
+import { segna } from './attesa.js';
 import { genera, distanze, strada as traStanze, REP, REPARTI, D4, PASSO } from './pianta.js';
 import { disegna, crepe } from './carta.js';
 import { DIR, cella, guardiaA, guarda, strada } from './mappa.js';
@@ -17,7 +18,7 @@ import { caso, intero, uno, mescola } from './caso.js';
 import { esc, ico, gli, colora } from './testi.js';
 import { SPIRITI } from './spiriti.js';
 import { STAT, CHI, RAR, percento, TRAPPOLE, MEGA, PORTE, CHIAVI, CASO, NOMI, VUOTE } from './ospdati.js';
-import { FATTI, FINALI, SCELTE, TALENTI, ATTREZZI, MISSIONI, FUOCO, MALEDETTI, UNO, VENTI } from './ospfatti.js';
+import { SEGRETI, FATTI, FINALI, SCELTE, TALENTI, ATTREZZI, MISSIONI, FUOCO, MALEDETTI, UNO, VENTI } from './ospfatti.js';
 import { follia } from './follia.js';
 import { eventi } from './ospeventi.js';
 import { telefonata } from './telefonata.js';
@@ -113,6 +114,17 @@ export function ospedale(T) {
   function ultimaVolta() { // chi e' rimasto dentro la volta scorsa si ritrova qui
     const q = S.M.osp?.primario; NEMICI.primario.n = 'Il Primario'; ATL.nemici.primario = PRIMO; if (q && ATL.nemici['matto_' + CHI[q].fig]) { O.nuovoP = q; O.segreto = 'turno'; NEMICI.primario.n = `${CHI[q].n}, il Primario`; ATL.nemici.primario = ATL.nemici['matto_' + CHI[q].fig]; }
   }
+  function dividi() { // con gli amici si parte separati: ognuno nel reparto del suo boss, fino ai tre boss battuti
+    if (!T.TAV?.turni) return; O.divisi = 1; O.insieme = false;
+    for (const k of O.co) if (k.gr) apriCella(k);
+    O.eroi.forEach((P, i) => { const s = O.st.find(q => q.rep === REPARTI[i % REPARTI.length] && q.tipo === 'ingresso'); P.pos = { x: s.cx, y: s.cy, d: 0 }; P.osp.st = s.i; P.osp.casa = s.i; P.osp.con = 0; s.vis = 2; guarda(O.m, s.cx, s.cy); });
+  }
+  function attesa() { // i dati del diario di chi aspetta
+    if (!O?.divisi || !aTurni()) return segna(el.sopra, null);
+    const k = O.lotte.length ? O.k : O.tur?.k ?? O.k, P0 = eroe(k), s = stz(P0);
+    segna(el.sopra, { id: O.id, k, dove: REP[s.rep]?.n ? `${nome(P0)} è nel reparto ${REP[s.rep].n}` : `${nome(P0)} è nell'Atrio`, indizi: (O.indizi || []).map(i => SEGRETI[O.segreto].ind[i]),
+      eroi: O.eroi.map((P, i) => { const m = O.mis?.[i]; return { nome: nome(P), gioca: chiE1(i), vita: `${Math.max(0, P.hp)}/${P.hpMax}`, paz: P.osp.paz, trucchi: CHI[P.chi].sua === 'des' ? null : O.trucchi?.[i] ?? 1, mis: m ? compito(m) : '', ruolo: O.sab && !O.sab.detto ? (O.sab.k === i ? 'Sei il sabotatore. Arriva a pazzia 5.' : O.sab.chi.includes(i) ? 'Sei dei nostri. Uno di voi no.' : '') : '', armi: [ARMI[P.arma?.id]?.n, MANI[P.mano?.id]?.n, INCANTI[P.incanto?.id]?.n].filter(Boolean), cimeli: P.cimeli.map(c => CIMELI[c]?.n).filter(Boolean), sentito: (O.sentito?.[i] || []).slice(-12) }; }) });
+  }
   function saltaAiPulsanti() { // per provare subito il pezzo in cui ci si divide
     const passa = q => q.t !== 'segreta' && q.t !== 'sigillo', via = new Set([0, 1]); for (const r of REPARTI) { const c = boss(r).i, k = O.st.find(s => s.rep === r && s.tipo === 'chiave').i; for (const i of [...traStanze(O.st, O.co, 1, c, passa), ...traStanze(O.st, O.co, 1, k, passa)]) via.add(i); }
     const m = O.m; for (const i of via) { const s = O.st[i]; s.vis = 2; s.fatto = 1; for (const g of guardie()) if (g.st === i) g.fatta = true; for (const c of m.cose) if (c.st === i) c.via = 1; for (const q of s.es) if (q >= 0 && via.has(O.co[q].a) && via.has(O.co[q].b)) { const k = O.co[q]; k.trf = 1; if (k.t !== 'aperto' && passa(k)) apriCella(k); } }
@@ -143,7 +155,7 @@ export function ospedale(T) {
   azioni.ospedale = () => inizio();
   azioni.ospScegli = c => { chi1 = c; const amici = T.TAV?.seduti() || []; if (amici.includes(c)) return inizio(); if (scelti.includes(c)) scelti = scelti.filter(x => x !== c); else { if (scelti.length === 4) { const q = scelti.find(x => !amici.includes(x)); scelti = scelti.filter(x => x !== q); } scelti.push(c); } in4 = scelti.length === 4; inizio(); };
   azioni.ospFuori = () => { S.foglio = null; chiudi(); osteria(); };
-  azioni.ospEntra = () => { if (scelti.length < 3) return; if (!S.O) S.Pv = S.P; nuova([...scelti]); SAB.scegli(); entra(true); };
+  azioni.ospEntra = () => { if (scelti.length < 3) return; if (!S.O) S.Pv = S.P; nuova([...scelti]); SAB.scegli(); dividi(); entra(true); };
   azioni.ospSalta = () => { if (scelti.length < 3) scelti = ['garzone', 'diva', 'zolfo']; if (!S.O) S.Pv = S.P; nuova([...scelti], 1978); SAB.scegli(); saltaAiPulsanti(); entra(false); };
   azioni.ospMatti = () => { if (scelti.length < 3) scelti = ['garzone', 'diva', 'zolfo']; if (!S.O) S.Pv = S.P; nuova([...scelti], 1978); SAB.scegli(); entra(false); F.sale(1, 1).then(() => { O.orol = F.quanto() - 1; O.indizi = []; alto(); }); };
   azioni.ospRiprendi = da => {
@@ -167,6 +179,7 @@ export function ospedale(T) {
   const puoGiocare = k => !giu(eroe(k)) && eroe(k).osp.preme == null, dopoDi = k => { const n = O.eroi.length; for (let i = 1; i <= n; i++) if (puoGiocare((k + i) % n)) return (k + i) % n; return k; };
   function nuovoGiro(k) { const P = eroe(k), n = passiDi(P); S.passi = null; O.tur = { k, n, max: n }; attiva(k); piazza(); alto(); pannello(); mini(); registra(); suono.fx('gira'); el.sopra.querySelector('.cartello')?.remove(); cartello(`Tocca a ${chiE1(k)}`, `${nome(P)}: ${n} passi`); SAB.turno(k); }
   function tieniTurno() { // chiamato dal tavolo, più volte al secondo: rimette in mano la partita a chi ha il turno, dopo uno scontro, un premio o una prova
+    attesa();
     SAB.tieni();
     if (!inGiro() || S.stato !== 'esplora' || S.occupato || S.mov || !el.foglio.hidden || O.premi.length) return; if (!O.tur || !O.eroi[O.tur.k]) return nuovoGiro(puoGiocare(O.k) ? O.k : dopoDi(O.k)); if (!puoGiocare(O.tur.k)) { const k = dopoDi(O.tur.k); return k === O.tur.k ? undefined : nuovoGiro(k); }
     if (O.k !== O.tur.k) { attiva(O.tur.k); piazza(); alto(); pannello(); mini(); }
@@ -181,6 +194,7 @@ export function ospedale(T) {
     if (S.occupato || S.stato !== 'esplora') return; if (k === O.k) return azioni.zaino(); if (P.osp.fuori) return dici(`${nome(P)} è dalla parte del Primario.`, 2200); if (giu(P)) return dici(`${nome(P)} è a terra. Raggiungilo per rialzarlo.`, 2200); if (O.lotte.length && (lottaDi(k) || !(O.passi[k] > 0))) return dici(`${nome(P)} ha già fatto.`); S.passi = null; attiva(k); piazza(); suono.fx('gira'); alto(); pannello(); mini(); registra(); };
   azioni.catena = () => {
     if (S.occupato || S.stato !== 'esplora') return; if (O.lotte.length) return dici('Adesso no: si sta combattendo.');
+    if (O.divisi) return dici('Prima ognuno fa il suo reparto. Vi ritrovate dopo i tre boss.', 3200);
     if (O.insieme) { O.insieme = false; dici('Adesso ognuno va per conto suo. Tocca una faccia per cambiare.', 3000); }
     else { O.insieme = true; for (const k of vivi()) if (stessa(eroe(k), S.P)) eroe(k).osp.con = 1; /* chi era già qui */ const lontani = vivi().filter(k => !stessa(eroe(k), S.P)), no = []; for (const k of lontani) { const P = eroe(k); if (passiTra(P.pos, S.P.pos) < 99) { P.pos = { ...S.P.pos }; P.osp.st = S.P.osp.st; P.osp.con = 1; } else no.push(nome(P)); } dici(no.length ? `${elenco(no)} non trova la strada per arrivare qui.` : lontani.length ? 'Siete di nuovo insieme.' : 'Vi muovete insieme.', 2400); if (no.length === lontani.length && no.length) O.insieme = false; }
     suono.fx('clic'); piazza(); pannello(); mini(); registra();
@@ -480,7 +494,7 @@ export function ospedale(T) {
     if (x.scegli && x.impara) { // due su tre: sotto a ognuno, chi verrebbe a trovarlo
       x.sps ||= ogni().map(k => uno(O.R, eroe(k).spiriti)); const l = vivi().filter(k => k !== x.non), q = l.length < 2 ? l[0] ?? vivi()[0] : await chiedi(`<div class="spazio"></div><p class="ora centro">Livello ${x.l}</p><h2 class="centro">${x.impara === 1 ? 'Chi impara per primo?' : 'E chi per secondo?'}</h2><div class="chi3 alte">${l.map(k => { const P = eroe(k), sp = SPIRITI[x.sps[k]]; return `<button data-a="ris:${k}" style="--cc:${col(P)}">${fac(P)}<b>${esc(nome(P))}</b><small>${P.doni.length} ${P.doni.length === 1 ? 'potere' : 'poteri'}</small>${x.T.t === 'spirito' ? `<small style="color:${sp.col}">${esc(sp.n)}</small>` : ''}</button>`; }).join('')}</div>${x.T.t === 'spirito' ? `<div class="cambia">${l.map(k => { const sp = SPIRITI[x.sps[k]]; return `<p><span style="color:${sp.col}">${gli(sp.cosa[0], 1.8)}</span><span><b>${esc(nome(eroe(k)))}.</b> ${esc(sp.cosa[1])}</span></p>`; }).join('')}</div>` : `<p class="nota centro">${x.T.t === 'equip' ? 'Un pezzo d\'equipaggiamento.' : 'Un cimelio.'}</p>`}<div class="spazio"></div>`);
       delete x.scegli; x.k = +q; if (x.T.t === 'spirito') x.T.sp = x.sps[x.k]; const y = O.premi[1]; if (x.impara === 1 && y?.impara === 2 && y.l === x.l) { y.non = x.k; y.sps = x.sps; } }
-    if (x.scegli) { const q = await chiedi(`<div class="spazio"></div>${testa(ico('borsello', 64), 'Chi lo prende?', x.n)}<div class="chi3 alte">${vivi().map(k => `<button data-a="ris:${k}" style="--cc:${col(eroe(k))}">${fac(eroe(k))}<b>${esc(nome(eroe(k)))}</b><small>${eroe(k).cimeli.length} ${eroe(k).cimeli.length === 1 ? 'cimelio' : 'cimeli'}</small></button>`).join('')}</div><div class="spazio"></div>`); delete x.scegli; x.k = +q; }
+    if (x.scegli) { const q = O.divisi ? O.k : await chiedi(`<div class="spazio"></div>${testa(ico('borsello', 64), 'Chi lo prende?', x.n)}<div class="chi3 alte">${vivi().map(k => `<button data-a="ris:${k}" style="--cc:${col(eroe(k))}">${fac(eroe(k))}<b>${esc(nome(eroe(k)))}</b><small>${eroe(k).cimeli.length} ${eroe(k).cimeli.length === 1 ? 'cimelio' : 'cimeli'}</small></button>`).join('')}</div><div class="spazio"></div>`); delete x.scegli; x.k = +q; }
     attiva(x.k); piazza(); const P = S.P; if (!x.pr) { x.pr = nuovi(G.preparaPremio(P, x.T, x.T.extra || 0)); if (['equip', 'cimelio'].includes(x.T.t) && !x.impara && x.pr.opz.length > 1 && caso(O.R) < 0.45) x.pr.patto = uno(O.R, Object.keys(PATTI)); } P.sospeso = { tipo: 'premio', pr: x.pr }; registra(); mostraPremio(x.pr);
   }
   const dado7 = o => { const t = (o.k || '') + (o.id || ''); let h = 7; for (const x of t) h = (h * 31 + x.charCodeAt(0)) >>> 0; return Object.keys(STAT)[h % 7]; }, vale = (o, i) => i == null || !['dono', 'arma', 'mano', 'incanto', 'cimelio', 'modarma'].includes(o.k) ? 0 : [4, 6, 8, 10][Math.max(0, Math.min(3, o.r ?? T.rar(o) ?? 0))];
@@ -620,6 +634,7 @@ export function ospedale(T) {
   };
   async function caduto(l, k) { // uno e' a terra
     const P = eroe(k); P.hp = 0; l.L.esce(k); const g = guardie()[l.g], finita = !l.L.vivi().length; if (!finita) (l.giu ||= {})[k] = { si: 0, no: 0, ora: 1 }; if (finita) { O.lotte = O.lotte.filter(q => q !== l); g.resto = l.L.foes.filter(e => e.hp > 0).map(e => e.id); if (g.resto.length) g.ids = g.resto; } registra(); suono.fx('sconfitta'); V[k] && (V[k].hp = 0); facce(); cartello(nome(P), 'È a terra.'); await attendi(1200); if (l.L.vivi().length) { if (O.k === k) mostra(l, prossimo(l) ?? +Object.keys(l.L.bs)[0]); return; }
+    if (O.divisi && finita) { const s = O.st[P.osp.casa]; P.hp = Math.ceil(P.hpMax / 2); P.pos = { x: s.cx, y: s.cy, d: 0 }; P.osp.st = s.i; O.oro = Math.max(0, O.oro - 10); dici(`${nome(P)} si risveglia all'ingresso del reparto. Mancano 10 monete.`, 3600); }
     if (!vivi().length) return perso(g); if (corr() == null || corrente === l.id) lascia(); if (!O.lotte.length) { attiva(vivi()[0]); piazza(); S.occupato = false; alto(); pannello(); mini(); musica(); dici(`${nome(P)} è rimasto là. Andate a prenderlo.`, 3600); registra(); }
   }
   async function vinta(l, inFila) { // scontro vinto
@@ -651,7 +666,7 @@ export function ospedale(T) {
   async function partonoMini() {
     S.occupato = true; const bott = O.m.cose.filter(z => z.t === 'pulsante'), con4 = {}; for (const k of vivi()) if (!bott.some(q => q.k === k)) { const q = [...bott].sort((a, b) => passiTra(eroe(k).pos, eroe(a.k).pos) - passiTra(eroe(k).pos, eroe(b.k).pos))[0]; if (q) (con4[q.k] ||= []).push(k); } for (const q of bott) { const st = O.st[q.st], P = eroe(q.k), g = { x: q.x, y: q.y, st: q.st, ids: [REP[st.rep].mini], tipo: 'normale', mini: 1 }; guardie().push(g); nuovaLotta(g, [q.k, ...(con4[q.k] || [])], { ...P.pos }); P.osp.preme = null; } O.passi = ogni().map(() => 0); const l0 = O.lotte[0]; await apri(l0, true);
   }
-  function apriDirezione() { O.fase = 'direzione'; const k = O.co.find(q => q.t === 'sigillo'); if (k) { O.m.c[k.y * O.m.w + k.x] = 0; k.ap = 1; buia(); } O.insieme = true; suono.fx('porta'); scossa(500); for (const k of ogni()) if (!eroe(k).osp.fuori) { eroe(k).osp.feri = 0; cura(k, Math.ceil(eroe(k).hpMax / 2)); } avviso(`${testa(ritratto('nemici', 'primario', 1.4), 'La Direzione è aperta', 'A nord dell\'Atrio. Il Primario vi aspetta dal 1978.')}<p style="font-size:18px">Tocca la catena vicino alle facce per ritrovarvi tutti insieme.</p><div class="cambia"><p class="su">${gli('spunta', 1.8)}<span>Vi sedete un momento: metà della vita a testa, e chi era a terra si rialza.</span></p></div>`, 'Andiamo').then(() => { O.insieme = false; pannello(); registra(); prossimoPremio(); }); }
+  function apriDirezione() { O.fase = 'direzione'; O.divisi = 0; const k = O.co.find(q => q.t === 'sigillo'); if (k) { O.m.c[k.y * O.m.w + k.x] = 0; k.ap = 1; buia(); } O.insieme = true; suono.fx('porta'); scossa(500); for (const k of ogni()) if (!eroe(k).osp.fuori) { eroe(k).osp.feri = 0; cura(k, Math.ceil(eroe(k).hpMax / 2)); } avviso(`${testa(ritratto('nemici', 'primario', 1.4), 'La Direzione è aperta', 'A nord dell\'Atrio. Il Primario vi aspetta dal 1978.')}<p style="font-size:18px">Tocca la catena vicino alle facce per ritrovarvi tutti insieme.</p><div class="cambia"><p class="su">${gli('spunta', 1.8)}<span>Vi sedete un momento: metà della vita a testa, e chi era a terra si rialza.</span></p></div>`, 'Andiamo').then(() => { O.insieme = false; pannello(); registra(); prossimoPremio(); }); }
 
   // ================= COME VA A FINIRE =================
   async function perso(g) { if (g?.matto != null) SAB.batte(g.matto); const tr = SAB.asceso(); if (tr) SAB.batte(O.sab.k); S.occupato = true; suono.musica(null); vista.velo = { c: [60, 5, 15], f: 1, t: -900, d: 1 }; const suoi = tr || g?.matto != null || O.eroi.every(P => P.osp.fuori); cartello(suoi ? 'Convinti' : 'Ricoverati', suoi ? 'Uno alla volta.' : 'Tutti quanti.'); await attendi(2100); finale(suoi ? 'suoi' : 'ricoverati'); }
