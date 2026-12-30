@@ -4,7 +4,7 @@ import { caso, intero, uno, mescola } from './caso.js';
 import { esc, ico, gli, colora } from './testi.js';
 import { NEMICI } from './nemici.js';
 import { VOCI_O, LIVELLI, CHIAMATE, DOMANDE, OFFERTE, DISPETTI, SCELTE } from './ospfatti.js';
-import { STAT } from './ospdati.js';
+import { STAT, CHI as PERSONE } from './ospdati.js';
 import { GRUPPI_O } from './ospnemici.js';
 import { PV } from './primario.js';
 
@@ -88,7 +88,7 @@ export function follia(A) { // A: gli attrezzi dell'ospedale
     if (segreto && l < 5) { sussurro(k, 0.8, 700); if (l === 1 && !O().voci) nasceVoci(); if (l === 2) respirano(); return; }
     const solo = tav() && l < 5; if (solo) { sussurro(k, 0.8, 700); setTimeout(() => T.TAV?.sussurra?.(k, 0, 0, () => suono.fx('sussurro')), 500); } else { suono.fx('sussurro'); setTimeout(() => suono.fx('sussurro'), 500); vista.velo = { c: [120, 40, 140], f: 0.8, t: 0, d: 700 }; } vibra(160);
     const cartello = `<div class="spazio"></div><div class="follia l${l}" style="--cc:${col(P)}"><p class="ora">${esc(nome(P))}</p><div class="due"><span class="lui">${fac(P, 'enorme')}</span><span class="medico">${ritratto('nemici', 'primario', 1.1)}</span></div>${pip(l)}<h2><small>Pazzia ${l}</small>${esc(L.n)}</h2><p class="detto">${esc(L.dice)}</p><small class="chidice">il Primario</small></div>
-    <div class="cambia"><p class="su">${gli('spunta', 1.8)}<span>${esc(L.su)}</span></p><p class="giu">${no(1.8)}<span>${esc(L.giu)}</span></p></div><button class="tasto forte" data-a="ris:ok" autofocus>${['', 'Le sente', 'Respirano', 'Piacere', 'Li vede', 'È finita'][l]}</button><div class="spazio"></div>`; await chiedi(solo ? soloLui(k, cartello, `${esc(chi1(k))} abbassa la cornetta, e guarda ${uno({ s: Math.random() * 1e9 | 0 }, ['un muro', 'il soffitto', 'dietro di voi', 'le sue mani'])}. Che cosa vede, lo sa solo ${['diva', 'tempera', 'cartomante', 'sarta', 'custode'].includes(P.chi) ? 'lei' : 'lui'}.`) : cartello + A.diUno(k));
+    <div class="cambia"><p class="su">${gli('spunta', 1.8)}<span>${esc(L.su)}</span></p><p class="giu">${no(1.8)}<span>${esc(L.giu)}</span></p></div><button class="tasto forte" data-a="ris:ok" autofocus>${['', 'Le sente', 'Respirano', 'Piacere', 'Li vede', 'È finita'][l]}</button><div class="spazio"></div>`; await chiedi(solo ? inFaccia(k, cartello) : cartello + A.diUno(k));
     if (l === 1 && !O().voci) nasceVoci(); if (l === 2) respirano(); if (l === 5) { await A.SAB.svela(k); return passaDiLa(k); }
   }
   function respirano() { // i passaggi segreti veri, piu' qualcuno inventato
@@ -111,6 +111,13 @@ export function follia(A) { // A: gli attrezzi dell'ospedale
   // ---------- le voci ----------
   // Al tavolo le voci le vede e le sente solo il telefono di chi le ha: «data-per» e' roba sua, «data-tranne» quello che vedono gli altri (li accende e li spegne tavolo.js).
   const tav = () => !!T.TAV?.turni, chi1 = k => T.TAV?.giocatore?.(k) || nome(eroe(k));
+  // chi prende pazzia tira per non farlo vedere in faccia; se va male gli altri sanno solo che e' uno di due
+  function inFaccia(k, cartello) {
+    const sua = PERSONE[eroe(k).chi].sua, n = 1 + Math.floor(Math.random() * 20), piu = Math.max(0, Math.floor(((eroe(k).osp.car[sua] || 24) - 24) / 4)), regge = n + piu >= 11;
+    const resto = vivi().filter(i => i !== k), due = resto.length ? mescola({ s: Math.random() * 1e9 | 0 }, [k, uno({ s: Math.random() * 1e9 | 0 }, resto)]) : [k];
+    const altri = regge ? '<p class="centro" style="font-size:18px">Un fruscio sulla linea. Niente di strano.</p>' : `<p class="centro tutti" style="font-size:19px">Qualcuno è rimasto imbambolato. Era ${due.map(i => esc(chi1(i))).join(' o ')}: non avete fatto in tempo a vedere.</p>`;
+    return `<div data-per="${k}"><p class="centro">${STAT[sua]}: ${n}${piu ? ` + ${piu}` : ''}. ${regge ? '<b>Non ti si legge niente in faccia.</b>' : '<b>Ti si è visto in faccia.</b>'}</p>${cartello}</div><div data-tranne="${k}" hidden><div class="spazio"></div>${altri}<div class="spazio"></div></div>${A.diUno(k)}`;
+  }
   const soloLui = (k, html, altri) => !tav() ? html : `<div data-per="${k}">${html}</div><div data-tranne="${k}" hidden><div class="spazio"></div><div class="follia" style="--cc:${col(eroe(k))}">${fac(eroe(k), 'enorme')}</div><p class="centro" style="font-size:18px">${altri}</p><div class="spazio"></div></div>${A.diUno(k)}`;
   const assorto = k => uno({ s: Math.random() * 1e9 | 0 }, [`${esc(chi1(k))} resta immobile. Guarda un punto dove non c'è niente.`, `${esc(chi1(k))} annuisce. Nessuno ha parlato.`, `${esc(chi1(k))} vi fa segno di stare zitti. Eravate zitti.`, `${esc(chi1(k))} ha smesso di ascoltarvi. Ascolta altro.`]);
   const sussurro = (k, f, d) => { const fa = () => { suono.fx('sussurro'); vista.velo = { c: [90, 40, 120], f, t: 0, d }; }; if (T.TAV?.sussurra) T.TAV.sussurra(k, f, d, fa); else fa(); };
