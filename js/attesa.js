@@ -44,7 +44,7 @@ export function diario(mio) { // su ogni telefono
     mostra(); return true;
   }
   // i fogli che riguardano tutti (voti, carte, annunci) passano davanti al diario
-  const chiama = () => { const f = document.getElementById('foglio'); return !!f && !f.hidden && (!!f.querySelector('.follia') || [...f.querySelectorAll('[data-per]')].some(n => !n.hidden)); };
+  const chiama = () => { const f = document.getElementById('foglio'); return !!f && !f.hidden && (!!f.querySelector('.follia, .tutti') || [...f.querySelectorAll('[data-per]')].some(n => !n.hidden) || [...f.querySelectorAll('[data-di]')].some(n => mio(+n.dataset.di))); }; // data-di: quel cartello aspetta il tocco di quel personaggio, anche se il turno e' di un altro
   setInterval(() => {
     const n = document.getElementById('attesa'), s = n?.getAttribute('data-d');
     if (!s) { if (box && ++manca > 3) box.hidden = true; return; }

@@ -11,7 +11,7 @@ export function telefonata(A) {
   const tira = (i, st) => { const v = eroe(i).osp.car[st] || 24, n = d20(), b = Math.max(0, Math.floor((v - 24) / 4)); return { i, n, b, tot: n + b }; };
   const dado = r => `<span class="tdado">${pezzoDado(r.n === 20 ? DADO.oro : r.n === 1 ? DADO.rosso : DADO.oro, 'media gira')}</span> <b>${r.tot}</b> <small>(${r.n}${r.b ? ' + ' + r.b : ''}${r.meno ? ' − ' + r.meno : ''})</small>`;
   const ferma = () => setTimeout(() => A.el.foglio.querySelectorAll('.tdado .gira').forEach(x => x.classList.remove('gira')), 900);
-  const chiedo = html => { const p = chiedi(`<div class="spazio"></div>${html}<div class="spazio"></div>`); ferma(); return p; };
+  const chiedo = html => { const p = chiedi(`<div class="spazio tutti"></div>${html}<div class="spazio"></div>`); /* tutti: la telefonata passa davanti al diario di ognuno */ ferma(); return p; };
   const solo = (k, mio, altri) => `<div data-di="${k}"><div data-per="${k}" hidden>${mio}</div><div data-tranne="${k}">${altri}</div></div>`;
   async function tutti(chi, blocco) { // ognuno legge il suo e dice che ha letto
     const letto = new Set();

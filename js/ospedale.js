@@ -379,7 +379,7 @@ export function ospedale(T) {
   const dai = q => { // attrezzi nuovi, mai due uguali: quanti, oppure quale
     const l = typeof q === 'string' ? [q] : Array.from({ length: q }).reduce(a => { const v = Object.keys(ATTREZZI).filter(x => !O.attr.includes(x) && !a.includes(x)); return v.length ? [...a, uno(O.R, v)] : a; }, []); O.attr.push(...l); conta(null, 'borsa', O.attr.length, 1); return l.map(a => `${ATTREZZI[a].n} (${STAT[ATTREZZI[a].s]} +20)`); };
   const dalPosto = s => O.diario.reduce((n, f) => n + (FATTI[f]?.pr?.[s] || 0), 0); // quello che le scelte aggiungono alle prove
-  const soglia = p => p >= 100 ? 1 : Math.max(2, Math.min(20, 21 - Math.round(p / 5))); // quanto bisogna fare almeno
+  const soglia = p => p >= 100 ? 1 : Math.max(2, Math.min(20, 23 - Math.round(p / 5))); // quanto bisogna fare almeno (due punti piu duro: passare era troppo facile)
   function vieDi(k, o, usa) { // con che cosa ci puo' provare questo personaggio; usa: l'attrezzo in mano
     const P = eroe(k), c = P.osp.car, sua = CHI[P.chi].sua, l = [], r = o.r || 0; const metti = (s, val, t, tipo, x = {}) => { const at = usa && ATTREZZI[usa].s === s; const n = v => soglia(percento(Math.min(3, r + (x.piu || 0)), v + dalPosto(s))); l.push({ s, val, n: n(val + (at ? 20 : 0)), t, tipo, ...x, ...(at ? { att: usa, n0: n(val) } : {}) }); };
     if (o.vie) { for (const v of o.vie(k)) if (v.solo) { if (v.solo === P.chi) l.push({ ...v, s: sua, n: 1, tipo: 'talento', tal: 1, no: P.osp.tal === O.ordine.length ? 'Talento già usato: torna col prossimo boss' : '' }); } else if (v.libera) l.push({ ...v, tipo: 'libera', n: 0 }); else metti(v.s, c[v.s], v.t, v.s === sua ? 'modo' : v.s === 'fort' ? 'caso' : 'sua', v); return l; }
