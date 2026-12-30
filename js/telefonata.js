@@ -21,7 +21,10 @@ export function telefonata(A) {
     }
   }
   const trucchi = i => (O().trucchi ||= {})[i] ?? 1;
-  function premio(k) { const p = uno({ s: Math.random() * 1e9 | 0 }, CHI[eroe(k).chi].sua !== 'des' && trucchi(k) < 2 ? [...PREMI, 'trucco'] : PREMI); if (p === 'trucco') { O().trucchi[k] = trucchi(k) + 1; return 'un trucco per la cornetta'; } if (p === 'monete') { O().oro += 15; return '15 monete'; } if (p === 'gettone') { O().gettoni++; return 'un gettone'; } A.cura(k, 20); return '20 di vita'; }
+  // i premi si pescano prima di rispondere: chi e' al telefono vede che cosa vince con l'una e con l'altra
+  const COSA = { monete: '15 monete', gettone: 'un gettone', vita: '20 di vita', trucco: 'un trucco per la cornetta' };
+  const pesca = (k, via) => uno({ s: Math.random() * 1e9 | 0 }, (CHI[eroe(k).chi].sua !== 'des' && trucchi(k) < 2 ? [...PREMI, 'trucco'] : PREMI).filter(x => x !== via));
+  function premio(k, p) { if (p === 'trucco') O().trucchi[k] = trucchi(k) + 1; else if (p === 'monete') O().oro += 15; else if (p === 'gettone') O().gettoni++; else A.cura(k, 20); return COSA[p]; }
   const pezzi = t => { const w = t.replace(/[.?!,:]/g, '').split(' ').filter(x => x.length > 4); return w.length > 2 ? `…${w[0]}… …${w[w.length - 1]}…` : `…${w.join('… …')}…`; };
 
   async function gira(sale) {
@@ -40,10 +43,10 @@ export function telefonata(A) {
     if (j !== w && l.includes(j)) { const si = await chiedo(solo(j, `<h2 class="centro">${esc(nome(eroe(w)))} ti passa la cornetta</h2><div class="opz"><button class="tasto forte" data-a="ris:si">Rispondo</button><button class="tasto" data-a="ris:no">No, rispondi tu</button></div>`, `<p class="centro">La cornetta va a ${esc(nome(eroe(j)))}…</p>`)); if (!O()) return; if (si === 'si') k = j; }
     const c = uno({ s: Math.random() * 1e9 | 0 }, CHIAMATE_T.filter(x => !(o.dette ||= []).includes(x[0])).length ? CHIAMATE_T.filter(x => !o.dette.includes(x[0])) : CHIAMATE_T); o.dette.push(c[0]);
     // chi risponde puo' coprire la cornetta: gli altri lo vedono, e sentono peggio
-    let cop = null, scelta;
-    do { if (scelta === 'copri') cop = tira(k, CHI[eroe(k).chi].sua); scelta = await chiedo(solo(k, `<p class="ora centro">Solo tu senti</p><p class="battuta centro" style="font-size:20px">«${esc(c[0])}»</p><div class="opz"><button class="tasto" data-a="ris:si">${esc(c[1])}<small>Premio doppio, pazzia +1</small></button><button class="tasto" data-a="ris:no">${esc(c[2])}<small>Premio semplice</small></button>${cop ? '' : '<button class="tasto piano" data-a="ris:copri">Copri la cornetta<small>Gli altri sentono peggio, ma ti vedono farlo</small></button>'}</div>${cop ? `<p class="centro">Coperta: agli altri togli ${Math.ceil(cop.tot / 2)}.</p>` : ''}`, `<h2 class="centro">${esc(nome(eroe(k)))} è al telefono</h2><p class="centro">${cop ? 'Copre la cornetta con la mano…' : 'Zitti, forse si sente qualcosa.'}</p>`)); } while (scelta === 'copri' && O());
+    let cop = null, scelta; const uno1 = pesca(k), due1 = pesca(k, uno1);
+    do { if (scelta === 'copri') cop = tira(k, CHI[eroe(k).chi].sua); scelta = await chiedo(solo(k, `<p class="ora centro">Solo tu senti</p><p class="battuta centro" style="font-size:20px">«${esc(c[0])}»</p><div class="opz"><button class="tasto" data-a="ris:si">${esc(c[1])}<small>Vinci ${COSA[uno1]} e ${COSA[due1]}. Rischi: pazzia +1</small></button><button class="tasto" data-a="ris:no">${esc(c[2])}<small>Vinci ${COSA[uno1]}. Non rischi niente</small></button>${cop ? '' : '<button class="tasto piano" data-a="ris:copri">Copri la cornetta<small>Gli altri sentono peggio, ma ti vedono farlo</small></button>'}</div>${cop ? `<p class="centro">Coperta: agli altri togli ${Math.ceil(cop.tot / 2)}.</p>` : ''}`, `<h2 class="centro">${esc(nome(eroe(k)))} è al telefono</h2><p class="centro">${cop ? 'Copre la cornetta con la mano…' : 'Zitti, forse si sente qualcosa.'}</p>`)); } while (scelta === 'copri' && O());
     if (!O()) return; const si = scelta === 'si'; o.risposto = k; o.ignorate = 0; if (eroe(k).osp.car) A.conta(k, 'telefono');
-    const vinto = [premio(k)]; if (si) vinto.push(premio(k));
+    const vinto = [premio(k, uno1)]; if (si) vinto.push(premio(k, due1));
     const altri = l.filter(i => i !== k), orecchi = new Map(altri.map(i => { const r = tira(i, CHI[eroe(i).chi].sua); if (cop) { r.meno = Math.ceil(cop.tot / 2); r.tot = Math.max(0, r.tot - r.meno); } return [i, r]; }));
     const udito = r => {
       if (r.tot < 3) return 'Non senti niente.';
