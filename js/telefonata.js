@@ -27,8 +27,17 @@ export function telefonata(A) {
   function premio(k, p) { if (p === 'trucco') O().trucchi[k] = trucchi(k) + 1; else if (p === 'monete') O().oro += 15; else if (p === 'gettone') O().gettoni++; else A.cura(k, 20); return COSA[p]; }
   const pezzi = t => { const w = t.replace(/[.?!,:]/g, '').split(' ').filter(x => x.length > 4); return w.length > 2 ? `…${w[0]}… …${w[w.length - 1]}…` : `…${w.join('… …')}…`; };
 
+  // la radio: ognuno sceglie sul suo telefono, gli altri non sanno che cosa. Al sabotatore la voce entra di piu'
+  async function radio(sale) {
+    const o = O(), l = vivi(), ha = new Map(); suono.fx('sussurro'); vibra([80, 80, 80]);
+    while (ha.size < l.length) {
+      const q = await chiedo(`<h2 class="centro">La radio si accende da sola</h2><p class="centro">Ognuno sceglie in segreto. Poi raccontate quello che volete.</p>` + l.map(i => `<div data-per="${i}" hidden>${ha.has(i) ? '<p class="centro">Aspetti gli altri.</p>' : `<div class="opz"><button class="tasto" data-a="ris:chi:${i}:si">Ascolti la voce<small>25 di vita. Pazzia +${o.sab?.k === i ? 2 : 1}</small></button><button class="tasto forte" data-a="ris:chi:${i}:no">Ti tappi le orecchie<small>Non succede niente</small></button></div>`}</div>`).join(''));
+      if (!O()) return; const [, i, c] = String(q).split(':'); if (l.includes(+i)) ha.set(+i, c);
+    }
+    for (const [i, c] of ha) if (c === 'si') { A.cura(i, 25); await sale(i, o.sab?.k === i ? 2 : 1, true); if (!O()) return; }
+  }
   async function gira(sale) {
-    const o = O(), l = vivi(); suono.fx('squillo'); vibra([200, 120, 200]);
+    const o = O(), l = vivi(); if (o.chiamate % 2 === 0) return radio(sale); suono.fx('squillo'); vibra([200, 120, 200]);
     // chi non è di Destrezza può tirare con la sua caratteristica: parte con un trucco, il Primario può regalarne un altro (massimo due)
     const sua = i => CHI[eroe(i).chi].sua, chiesta = uno({ s: Math.random() * 1e9 | 0 }, Object.keys(STAT).filter(x => x !== 'fort' && x !== o.ultimaSt)), puo = l.filter(i => sua(i) !== chiesta && trucchi(i) > 0), come = new Map(); o.ultimaSt = chiesta; // ogni volta ne serve una diversa
     while (come.size < puo.length) {
@@ -41,12 +50,12 @@ export function telefonata(A) {
     let k = w; const q = await chiedo(solo(w, `<h2 class="centro">La cornetta è tua</h2><p class="centro">Chi risponde?</p><div class="opz">${l.map(i => `<button class="tasto" data-a="ris:${i}">${i === w ? 'Rispondo io' : esc(nome(eroe(i)))}</button>`).join('')}</div>`, `<p class="centro">${esc(nome(eroe(w)))} decide chi risponde.</p>`));
     if (!O()) return; const j = +q;
     if (j !== w && l.includes(j)) { const si = await chiedo(solo(j, `<h2 class="centro">${esc(nome(eroe(w)))} ti passa la cornetta</h2><div class="opz"><button class="tasto forte" data-a="ris:si">Rispondo</button><button class="tasto" data-a="ris:no">No, rispondi tu</button></div>`, `<p class="centro">La cornetta va a ${esc(nome(eroe(j)))}…</p>`)); if (!O()) return; if (si === 'si') k = j; }
-    const c = uno({ s: Math.random() * 1e9 | 0 }, CHIAMATE_T.filter(x => !(o.dette ||= []).includes(x[0])).length ? CHIAMATE_T.filter(x => !o.dette.includes(x[0])) : CHIAMATE_T); o.dette.push(c[0]);
+    const bussa = CHIAMATE_T.find(x => x[4] === 'imboscata' && !(o.dette || []).includes(x[0])), c = bussa && Math.random() < 0.4 ? bussa : uno({ s: Math.random() * 1e9 | 0 }, CHIAMATE_T.filter(x => !(o.dette ||= []).includes(x[0])).length ? CHIAMATE_T.filter(x => !o.dette.includes(x[0])) : CHIAMATE_T); o.dette.push(c[0]);
     // chi risponde puo' coprire la cornetta: gli altri lo vedono, e sentono peggio
     let cop = null, scelta; const uno1 = pesca(k), due1 = pesca(k, uno1);
-    do { if (scelta === 'copri') cop = tira(k, CHI[eroe(k).chi].sua); scelta = await chiedo(solo(k, `<p class="ora centro">Solo tu senti</p><p class="battuta centro" style="font-size:20px">«${esc(c[0])}»</p><div class="opz"><button class="tasto" data-a="ris:si">${esc(c[1])}<small>Vinci ${COSA[uno1]} e ${COSA[due1]}. Rischi: pazzia +1</small></button><button class="tasto" data-a="ris:no">${esc(c[2])}<small>Vinci ${COSA[uno1]}. Non rischi niente</small></button>${cop ? '' : '<button class="tasto piano" data-a="ris:copri">Copri la cornetta<small>Gli altri sentono peggio, ma ti vedono farlo</small></button>'}</div>${cop ? `<p class="centro">Coperta: agli altri togli ${Math.ceil(cop.tot / 2)}.</p>` : ''}`, `<h2 class="centro">${esc(nome(eroe(k)))} è al telefono</h2><p class="centro">${cop ? 'Copre la cornetta con la mano…' : 'Zitti, forse si sente qualcosa.'}</p>`)); } while (scelta === 'copri' && O());
+    do { if (scelta === 'copri') cop = tira(k, CHI[eroe(k).chi].sua); scelta = await chiedo(solo(k, `<p class="ora centro">Solo tu senti</p><p class="battuta centro" style="font-size:20px">«${esc(c[0])}»</p><div class="opz"><button class="tasto" data-a="ris:si">${esc(c[1])}<small>Vinci ${COSA[uno1]} e ${COSA[due1]}. Rischi: pazzia +1${c[4] ? ', e arriva un’imboscata' : ''}</small></button><button class="tasto" data-a="ris:no">${esc(c[2])}<small>Vinci ${COSA[uno1]}. Non rischi niente</small></button>${cop ? '' : '<button class="tasto piano" data-a="ris:copri">Copri la cornetta<small>Gli altri sentono peggio, ma ti vedono farlo</small></button>'}</div>${cop ? `<p class="centro">Coperta: agli altri togli ${Math.ceil(cop.tot / 2)}.</p>` : ''}`, `<h2 class="centro">${esc(nome(eroe(k)))} è al telefono</h2><p class="centro">${cop ? 'Copre la cornetta con la mano…' : 'Zitti, forse si sente qualcosa.'}</p>`)); } while (scelta === 'copri' && O());
     if (!O()) return; const si = scelta === 'si'; o.risposto = k; o.ignorate = 0; if (eroe(k).osp.car) A.conta(k, 'telefono');
-    const vinto = [premio(k, uno1)]; if (si) vinto.push(premio(k, due1));
+    if (si && c[4]) o.bussa = 1; const vinto = [premio(k, uno1)]; if (si) vinto.push(premio(k, due1));
     const altri = l.filter(i => i !== k), orecchi = new Map(altri.map(i => { const r = tira(i, CHI[eroe(i).chi].sua); if (cop) { r.meno = Math.ceil(cop.tot / 2); r.tot = Math.max(0, r.tot - r.meno); } return [i, r]; }));
     const udito = r => {
       if (r.tot < 3) return 'Non senti niente.';

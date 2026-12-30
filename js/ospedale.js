@@ -348,6 +348,7 @@ export function ospedale(T) {
     if (!O.lotte.length) { // passare accanto ai nemici senza farsi sentire
       const g = guardie().find(g => !g.fatta && Math.abs(g.x - x) <= 1 && Math.abs(g.y - y) <= 1); if (g) { const px = x - q[0], py = y - q[1], era = Math.abs(g.x - px) <= 1 && Math.abs(g.y - py) <= 1; if (g.tipo === 'boss') { S.occupato = false; combatti(g); return false; } if (era && g.zitti !== O.viste && !g.matto && !(ha('camici') && O.st[g.st].rep === 'corsia')) { S.occupato = false; if (!(await diSoppiatto(g))) return false; S.occupato = true; } }
     } else { const l = vicina(); if (l) { S.occupato = true; mini(); await entraInLotta(l, O.k); return false; } if (!(O.passi[O.k] > 0)) { fine(false); S.occupato = true; await attendi(350); await avanti(); return false; } }
+    if (nuovaS && !O.lotte.length && O.bussa && nuovaS.rep !== 'atrio' && !guardie().some(q => !q.fatta && q.st === nuovaS.i)) { O.bussa = 0; fine(false); suono.fx('bug'); vibra([120, 90, 120]); await avviso(`${testa(ritratto('nemici', 'primario', 1.5), 'Due colpi nel muro', 'Qualcuno li aspettava.')}<p style="font-size:18px">Entrano dalla parete.</p>`, 'Difendetevi'); S.occupato = false; if (O) imboscata(uno(O.R, GRUPPI_O[nuovaS.rep] || GRUPPI_O.corsia), nuovaS); return false; }
     if (nuovaS && !O.lotte.length) { const g = guardie().some(q => !q.fatta && q.st === nuovaS.i); if (!g) { await F.parla(nuovaS); if (O.orol >= F.quanto()) { fine(false); await calma(); return false; } if (!el.foglio.hidden || S.stato !== 'esplora') return false; } }
     return fine(true);
   }
