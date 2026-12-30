@@ -163,10 +163,10 @@ export const ARMI = {
     },
     colpo: {
       n: 'Segna', uno: 1, c: 1,
-      m: (b, i) => ({ s: '+' + b.stima(i, b.a(10), 'colpo', { senzaCrepa: 1, grezzo: 1 }) }),
+      m: (b, i) => ({ s: '+' + b.a(10) }),
       t: b => `Non fa danni subito: segna un debito che cresce del ${b?.mod('usura') ? 50 : 25}% a ogni turno.`,
       usa(b, i) {
-        b.stato(i, 'debito', b.stima(i, b.a(10), 'colpo', { senzaCrepa: 1, grezzo: 1 }));
+        b.stato(i, 'debito', b.a(10)); /* nudo: i bonus contano una volta, quando si riscuote */
         if (b.mod('rata')) b.colpisci(i, 3, C);
         if (b.mod('cointestato')) for (const j of b.vivi()) if (j !== i) b.stato(j, 'debito', 4);
       },
@@ -178,13 +178,13 @@ export const ARMI = {
       usa(b) {
         let tot = 0;
         for (const i of b.vivi()) { const n = b.foes[i].st.debito || 0; if (!n) continue; b.foes[i].st.debito = 0; tot += n; b.colpisci(i, n, { f: 'tecnica', sicuro: true }); }
-        if (b.mod('pignora') && !b.fine) b.dai(Math.ceil(tot / 4));
+        if (b.mod('pignora') && !b.fine) b.dai(Math.min(Math.ceil(tot / 4), b.P.hpMax - b.guardia)); /* al massimo quanto la tua vita */
       },
     },
     tecnica2: {
       n: 'Acconto', uno: 1, c: 1, unaVolta: true, serve: (b, i) => b.foes[i]?.st.debito > 0 ? '' : 'Non ha debiti',
       m: (b, i) => ({ d: b.stima(i, b.foes[i]?.st.debito || 0, 'tecnica') }), t: () => 'Il debito del nemico scelto diventa danni. Un terzo resta segnato.',
-      usa(b, i) { const n = b.foes[i].st.debito || 0; if (!n) return; b.foes[i].st.debito = Math.ceil(n / 3); b.colpisci(i, n, { f: 'tecnica', sicuro: true }); if (b.mod('pignora') && !b.fine) b.dai(Math.ceil(n / 4)); },
+      usa(b, i) { const n = b.foes[i].st.debito || 0; if (!n) return; b.foes[i].st.debito = Math.ceil(n / 3); b.colpisci(i, n, { f: 'tecnica', sicuro: true }); if (b.mod('pignora') && !b.fine) b.dai(Math.min(Math.ceil(n / 4), b.P.hpMax - b.guardia)); /* al massimo quanto la tua vita */ },
     },
     mod: {
       usura: { n: 'Interessi da usuraio', t: 'I debiti crescono del 50% a turno invece che del 25%.' },
