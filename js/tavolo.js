@@ -102,6 +102,7 @@ export function tavolo(T) {
   function tocco(peer, [, tipo, x, y]) { // un amico ha toccato qualcosa: vale solo se quel tasto adesso c'è davvero
     if (!S.O) return; const mia = k => diChi(k) === peer, turno = turnoOra(), sopra = !el.foglio.hidden; if (typeof x === 'string' && x.length > 60) return;
     const premi = n => { if (!n) return; permesso = true; try { n.click(); } finally { permesso = false; } };
+    if (tipo === 'comp') { const [k, n, c] = String(x).split('|'); if (diChi(+k) === peer) OSP().filo(+k, +n, c); return; }
     if (tipo === 'cons') { const c = Object.keys(sedie).find(q => sedie[q].peer === peer); if (c && typeof x === 'string' && !mia(turno)) consiglia(c, pulito(sedie[c].nome), x); return; }
     if (tipo === 'a') { if (typeof x !== 'string' || VIETATI.test(x)) return; const n = [...(sopra ? el.foglio : el.gioco).querySelectorAll('[data-a]')].find(q => q.dataset.a === x && !q.disabled && (q.offsetParent || q.closest('#sopra') || q.closest('[data-per]') && mia(+q.closest('[data-per]').dataset.per))); if (n && puo(mia, turno, x, !!n.closest('.chi3.alte'))) premi(n); }
     else if (!mia(turno)) return;
@@ -272,6 +273,6 @@ export function tavolo(T) {
   function arriva(c) { gente = c.peers; if (ruolo === 'oste') { accogli(); return; } if (ruolo === 'ospite') return segui(); const o = oste(), k = o ? o.peer : ''; if (k !== cera) { cera = k; if (el.foglio.querySelector('.porta-osp') && !S.O) OSP().inizio(); else if (o && !S.O) dici(`${pulito(o.presence.nome)} ha aperto il tavolo.`, 3600); } }
   async function entraSubito() { for (let i = 0; i < 200 && (S.stato === 'carica' || !el.foglio.querySelector('.porta-osp')); i++) await attesa(50); if (!ruolo && !S.O && el.foglio.querySelector('.porta-osp')) chiedeNome('Entra nella stanza', 'siedi'); } // è arrivato dal link: dritto al nome, poi al personaggio
   async function collega() { try { room = await window.claude?.use?.('room') || null; } catch { room = null; } provata = true; if (!room) return; const perso = () => { if (specchio) velo('Collegamento perso', 'Ricarica la pagina per tornare al tavolo.'); room = null; }; room.onPeers(arriva, perso); room.on('pezzo', pezzo, () => { }); if (room.codice && !room.mia) entraSubito(); }
-  diario(k => mioK(k));
+  diario(k => mioK(k), x => { if (ruolo !== 'oste') return manda('comp', x); const [k, n, c] = x.split('|'); OSP().filo(+k, +n, c); });
   return { collega, segreti, sussurra, riquadro, seduti, spia, disegna, misura, nomeSedia: c => sedie[c]?.nome || '', get specchio() { return specchio; }, get ruolo() { return ruolo; }, get turni() { return ruolo === 'oste' && Object.keys(sedie).length > 0; }, giocatore: k => { const e = S.O.eroi, mie = e.filter(P => !sedie[P.chi]).length; return sedie[e[k].chi]?.nome || (mie > 1 ? CHI[e[k].chi].n : pulito(nome)); } };
 }

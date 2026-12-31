@@ -17,15 +17,32 @@ export function segna(sopra, dati) { // lato tavolo
   const s = JSON.stringify(dati); if (n.getAttribute('data-d') !== s) n.setAttribute('data-d', s);
 }
 
-export function diario(mio) { // su ogni telefono
-  let box, visto = '', chiave = '', tab = 'io', manca = 0, appunti = null;
+export function diario(mio, manda) { // su ogni telefono
+  let box, visto = '', chiave = '', tab = 'io', manca = 0, appunti = null, g = { n: 0 }, ultimo = null;
+  // i fili: scegli per cosa giochi, poi accoppia i colori prima che l'altro finisca il turno
+  const FILI = [['rosso', '#e4574c'], ['giallo', '#e8c24a'], ['verde', '#5cb56b'], ['blu', '#5b8fe0']];
+  function fili() {
+    const { d, k } = ultimo, c = d.eroi[k].comp, s = box.querySelector('[data-s="compito"]'), tasto = (a, t, col, si) => `<button data-g="${a}" style="display:block;width:100%;margin:0 0 8px;padding:13px;background:${col || '#22182d'};color:${col ? '#14101a' : '#efe6d8'};border:2px solid ${si ? '#fff' : '#3b2b4c'};font:inherit">${t}</button>`;
+    const conto = `<p><small>Orecchio fino: +${c.o} alla prossima origliata. Sgambetti: ${c.c} su 3.</small></p>`;
+    if (c.fatto || g.finito) s.innerHTML = `<p><b>Fatto.</b> Il prossimo al prossimo turno.</p>${conto}`;
+    else if (!g.premio) s.innerHTML = `<p><b>Collega i fili</b> prima che finisca il turno. Per che cosa giochi?</p>${tasto('p:orecchio', 'Orecchio fino: +3 quando origli')}${d.eroi.map((x, j) => j === k ? '' : tasto('p:salta:' + j, `Sgambetto a ${esc(x.gioca)}: salta un turno (ne servono 3)`)).join('')}${conto}`;
+    else s.innerHTML = `<p>Tocca un filo a sinistra, poi lo stesso colore a destra.</p><div style="display:flex;gap:40px"><div style="flex:1">${FILI.map(([n, col], i) => tasto('s:' + i, g.presi[i] ? '✓' : n, col, g.scelto === i)).join('')}</div><div style="flex:1">${g.destra.map(i => tasto('d:' + i, g.presi[i] ? '✓' : FILI[i][0], FILI[i][1])).join('')}</div></div>`;
+  }
+  function filo(v) {
+    const [che, ...r] = v.split(':');
+    if (che === 'p') Object.assign(g, { premio: r.join(':'), presi: {}, scelto: null, destra: [0, 1, 2, 3].sort(() => Math.random() - 0.5) });
+    else if (che === 's') g.scelto = +r[0];
+    else if (g.scelto != null) { if (+r[0] === g.scelto) g.presi[g.scelto] = 1; else g.presi = {}; g.scelto = null; if (Object.keys(g.presi).length === 4) { g.finito = 1; manda(`${ultimo.k}|${g.n}|${g.premio}`); } }
+    fili();
+  }
   const salva = () => { try { localStorage.setItem(chiave, JSON.stringify(appunti)); } catch {} };
   function crea() {
     document.head.insertAdjacentHTML('beforeend', `<style>${CSS}</style>`);
-    document.body.insertAdjacentHTML('beforeend', `<div id="diario" hidden><header></header><nav>${[['io', 'Io'], ['sentito', 'Sentito'], ['primario', 'Primario'], ['note', 'Appunti']].map(([i, n]) => `<button data-t="${i}">${n}</button>`).join('')}</nav><section data-s="io"></section><section data-s="sentito"></section><section data-s="primario"></section><section data-s="note"></section></div>`);
+    document.body.insertAdjacentHTML('beforeend', `<div id="diario" hidden><header></header><nav>${[['compito', 'Compito'], ['io', 'Io'], ['sentito', 'Sentito'], ['primario', 'Primario'], ['note', 'Appunti']].map(([i, n]) => `<button data-t="${i}">${n}</button>`).join('')}</nav><section data-s="compito"></section><section data-s="io"></section><section data-s="sentito"></section><section data-s="primario"></section><section data-s="note"></section></div>`);
     box = document.getElementById('diario');
     box.addEventListener('click', e => {
-      const t = e.target.closest('[data-t]'), c = e.target.closest('[data-c]');
+      const t = e.target.closest('[data-t]'), c = e.target.closest('[data-c]'), f = e.target.closest('[data-g]');
+      if (f) filo(f.dataset.g);
       if (t) { tab = t.dataset.t; mostra(); } else if (c) { const i = c.dataset.c; appunti.chi[i] = ((appunti.chi[i] || 0) + 1) % 3; c.textContent = STATI[appunti.chi[i]]; salva(); }
       e.stopPropagation();
     });
@@ -41,6 +58,7 @@ export function diario(mio) { // su ogni telefono
     parte('primario').innerHTML = `<p><b>Chi è il Primario? ${d.indizi.length} su 3</b></p>${voci(d.indizi, 'Gli indizi sono sparsi nei reparti.')}`;
     const c = `ospdiario:${d.id}:${k}`;
     if (c !== chiave) { chiave = c; try { appunti = JSON.parse(localStorage.getItem(c)); } catch { appunti = null; } appunti ||= { chi: {}, testo: '' }; parte('note').innerHTML = `${d.eroi.map((x, i) => i === k ? '' : `<div class="chi1"><span>${esc(x.gioca)} (${esc(x.nome)})</span><button data-c="${i}">${STATI[appunti.chi[i] || 0]}</button></div>`).join('')}<textarea placeholder="Scrivi quello che ti insospettisce. Lo vedi solo tu.">${esc(appunti.testo)}</textarea>`; }
+    ultimo = { d, k }; if (g.n !== d.n) { g = { n: d.n }; tab = 'compito'; } fili();
     mostra(); return true;
   }
   // i fogli che riguardano tutti (voti, carte, annunci) passano davanti al diario
