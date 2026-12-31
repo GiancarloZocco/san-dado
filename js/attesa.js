@@ -23,7 +23,8 @@ export function diario(mio, manda) { // su ogni telefono
   const FILI = [['rosso', '#e4574c'], ['giallo', '#e8c24a'], ['verde', '#5cb56b'], ['blu', '#5b8fe0']];
   function fili() {
     const { d, k } = ultimo, c = d.eroi[k].comp, s = box.querySelector('[data-s="compito"]'), tasto = (a, t, col, si) => `<button data-g="${a}" style="display:block;width:100%;margin:0 0 8px;padding:13px;background:${col || '#22182d'};color:${col ? '#14101a' : '#efe6d8'};border:2px solid ${si ? '#fff' : '#3b2b4c'};font:inherit">${t}</button>`;
-    const conto = `<p><small>Stetoscopio: +${c.o} alla prossima origliata. Sgambetti: ${c.c} su 3. Grimaldelli: ${c.g}. Catenacci: ${c.t}.</small></p>`
+    const strade = d.vie ? `<p><b>Le strade</b></p>${d.eroi.map((x, j) => `<p style="margin:2px 0">${j === k ? 'Tu' : esc(x.gioca)}: ${d.vie[j]}</p>`).join('')}` : '';
+    const conto = strade + `<p><small>Stetoscopio: +${c.o} alla prossima origliata. Sgambetti: ${c.c} su 3. Grimaldelli: ${c.g}. Catenacci: ${c.t}.</small></p>`
       + (c.aperta ? '<p><i>Il Primario sussurra: «Ho chiuso le porte agli altri. La tua no».</i></p>' : c.porta ? `<p><b>Una porta sulla tua strada è chiusa</b> (ancora ${c.porta} ${c.porta > 1 ? 'turni' : 'turno'}).${c.buono ? ' <i>Il Primario sussurra: «Visto? Con te sono stato buono».</i>' : ''}</p>` + (c.g ? tasto('u:chiave', 'Usa il grimaldello') : '') : '')
       + (c.t ? d.eroi.map((x, j) => j === k ? '' : tasto('u:cate:' + j, `Catenaccio a ${esc(x.gioca)}`)).join('') : '');
     if (c.fatto || g.finito) s.innerHTML = `<p><b>Fatto.</b> Il prossimo al prossimo turno.</p>${conto}`;

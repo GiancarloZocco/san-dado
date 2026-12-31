@@ -5,6 +5,7 @@ import { PERSONAGGI } from './personaggi.js';
 import { NEMICI } from './nemici.js';
 import { PEZZI, posti } from './pezzi.js';
 import { GRUPPI_O } from './ospnemici.js';
+import { via } from './via.js';
 import { ScontroS, Lotta, resa } from './squadra.js';
 import { segna } from './attesa.js';
 import { genera, distanze, strada as traStanze, REP, REPARTI, D4, PASSO } from './pianta.js';
@@ -123,7 +124,7 @@ export function ospedale(T) {
     if (!O?.divisi || !aTurni()) return segna(el.sopra, null);
     const k = O.lotte.length ? O.k : O.tur?.k ?? O.k, P0 = eroe(k), s = stz(P0);
     if (O.giro?.k !== k) O.giro = { n: (O.giro?.n || 0) + 1, k, fatti: {} };
-    segna(el.sopra, { id: O.id, k, n: O.giro.n, dove: REP[s.rep]?.n ? `${nome(P0)} è nel reparto ${REP[s.rep].n}` : `${nome(P0)} è nell'Atrio`, indizi: (O.indizi || []).map(i => SEGRETI[O.segreto].ind[i]),
+    segna(el.sopra, { id: O.id, k, n: O.giro.n, vie: sullaVia() ? O.eroi.map((P, i) => VIA.riga(i)) : null, dove: REP[s.rep]?.n ? `${nome(P0)} è nel reparto ${REP[s.rep].n}` : `${nome(P0)} è nell'Atrio`, indizi: (O.indizi || []).map(i => SEGRETI[O.segreto].ind[i]),
       eroi: O.eroi.map((P, i) => { const m = O.mis?.[i]; return { nome: nome(P), gioca: chiE1(i), vita: `${Math.max(0, P.hp)}/${P.hpMax}`, paz: P.osp.paz, comp: { o: O.comp?.[i]?.orecchio || 0, c: O.comp?.[i]?.colpi || 0, fatto: O.giro.fatti[i] || 0, g: O.comp?.[i]?.chiave || 0, t: O.comp?.[i]?.cate || 0, porta: O.porte?.[i]?.turni || 0, buono: O.porte?.[i]?.buono || 0, aperta: O.porte?.[i]?.co === -1 ? 1 : 0 }, trucchi: CHI[P.chi].sua === 'des' ? null : O.trucchi?.[i] ?? 1, mis: m ? compito(m) : '', ruolo: O.sab && !O.sab.detto ? (O.sab.k === i ? 'Sei il sabotatore. Arriva a pazzia 5.' : O.sab.chi.includes(i) ? 'Sei dei nostri. Uno di voi no.' : '') : '', armi: [ARMI[P.arma?.id]?.n, MANI[P.mano?.id]?.n, INCANTI[P.incanto?.id]?.n].filter(Boolean), cimeli: P.cimeli.map(c => CIMELI[c]?.n).filter(Boolean), sentito: (O.sentito?.[i] || []).slice(-12) }; }) });
   }
   function saltaAiPulsanti() { // per provare subito il pezzo in cui ci si divide
@@ -181,13 +182,40 @@ export function ospedale(T) {
   const tasche = k => ((O.comp ||= {})[k] ||= { orecchio: 0, colpi: 0 });
   const chiusa = (k, q) => q >= 0 && O.porte?.[k]?.co === q;
   function chiudiPorta(k, turni) { // una porta sulla strada di quell'eroe, chiusa solo per lui
-    if (!O.eroi[k] || giu(eroe(k)) || O.porte?.[k]) return false; const i = eroe(k).osp.st, s = O.st[i], passa = q => nota1(q) && q.t !== 'sigillo' && (q.t !== 'capo' || q.ap), altra = e => O.co[e].a === i ? O.co[e].b : O.co[e].a;
+    if (!O.eroi[k] || giu(eroe(k)) || O.porte?.[k]) return false; if (sullaVia()) return VIA.chiudiPorta(k, turni); const i = eroe(k).osp.st, s = O.st[i], passa = q => nota1(q) && q.t !== 'sigillo' && (q.t !== 'capo' || q.ap), altra = e => O.co[e].a === i ? O.co[e].b : O.co[e].a;
     const l = s.es.filter(e => e >= 0 && passa(O.co[e])); if (!l.length) return false; let e = null;
     if (s.rep !== 'atrio' && !O.capi[s.rep]) { const meta = O.chiavi[s.rep] ? boss(s.rep) : O.st.find(q => q.rep === s.rep && q.tipo === 'chiave'), v = traStanze(O.st, O.co, i, meta.i, passa)?.[0]; if (v) e = l.find(q => altra(q) === v.i); }
     e ??= l[Math.floor(Math.random() * l.length)]; const giro = distanze(O.st, O.co, i, q => passa(q) && q !== O.co[e])[altra(e)] >= 0; (O.porte ||= {})[k] = { co: e, turni: giro ? turni : 1, vicolo: !giro }; return true; // senza un'altra strada dura un turno solo
   }
   function primario() { let n = 0; for (const k of vivi()) { const buono = O.sab?.k === k; if (chiudiPorta(k, buono ? 1 : 2)) { n++; if (buono) { if (O.porte[k].vicolo) O.porte[k].co = -1; O.porte[k].buono = 1; } } } if (n) { suono.fx('porta'); dici('Si sente sbattere una porta.', 3000); } }
   function usa(k, che, j) { const c = tasche(k); if (che === 'chiave' && c.chiave > 0 && O.porte?.[k]) { delete O.porte[k]; c.chiave--; suono.fx('porta'); } else if (che === 'cate' && c.cate > 0 && j !== k && chiudiPorta(j, 2)) { c.cate--; suono.fx('porta'); dici('Si sente sbattere una porta.', 3000); } registra(); }
+  async function pagaBussa() { // il si' detto al telefono si paga qui
+    const q = O.bussa, l = vivi().filter(i => i !== O.bussaDa); O.bussa = 0; let cosa = 'Spariscono 25 monete dalla cassa.'; if (q === 'gettone') { O.gettoni = Math.max(0, O.gettoni - 1); cosa = 'Un gettone non c’è più.'; } else if (q === 'ferita' && l.length) { const i = uno(O.R, l), P = eroe(i); P.hp = Math.max(1, P.hp - 15); cosa = `${esc(nome(P))} inciampa nel buio: 15 di vita in meno.`; } else O.oro = Math.max(0, O.oro - 25);
+      facce(); suono.fx("bug"); await avviso(`${testa(ritratto('nemici', 'primario', 1.5), 'Qualcuno ha detto di sì', 'Al telefono.')}<p style="font-size:18px">${cosa}</p>`, 'Chi è stato?'); return !!O; }
+  const sullaVia = () => !!O && tav() && O.divisi && O.fase === 'giro';
+  async function vaiVia(k, c) { // un tassello scelto sulla mappa
+    if (!sullaVia() || S.occupato || S.viaOra || k !== O.k || S.stato !== 'esplora') return; const v = VIA.stato(k), t = v.t[c];
+    if (!t || !v.t[v.qui].porte.includes(c) || VIA.chiusa(k, c)) return; const O1 = O; S.viaOra = true; v.mosso = 1; chiudi();
+    try {
+      const boss1 = !!t.boss, s = boss1 ? boss(v.rep) : O.st[t.st], nuova = boss1 || VIA.entra(k, c); suono.fx('porta');
+      if (!s) { if (nuova) { const n = 8 + Math.floor(Math.random() * 14); O.oro += n; dici(`Stanza vuota. In un cassetto: ${n} monete.`, 2400); } registra(); return; }
+      const P = eroe(k), g = guardie().find(q => !q.fatta && q.st === s.i), cosa1 = O.m.cose.find(q => q.st === s.i && !q.via && !['decoro', 'barile', 'pg', 'trappola'].includes(q.t)), a = g || cosa1 || { x: s.cx, y: s.cy };
+      P.pos = { x: a.x, y: a.y + 1, d: 0 }; P.osp.st = s.i; s.vis = 2; guarda(O.m, P.pos.x, P.pos.y); attiva(k); piazza(); alto(); pannello(); mini();
+      if (!nuova) { registra(); return; }
+      if (O.bussa && !g) { if (O.bussa === 'imboscata') { O.bussa = 0; await avviso(`${testa(ritratto('nemici', 'primario', 1.5), 'Due colpi nel muro', 'Qualcuno li aspettava.')}<p style="font-size:18px">Entrano dalla parete.</p>`, 'Difendetevi'); if (O === O1) await imboscata(uno(O.R, GRUPPI_O[s.rep]), s); return; } await pagaBussa(); if (O !== O1) return; }
+      if (g) await combatti(g, 'subito');
+      else if (cosa1) await tocca(cosa1);
+      else { await F.parla(s); if (O !== O1) return; if (el.foglio.hidden && S.stato === 'esplora' && !O.lotte.length) { const n = 8 + Math.floor(Math.random() * 14); O.oro += n; dici(`Frugate in giro: ${n} monete.`, 2400); } }
+      if (O !== O1) return; if (O.premi.length && el.foglio.hidden && !O.lotte.length) await prossimoPremio(); else if (el.foglio.hidden && !O.lotte.length) await calma(); registra();
+    } finally { S.viaOra = false; }
+  }
+  azioni.via = (k, x) => vaiVia(+k, x);
+  function tieniVia() { // vero: in mano c'e' la mappa a nodi, non si cammina
+    if (!sullaVia()) return false; if (S.viaOra || S.occupato || S.stato !== 'esplora' || !el.foglio.hidden) return true; const v = VIA.stato(O.k);
+    if (O.lotte.length) { if (lottaDi(O.k) || !(O.passi[O.k] > 0)) return true; if (v.mosso) { v.mosso = 0; O.passi[O.k] = 0; S.occupato = true; avanti(); } else VIA.mappa(O.k); return true; }
+    if (O.premi.length) { prossimoPremio(); return true; }
+    if (!O.tur || !puoGiocare(O.tur.k) || O.k !== O.tur.k) return false; if (v.mosso) { v.mosso = 0; nuovoGiro(dopoDi(O.tur.k)); } else VIA.mappa(O.k); return true;
+  }
   function filo(k, n, cosa) { // un minigioco finito in tempo, dal telefono di chi aspettava
     if (cosa?.startsWith('usa:')) { const [, che, j] = cosa.split(':'); if (O && O.eroi[k]) usa(k, che, +j); return; }
     if (!O?.giro || n !== O.giro.n || k === O.giro.k || O.giro.fatti[k]) return; O.giro.fatti[k] = 1; const c = tasche(k);
@@ -197,6 +225,7 @@ export function ospedale(T) {
   function tieniTurno() { // chiamato dal tavolo, più volte al secondo: rimette in mano la partita a chi ha il turno, dopo uno scontro, un premio o una prova
     attesa();
     SAB.tieni();
+    if (tieniVia()) return;
     if (!inGiro() || S.stato !== 'esplora' || S.occupato || S.mov || !el.foglio.hidden || O.premi.length) return; if (!O.tur || !O.eroi[O.tur.k]) return nuovoGiro(puoGiocare(O.k) ? O.k : dopoDi(O.k)); if (!puoGiocare(O.tur.k)) { const k = dopoDi(O.tur.k); return k === O.tur.k ? undefined : nuovoGiro(k); }
     if (O.k !== O.tur.k) { attiva(O.tur.k); piazza(); alto(); pannello(); mini(); }
   }
@@ -365,9 +394,7 @@ export function ospedale(T) {
     if (!O.lotte.length) { // passare accanto ai nemici senza farsi sentire
       const g = guardie().find(g => !g.fatta && Math.abs(g.x - x) <= 1 && Math.abs(g.y - y) <= 1); if (g) { const px = x - q[0], py = y - q[1], era = Math.abs(g.x - px) <= 1 && Math.abs(g.y - py) <= 1; if (g.tipo === 'boss') { S.occupato = false; combatti(g); return false; } if (era && g.zitti !== O.viste && !g.matto && !(ha('camici') && O.st[g.st].rep === 'corsia')) { S.occupato = false; if (!(await diSoppiatto(g))) return false; S.occupato = true; } }
     } else { const l = vicina(); if (l) { S.occupato = true; mini(); await entraInLotta(l, O.k); return false; } if (!(O.passi[O.k] > 0)) { fine(false); S.occupato = true; await attendi(350); await avanti(); return false; } }
-    if (nuovaS && !O.lotte.length && O.bussa && O.bussa !== 'imboscata' && nuovaS.rep !== 'atrio') { // il si' detto al telefono si paga qui
-      const q = O.bussa, l = vivi().filter(i => i !== O.bussaDa); O.bussa = 0; let cosa = 'Spariscono 25 monete dalla cassa.'; if (q === 'gettone') { O.gettoni = Math.max(0, O.gettoni - 1); cosa = 'Un gettone non c’è più.'; } else if (q === 'ferita' && l.length) { const i = uno(O.R, l), P = eroe(i); P.hp = Math.max(1, P.hp - 15); cosa = `${esc(nome(P))} inciampa nel buio: 15 di vita in meno.`; } else O.oro = Math.max(0, O.oro - 25);
-      facce(); suono.fx("bug"); await avviso(`${testa(ritratto('nemici', 'primario', 1.5), 'Qualcuno ha detto di sì', 'Al telefono.')}<p style="font-size:18px">${cosa}</p>`, 'Chi è stato?'); if (!O) return false; }
+    if (nuovaS && !O.lotte.length && O.bussa && O.bussa !== 'imboscata' && nuovaS.rep !== 'atrio' && !(await pagaBussa())) return false;
     if (nuovaS && !O.lotte.length && O.bussa === 'imboscata' && nuovaS.rep !== 'atrio' && !guardie().some(q => !q.fatta && q.st === nuovaS.i)) { O.bussa = 0; fine(false); suono.fx('bug'); vibra([120, 90, 120]); await avviso(`${testa(ritratto('nemici', 'primario', 1.5), 'Due colpi nel muro', 'Qualcuno li aspettava.')}<p style="font-size:18px">Entrano dalla parete.</p>`, 'Difendetevi'); S.occupato = false; if (O) imboscata(uno(O.R, GRUPPI_O[nuovaS.rep] || GRUPPI_O.corsia), nuovaS); return false; }
     if (nuovaS && !O.lotte.length) { const g = guardie().some(q => !q.fatta && q.st === nuovaS.i); if (!g) { await F.parla(nuovaS); if (O.orol >= F.quanto()) { fine(false); await calma(); return false; } if (!el.foglio.hidden || S.stato !== 'esplora') return false; } }
     return fine(true);
@@ -729,6 +756,7 @@ export function ospedale(T) {
     async ribalta() { S.fretta = false; suono.fx('boss'); scossa(600); await avviso(`${testa(ritratto('nemici', 'primario', 1.5), 'Gira il tavolo', '«Da adesso si gioca con le mie regole.»')}<p style="font-size:18px">I dadi valgono al contrario: l'1 è un critico, il 20 è un fallimento.</p>`, 'Bara'); },
   });
   const A = { S, el, vista, suono, vibra, attendi, chiedi, avviso, diUno, testa, icona, prova, eroe, nome, fac, col, vivi, con, ferisci, cura, dici, cartello, scossa, ritratto, T, facce, dai: q => dai(q), trappole: () => trappole(), segnaBoss: r => segnaBoss(r), inAtrio: () => inAtrio(), via1: () => via1(), ferisciTutti: n => { for (const i of con()) ferisci(i, n); }, conta: (k, t, n) => conta(k, t, n), lancia: (q, n, f) => lancia(q, n, f), illumina: s => illumina(s), alto: () => alto(), pannello: () => pannello(), mini: () => mini(), piazza, attiva, registra, combatti, imboscata, prossimoPremio, dopoCosa, esperienza, finale, figura: P => CHI[P.chi].fig, get O() { return O; } };
+  const VIA = via({ get O() { return O; }, eroe, vivi, guardie, chiE1, esc, foglio });
   const F = follia(A), E = eventi(A), SAB = sabota(A); A.F = F; A.E = E; A.SAB = SAB; Object.assign(A, { pezzoDado, d20: () => 1 + Math.floor(Math.random() * 20), DADO }); A.TEL = telefonata(A); A.rispondi = v => risposta?.(v);
   // tenere premuta la freccia in avanti: si continua a camminare finche' non succede qualcosa
   let tengo = 0; el.sotto.addEventListener('pointerdown', e => { if (!S.O || !e.target.closest('[data-tieni]')) return; const io = ++tengo; setTimeout(async () => { while (tengo === io && S.O && S.stato === 'esplora' && el.foglio.hidden) { if (S.occupato || S.mov) { await new Promise(r => setTimeout(r, 16)); continue; } if (!(await passo(1, true))) break; } }, 260); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) addEventListener(n, () => { tengo++; });
