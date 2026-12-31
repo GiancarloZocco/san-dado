@@ -27,8 +27,10 @@ export function diario(mio, manda) { // su ogni telefono
     const conto = strade + `<p><small>Stetoscopio: +${c.o} alla prossima origliata. Sgambetti: ${c.c} su 3. Grimaldelli: ${c.g}. Catenacci: ${c.t}.</small></p>`
       + (c.aperta ? '<p><i>Il Primario sussurra: «Ho chiuso le porte agli altri. La tua no».</i></p>' : c.porta ? `<p><b>Una porta sulla tua strada è chiusa</b> (ancora ${c.porta} ${c.porta > 1 ? 'turni' : 'turno'}).${c.buono ? ' <i>Il Primario sussurra: «Visto? Con te sono stato buono».</i>' : ''}</p>` + (c.g ? tasto('u:chiave', 'Usa il grimaldello') : '') : '')
       + (c.t ? d.eroi.map((x, j) => j === k ? '' : tasto('u:cate:' + j, `Catenaccio a ${esc(x.gioca)}`)).join('') : '');
-    if (c.fatto || g.finito) s.innerHTML = `<p><b>Fatto.</b> Il prossimo al prossimo turno.</p>${conto}`;
-    else if (!g.premio) s.innerHTML = `<p><b>Collega i fili</b> prima che finisca il turno. Per che cosa giochi?</p>${tasto('p:orecchio', 'Stetoscopio: +3 quando origli')}${tasto('p:chiave', 'Grimaldello: riapre una porta chiusa')}${tasto('p:cate', 'Catenaccio: chiudi una porta a un altro')}${d.eroi.map((x, j) => j === k ? '' : tasto('p:salta:' + j, `Sgambetto a ${esc(x.gioca)}: salta un turno (ne servono 3)`)).join('')}${conto}`;
+    if (c.libero && g.finito && c.resta !== g.resta) g = { n: d.n };
+    if (c.resta <= 0) s.innerHTML = `<p><b>Minigiochi finiti.</b></p>${conto}`;
+    else if ((c.fatto && !c.libero) || g.finito) s.innerHTML = `<p><b>Fatto.</b> Il prossimo al prossimo turno.</p>${conto}`;
+    else if (!g.premio) s.innerHTML = `<p><b>Collega i fili</b> ${c.libero ? 'mentre gli altri finiscono' : 'prima che finisca il turno'}. Te ne restano ${c.resta}. Per che cosa giochi?</p>${tasto('p:orecchio', 'Stetoscopio: +3 quando origli')}${tasto('p:chiave', 'Grimaldello: riapre una porta chiusa')}${tasto('p:cate', 'Catenaccio: chiudi una porta a un altro')}${d.eroi.map((x, j) => j === k ? '' : tasto('p:salta:' + j, `Sgambetto a ${esc(x.gioca)}: salta un turno (ne servono 3)`)).join('')}${conto}`;
     else s.innerHTML = `<p>Tocca un filo a sinistra, poi lo stesso colore a destra.</p><div style="display:flex;gap:40px"><div style="flex:1">${FILI.map(([n, col], i) => tasto('s:' + i, g.presi[i] ? '✓' : n, col, g.scelto === i)).join('')}</div><div style="flex:1">${g.destra.map(i => tasto('d:' + i, g.presi[i] ? '✓' : FILI[i][0], FILI[i][1])).join('')}</div></div>`;
   }
   function filo(v) {
@@ -36,7 +38,7 @@ export function diario(mio, manda) { // su ogni telefono
     if (che === 'u') return manda(`${ultimo.k}|${g.n}|usa:${r.join(':')}`);
     if (che === 'p') Object.assign(g, { premio: r.join(':'), presi: {}, scelto: null, destra: [0, 1, 2, 3].sort(() => Math.random() - 0.5) });
     else if (che === 's') g.scelto = +r[0];
-    else if (g.scelto != null) { if (+r[0] === g.scelto) g.presi[g.scelto] = 1; else g.presi = {}; g.scelto = null; if (Object.keys(g.presi).length === 4) { g.finito = 1; manda(`${ultimo.k}|${g.n}|${g.premio}`); } }
+    else if (g.scelto != null) { if (+r[0] === g.scelto) g.presi[g.scelto] = 1; else g.presi = {}; g.scelto = null; if (Object.keys(g.presi).length === 4) { g.finito = 1; g.resta = ultimo.d.eroi[ultimo.k].comp.resta; manda(`${ultimo.k}|${g.n}|${g.premio}`); } }
     fili();
   }
   const salva = () => { try { localStorage.setItem(chiave, JSON.stringify(appunti)); } catch {} };

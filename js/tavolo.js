@@ -51,7 +51,7 @@ export function tavolo(T) {
 
   // ================= CHI PUÒ TOCCARE COSA =================
   // La regola è una: preme chi ha il turno. In più, quando si sceglie chi fa una prova o chi prende una cosa, ognuno può toccare la propria faccia.
-  function puo(mia, turno, str, scelta) { const [a, b, c] = str.split(':'); if (a === 'chi') return mia(turno) && +b === turno; if (a === 'ris' && b === 'chi') return mia(+c); if (scelta && a === 'ris' && /^[0-3]$/.test(b) && mia(+b)) return true; return mia(turno); }
+  function puo(mia, turno, str, scelta) { const [a, b, c] = str.split(':'); if (a === 'chi') return mia(turno) && +b === turno; if (a === 'vp') return mia(+b); if (a === 'ris' && b === 'chi') return mia(+c); if (scelta && a === 'ris' && /^[0-3]$/.test(b) && mia(+b)) return true; return mia(turno); }
   const turnoOra = () => { const f = !el.foglio.hidden && el.foglio, q = f && f.querySelector('.chi3 [aria-pressed="true"]')?.dataset.a; if (q && /^ris:chi:\d$/.test(q)) return +q.slice(8); const d = f && f.querySelector('[data-di]')?.dataset.di; return d != null && S.O?.eroi[d] ? +d : S.O?.k ?? 0; }; // data-di: questo cartello è di uno solo, anche se il turno è di un altro (chi ha alzato la cornetta, chi tira il dado)
 
   // ================= LE COSE DI UNO SOLO =================
