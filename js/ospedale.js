@@ -199,14 +199,14 @@ export function ospedale(T) {
     try {
       const boss1 = !!t.boss, s = boss1 ? boss(v.rep) : O.st[t.st], nuova = boss1 || VIA.entra(k, c); suono.fx('porta');
       if (!s) { if (nuova) { const n = 8 + Math.floor(Math.random() * 14); O.oro += n; dici(`Stanza vuota. In un cassetto: ${n} monete.`, 2400); } registra(); return; }
-      const P = eroe(k), g = guardie().find(q => !q.fatta && q.st === s.i), cosa1 = O.m.cose.find(q => q.st === s.i && !q.via && !['decoro', 'barile', 'pg', 'trappola'].includes(q.t)), a = g || cosa1 || { x: s.cx, y: s.cy };
-      P.pos = { x: a.x, y: a.y + 1, d: 0 }; P.osp.st = s.i; s.vis = 2; guarda(O.m, P.pos.x, P.pos.y); attiva(k); piazza(); alto(); pannello(); mini();
+      const P = eroe(k), g = guardie().find(q => !q.fatta && q.st === s.i), cosa1 = O.m.cose.find(q => q.st === s.i && !q.via && !['decoro', 'barile', 'pg', 'trappola'].includes(q.t)), a = g || cosa1;
+      P.pos = { x: s.cx, y: a && a.x === s.cx && a.y === s.cy ? s.cy + 1 : s.cy, d: 0 }; P.osp.st = s.i; s.vis = 2; guarda(O.m, P.pos.x, P.pos.y); attiva(k); piazza(); alto(); pannello(); mini();
       if (!nuova) { registra(); return; }
       if (O.bussa && !g) { if (O.bussa === 'imboscata') { O.bussa = 0; await avviso(`${testa(ritratto('nemici', 'primario', 1.5), 'Due colpi nel muro', 'Qualcuno li aspettava.')}<p style="font-size:18px">Entrano dalla parete.</p>`, 'Difendetevi'); if (O === O1) await imboscata(uno(O.R, GRUPPI_O[s.rep]), s); return; } await pagaBussa(); if (O !== O1) return; }
       if (g) await combatti(g, 'subito');
       else if (cosa1) await tocca(cosa1);
       else { await F.parla(s); if (O !== O1) return; if (el.foglio.hidden && S.stato === 'esplora' && !O.lotte.length) { const n = 8 + Math.floor(Math.random() * 14); O.oro += n; dici(`Frugate in giro: ${n} monete.`, 2400); } }
-      if (O !== O1) return; if (O.premi.length && el.foglio.hidden && !O.lotte.length) await prossimoPremio(); else if (el.foglio.hidden && !O.lotte.length) await calma(); registra();
+      if (O !== O1) return; if (!O.lotte.length) P.pos = { x: s.cx, y: s.cy, d: 0 }; if (O.premi.length && el.foglio.hidden && !O.lotte.length) await prossimoPremio(); else if (el.foglio.hidden && !O.lotte.length) await calma(); registra();
     } finally { S.viaOra = false; }
   }
   azioni.via = (k, x) => vaiVia(+k, x);
