@@ -42,6 +42,24 @@ export function vfx(scene,tween){
   function nuvola(p,dir,dim,d,chiaro=0xffe08a,scuro=0xff6a1e,freddo=0x5a3550){
     const o=new THREE.Mesh(palla,new THREE.ShaderMaterial({vertexShader:vsN,fragmentShader:fsN,uniforms:{seme:{value:R(0,40)},t:{value:0},chiaro:{value:new THREE.Color(chiaro)},scuro:{value:new THREE.Color(scuro)},freddo:{value:new THREE.Color(freddo)}}}));
     o.position.copy(p);o.frustumCulled=false;scene.add(o);
-    tween(d,k=>{o.material.uniforms.t.value=k;const a=fuori(Math.min(1,k*1.7));o.position.copy(p).addScaledVector(dir,a);o.position.y+=k*k*.7;o.scale.setScalar(Math.max(.01,dim*molla(Math.min(1,k*3.2))));if(k>=1){scene.remove(o);o.material.dispose();}});}
-  return {stella,arco,nuvola};
+    tween(d,k=>{o.material.uniforms.t.value=k;const a=fuori(Math.min(1,k*1.7));o.position.copy(p).addScaledVector(dir,a);o.position.y+=k*k*.7;o.scale.setScalar(Math.max(.01,dim*molla(Math.min(1,k*2.2))));if(k>=1){scene.remove(o);o.material.dispose();}});}
+  // scia di fuoco che sale a spirale: nastro a elica con la testa che corre e il bordo a fiammate
+  const fsSpira=rumore+`varying vec2 u;uniform vec3 c1,c2;uniform float t,seme;void main(){
+    float testa=t*1.75,coda=testa-.7;if(u.x>testa||u.x<coda)discard;
+    float q=(u.x-coda)/.7;float r=rum(vec3(u.x*34.-t*18.,u.y*4.,seme));
+    float spess=q*(.1+r*1.6)*smoothstep(0.,.12,u.x)*(1.-smoothstep(.85,1.,u.x));float mezzo=1.-abs(u.y-.5)*2.;
+    if(mezzo<1.-spess)discard;float nucleo=smoothstep(.55,.9,mezzo*(.4+q*.7));
+    gl_FragColor=vec4(mix(c2,c1,nucleo),(1.-smoothstep(.72,1.,t)));
+    #include <colorspace_fragment>
+  }`;
+  function spirale(base,alto,r0,r1,giri,largo,c1,c2,d,da=0){
+    const n=96,pos=[],uv=[],ind=[];
+    for(let i=0;i<=n;i++){const u=i/n,a=da+u*giri*6.283,r=r0+(r1-r0)*u,y=alto*u,l=largo*(1-u*.45);
+      for(const[w,s]of[[0,-1],[1,1]]){const rr=r+s*l*.22;pos.push(Math.cos(a)*rr,y+s*l*.5,Math.sin(a)*rr);uv.push(u,w);}
+      if(i<n){const b=i*2;ind.push(b,b+1,b+2,b+1,b+3,b+2);}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ind);
+    const o=new THREE.Mesh(g,new THREE.ShaderMaterial({vertexShader:vsArco,fragmentShader:fsSpira,uniforms:{c1:{value:new THREE.Color(c1)},c2:{value:new THREE.Color(c2)},t:{value:0},seme:{value:R(0,40)}},transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+    o.position.copy(base);o.frustumCulled=false;scene.add(o);
+    tween(d,k=>{o.material.uniforms.t.value=k;o.rotation.y=-k*2.5;if(k>=1)via(o);});}
+  return {stella,arco,nuvola,spirale};
 }

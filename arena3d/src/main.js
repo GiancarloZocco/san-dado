@@ -199,8 +199,8 @@ let ferma=false;const shake=a=>{if(FX&&!ferma)trauma=Math.min(1,trauma+a);};
 const hitstop=s=>{stop=Math.max(stop,s);};
 const flash=(p,c,i)=>{if(!FX)return;flashL.position.copy(p);flashL.color.set(c);flashI=i;};
 let follow=0;const camBase=V(),camLook=V(0,.55,-.1);
-let regia=null;const occhio=V(),mira=V();let primo=true;
-const inquadra=(pos,look,rate=4,stacco=false)=>{regia={pos,look,rate};if(stacco){occhio.copy(pos);mira.copy(look);}};
+let regia=null;const occhio=V(),mira=V(),occhioP=V(),miraP=V();let primo=true,passo=5;
+const inquadra=(pos,look,rate=4)=>{regia={pos,look,rate:Math.min(rate,4.5)};};
 const libera=()=>{regia=null;};
 const bande=on=>document.body.classList.toggle('cine',on);
 function buio(k,d=.5){const a=hemi.intensity,b=sun.intensity,f=faro.intensity,c=contro.intensity;
@@ -264,6 +264,7 @@ const anello=(p,col,r0,r1,d,piatto)=>{const o=mesh(new THREE.RingGeometry(.86,1,
   if(piatto)o.rotation.x=-Math.PI/2;else o.lookAt(camera.position);o.scale.setScalar(r0);tween(d,k=>{o.scale.setScalar(r0+(r1-r0)*(1-(1-k)**2));o.material.opacity=1-k;if(k>=1){scene.remove(o);o.geometry.dispose();o.material.dispose();}});};
 function nascita(pietra){const c=pietra.position.clone();
   F.stella(c,1.5,0xffe6a0,.4);
+  for(let i=0;i<3;i++)wait(i*.4).then(()=>{if(pietra.parent&&pietra.visible){const t=pietra.position;F.spirale(V(t.x,t.y-1.25,t.z),1.45,.9,.2,1.5,.36,0xfff3b0,i%2?0xff4a10:0xff8a1a,.9,i*2.1);}});
   for(let i=0;i<7;i++)wait(i*.13).then(()=>{if(pietra.parent&&pietra.visible)F.arco(pietra.position,.62+(i%3)*.14,.2,0xfffbe0,COL4[i%4],.55,{rx:R(-1.9,-1.1),ry:R(-.5,.5),da:R(0,6),segui:pietra});});
   wait(.62).then(()=>{if(pietra.parent)F.stella(pietra.position.clone(),1.3,0xffffff,.4);});for(let i=0;i<3;i++)wait(i*.14).then(()=>anello(c,COL4[i],1.7,.15,.4));
   let acc=0;tween(3,(k,dt)=>{if(!pietra.parent||!pietra.visible)return;const p=pietra.position;acc+=dt;
@@ -274,11 +275,13 @@ function nascita(pietra){const c=pietra.position.clone();
 const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
 function botto(){const p=orcChest(),terra=V(p.x,.06,p.z);
   const l=$('lampo');l.classList.remove('on');void l.offsetWidth;l.classList.add('on');
-  F.stella(p,7,0xfff4d0,.42);sfera(p,0xffe6b0,.2,1.5,.22,.8);
+  F.stella(p,4.6,0xfff4d0,.6);sfera(p,0xffe6b0,.2,1.5,.22,.8);
   const su=V(p.x,.35,p.z);
-  for(let i=0;i<9;i++){const a=i/9*6.283+R(-.2,.2);F.nuvola(su,V(Math.cos(a)*1.5,R(0,.25),Math.sin(a)*1.5),R(.38,.55),R(1.5,2));}
-  for(let i=0;i<6;i++){const a=i*1.05+R(-.3,.3);F.nuvola(p,V(Math.cos(a)*.75,R(.4,1.4),Math.sin(a)*.6),R(.45,.7),R(1.4,1.9),0xfff0b0,0xff8a2a);}
+  for(let i=0;i<9;i++){const a=i/9*6.283+R(-.2,.2);wait(.06+R(0,.16)).then(()=>F.nuvola(su,V(Math.cos(a)*1.5,R(0,.25),Math.sin(a)*1.5),R(.38,.55),R(1.5,2)));}
+  for(let i=0;i<6;i++){const a=i*1.05+R(-.3,.3);wait(.1+i*.03).then(()=>F.nuvola(p,V(Math.cos(a)*.75,R(.4,1.4),Math.sin(a)*.6),R(.45,.7),R(1.4,1.9),0xfff0b0,0xff8a2a));}
   F.nuvola(p,V(0,.6,0),1,1.5,0xfff6c8,0xffa030);
+  for(let i=0;i<3;i++)wait(.14+i*.07).then(()=>F.spirale(V(p.x,.1,p.z),3.6+i*.35,2.5,1.25,1.25,.95,0xfff6c0,i%2?0xff2a00:0xff6a08,1.3,i*2.09));
+  for(let i=0;i<2;i++)wait(.65+i*.12).then(()=>F.spirale(V(p.x,.3,p.z),3.8,1.6,2,1.2,.45,0xd9b8ff,0x6a3a8a,1.1,i*3.14+1));
   for(let i=0;i<4;i++)F.arco(terra,1.5+i*.45,.38-i*.05,0xfff8d0,COL4[i],.75+i*.14,{rz:i*1.57,ampio:5.2});
   for(let i=0;i<4;i++)wait(.05+i*.06).then(()=>F.arco(p,1.2+i*.2,.24,0xffffff,COL4[(i+1)%4],.6,{rx:R(-.6,.6),ry:R(-.6,.6),da:R(0,6)}));
   anello(terra,0xffd080,.3,6,.8,true);anello(terra,0xff7a20,.2,4,1.1,true);anello(p,0xfff0c0,.2,3.4,.55,false);
@@ -291,7 +294,7 @@ function botto(){const p=orcChest(),terra=V(p.x,.06,p.z);
   const sasso=mat(0x6a5a52);for(let i=0;i<26*q;i++){const o=mesh(new THREE.DodecahedronGeometry(R(.05,.13),0),sasso,p.x+R(-.5,.5),R(.1,.5),p.z+R(-.5,.5));const v=rv(R(1.5,5));v.y=R(3,7);debris.push({o,v,w:rv(R(4,12))});}
   tween(2.2,(k,dt)=>{if(Math.random()<(1-k)*dt*90)glow.emit({p:V(p.x+R(-1.6,1.6),R(1.5,3.2),p.z+R(-1.2,1.2)),v:V(R(-.2,.2),R(-.9,-.3),R(-.2,.2)),life:R(.7,1.4),s0:.08,s1:.02,c:0xffb040,c1:0xff3000,a:1});});
   for(const b of props)if(!b.broken&&b.p.distanceTo(terra)<3)smash(b,terra,7);
-  hitstop(.16);shake(1.3);flash(p,0xffc060,90);}
+  hitstop(.05);shake(.85);flash(p,0xffc060,90);}
 function kill(power){slowT=1.15;hitstop(.18);if(!rag)startRagdoll(orc);rag.dead=true;rag.hole=null;rag.grav=-14;rag.t=0;burn=0;ragImpulse(dir(),power);msg(power>9?'SCARAVENTATO!':'SCONFITTO');}
 const pelle=ch=>{const L=[];ch.inner.traverse(o=>{if(o.isBone)L.push(o);});return L;};
 const copia=L=>L.map(o=>({p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()}));
@@ -345,14 +348,14 @@ function fireFx(p,n,s){for(let i=0;i<n;i++){const q=p.clone().add(rv(R(0,.14)));
 async function hole(){
   const c=orc.root.position.clone().add(V(0,2.35,-.3)),w=wiz.root.position.clone(),o=orc.root.position.clone();
   const P=(x,y,z)=>V(x,y,z);faro.color.set(0xb9a0ff);bande(true);buio(1,.6);faro.position.copy(c).add(V(-1.5,2.6,2.2));faro.target.position.copy(o);contro.position.copy(w).add(V(1.3,1.9,.9));
-  inquadra(w.clone().add(P(2.6,1,3.4)),w.clone().add(P(0,1.35,0)),6,true);tween(1.1,k=>{if(regia)regia.pos.copy(w).add(P(2.6-k*.8,1-k*.35,3.4-k*.9));});face(wiz,c);wiz.play('Spell2',{once:true,speed:.7});msg('IL CENTRO DEL MONDO');snd('hole');
+  inquadra(w.clone().add(P(2.6,1,3.4)),w.clone().add(P(0,1.35,0)),6);tween(1.1,k=>{if(regia)regia.pos.copy(w).add(P(2.6-k*.8,1-k*.35,3.4-k*.9));});face(wiz,c);wiz.play('Spell2',{once:true,speed:.7});msg('IL CENTRO DEL MONDO');snd('hole');
   const g=new THREE.Group();g.position.copy(c);scene.add(g);
   mesh(new THREE.SphereGeometry(.55,20,14),new THREE.MeshBasicMaterial({color:0x000000}),0,0,0,g);
   const rim=mesh(new THREE.SphereGeometry(.62,20,14),new THREE.MeshBasicMaterial({color:0x8a5cff,side:THREE.BackSide}),0,0,0,g);
   const disk=mesh(new THREE.TorusGeometry(1,.09,6,40),new THREE.MeshBasicMaterial({color:0xffb45a}),0,0,0,g);disk.rotation.x=1.25;disk.scale.z=.3;
   const ring2=mesh(new THREE.TorusGeometry(1.32,.04,5,40),new THREE.MeshBasicMaterial({color:0x9a7aff}),0,0,0,g);ring2.rotation.x=1.25;
   zoomAt.copy(c).add(V(0,-1,0));
-  await wait(.9);inquadra(P(1.8,1.3,6.8),o.clone().add(P(-.2,1.7,0)),3,true);
+  await wait(.9);inquadra(P(1.8,1.3,6.8),o.clone().add(P(-.2,1.7,0)),3);
   const swirl=()=>{disk.rotation.z+=.14;ring2.rotation.z-=.09;for(let i=0;i<(FX?5:2);i++){const p=c.clone().add(V(R(-3,3),R(-2.1,.8),R(-3,3)));solid.emit({p,life:1.6,s0:.1,s1:.03,c:Math.random()<.5?0xb89cff:0xffc880,swirl:c});}};
   await tween(.9,k=>{g.scale.setScalar(Math.max(.01,k*(1+Math.sin(k*Math.PI)*.4)));zoom=0;swirl();});
   if(!rag)startRagdoll(orc);rag.hole=c;rag.grav=-1.5;ragImpulse(V(0,1,0),1.2);
@@ -367,7 +370,7 @@ async function hole(){
   tween(.6,k=>{sw.scale.setScalar(1+k*6);sw.material.opacity=1-k;if(k>=1)scene.remove(sw);});
   props.forEach((b,i)=>{if(b.broken)return;const d=b.p.clone().sub(c).normalize();b.v.addScaledVector(d,R(4,9));b.v.y+=R(1,4);if(i%2)smash(b,c,7);});cracks(c,2.2);
   scorch(c,1.5,0x130826);rag.hole=null;rag.grav=-14;
-  $('lampo').classList.remove('on');void $('lampo').offsetWidth;$('lampo').classList.add('on');inquadra(P(4.2,3.6,9),o.clone().add(P(0,.8,0)),2.5,true);
+  $('lampo').classList.remove('on');void $('lampo').offsetWidth;$('lampo').classList.add('on');inquadra(P(4.2,3.6,9),o.clone().add(P(0,.8,0)),2.5);
   const died=damage(55,true,'#c9a8ff');if(died)kill(13);else{ragImpulse(dir(),7);}
   await wait(.9);buio(0,1.2);bande(false);libera();tween(1,k=>{zoom=.7*(1-k);});
   if(!died)await getUp();else await wait(1);
@@ -385,9 +388,9 @@ async function mossa(chiave,ev={}){
     anima:(d,g)=>tween(d,g),bande,
     // le luci della finale vanno messe al loro posto prima di spegnere la stanza
     buio:(k,d)=>{if(k){const w=wiz.root.position,o=orc.root.position;faro.color.set(0xffd890);faro.position.copy(o).add(V(-1,5,2));faro.target.position.copy(o);contro.position.copy(w).add(V(1.3,2,1.1));}return buio(k,d);},
-    regia:{eroe:()=>{const w=wiz.root.position;inquadra(w.clone().add(V(2.4,1,3.2)),w.clone().add(V(0,1.3,0)),6,true);},
-      nemico:()=>{const o=orc.root.position;inquadra(o.clone().add(V(1.6,1.2,5)),o.clone().add(V(0,1.4,0)),5,true);},largo:()=>{const vista=()=>{const h=rag?rag.pts[0].p:orc.root.position,l=wiz.root.position.clone().lerp(h,.68).add(V(0,.7,0));return [l.clone().add(camBase.clone().sub(camLook).multiplyScalar(1.34)),l];};
-        const[p,l]=vista();inquadra(p,l,4);const mia=regia;tween(3,()=>{if(regia===mia){const[a,b]=vista();mia.pos.copy(a);mia.look.copy(b);}});}},attendi:wait,scossa:shake,fermo:hitstop,bruciatura:scorch,crepe:cracks,
+    regia:{eroe:()=>{const w=wiz.root.position;inquadra(w.clone().add(V(2.4,1,3.2)),w.clone().add(V(0,1.3,0)),6);},
+      nemico:()=>{const o=orc.root.position;inquadra(o.clone().add(V(1.6,1.2,5)),o.clone().add(V(0,1.4,0)),5);},largo:()=>{const vista=()=>{const h=rag?rag.pts[0].p:orc.root.position,l=wiz.root.position.clone().lerp(h,.68).add(V(0,.7,0));return [l.clone().add(camBase.clone().sub(camLook).multiplyScalar(1.34)),l];};
+        const[p,l]=vista();inquadra(p,l,4);const mia=regia;tween(3,()=>{if(regia===mia){const[a,b]=vista();mia.pos.copy(a);mia.look.copy(b);}});}},attendi:wait,scossa:shake,fermo:s=>hitstop(s*.5),bruciatura:scorch,crepe:cracks,
     lampo:(p,c,forza)=>flash(p,c,forza*20),
     aggiungi:o=>{scene.add(o);messi.push(o);if(chiave==='mitica'&&o.geometry?.type==='OctahedronGeometry')nascita(o);return o;},
     // le mosse usano g>0 = verso il basso, l'arena il contrario
@@ -438,7 +441,8 @@ function step(real){
   flashI*=Math.exp(-real*9);flashL.intensity=flashI;
   trauma=Math.max(0,trauma-real*1.5);const s=trauma*trauma*.35;
   follow+=((rag&&!ferma?clamp(rag.pts[0].p.x-.6,-1.6,1.8)*.45:0)-follow)*Math.min(1,real*3);const zz=Math.max(zoom,ferma?0:cine*.72),look=camLook.clone().lerp(zoomAt,Math.max(zoom*.6,ferma?0:cine*.8));look.x+=follow;const pos=camBase.clone().lerp(zoomAt.clone().add(camBase.clone().sub(camLook).multiplyScalar(.82)),zz);
-  const tp=regia?regia.pos:pos,tl=regia?regia.look:look,s2=primo?1:1-Math.exp(-real*(regia?regia.rate:5));primo=false;occhio.lerp(tp,s2);mira.lerp(tl,s2);
+  const tp=regia?regia.pos:pos,tl=regia?regia.look:look,voluto=regia?regia.rate:4;passo+=(voluto-passo)*Math.min(1,real*5);const s2=primo?1:1-Math.exp(-real*passo*1.7);
+  if(primo){occhioP.copy(tp);miraP.copy(tl);}primo=false;occhioP.lerp(tp,s2);miraP.lerp(tl,s2);occhio.lerp(occhioP,s2);mira.lerp(miraP,s2);
   if(faro.intensity>1)faro.shadow.needsUpdate=true;
   camera.position.copy(occhio).add(V(Math.sin(now()*71)*s,Math.sin(now()*93)*s,0));camera.lookAt(mira);}
 const now=()=>performance.now()/1000;
